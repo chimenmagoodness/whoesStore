@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Purchase Confirmed! — Linkhive{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center py-12 px-4">
+  <div class="max-w-md w-full text-center">
+    <div class="bg-white rounded-3xl border border-yellow-100 shadow-xl p-10">
+      <div class="text-6xl mb-5">🎉</div>
+      <h1 class="text-2xl font-extrabold text-gray-900 mb-3">Order Confirmed!</h1>
+      <p class="text-gray-600 mb-2">
+        Thank you for your purchase. Your download link has been sent to your email.
+      </p>
+      <p class="text-sm text-gray-400 mb-8">
+        Can't find the email? Check your spam folder or contact the creator.
+      </p>
+      <div class="bg-yellow-50 rounded-2xl border border-yellow-200 p-5 mb-8 text-left">
+        <p class="text-sm font-semibold text-gray-700 mb-1">📧 Check your inbox</p>
+        <p class="text-xs text-gray-500">We've sent a unique, secure download link to your email address. You can use it anytime to re-download your file.</p>
+      </div>
+      <a href="/"
+         class="inline-block bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold px-8 py-3 rounded-xl transition-colors">
+        Back to Linkhive
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

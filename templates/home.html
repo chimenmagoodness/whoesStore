@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Linkhive — Your link, your store, your brand.{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero ── -->
+<section class="relative overflow-hidden py-20 md:py-28">
+  <div class="absolute inset-0 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white pointer-events-none"></div>
+  <!-- Decorative circles -->
+  <div class="absolute top-10 right-10 w-64 h-64 rounded-full bg-yellow-200 opacity-30 blur-3xl pointer-events-none"></div>
+  <div class="absolute bottom-10 left-10 w-48 h-48 rounded-full bg-yellow-300 opacity-20 blur-2xl pointer-events-none"></div>
+
+  <div class="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+    <span class="inline-flex items-center gap-2 bg-yellow-200 text-yellow-800 text-xs font-semibold px-3 py-1.5 rounded-full mb-6">
+      🚀 Free to start — no credit card required
+    </span>
+    <h1 class="text-4xl md:text-6xl font-extrabold text-gray-900 leading-tight mb-6">
+      One link for everything<br/>
+      <span class="text-yellow-500">you create & sell.</span>
+    </h1>
+    <p class="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto mb-10">
+      Share all your links in one place — and sell digital products directly from your profile. Templates, presets, e-books, and more.
+    </p>
+    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+      <a href="{% url 'register' %}"
+         class="inline-flex items-center justify-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold text-lg px-8 py-4 rounded-2xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5">
+        🐝 Create your free page
+      </a>
+      <a href="#how-it-works"
+         class="inline-flex items-center justify-center gap-2 bg-white border border-yellow-200 text-gray-700 font-semibold text-lg px-8 py-4 rounded-2xl hover:bg-yellow-50 transition-all">
+        See how it works
+      </a>
+    </div>
+
+    <!-- Mini preview -->
+    <div class="mt-16 relative mx-auto max-w-xs">
+      <div class="bg-white rounded-3xl shadow-2xl border border-yellow-100 p-6 text-left">
+        <div class="flex flex-col items-center text-center mb-4">
+          <div class="w-16 h-16 rounded-full bg-yellow-200 flex items-center justify-center text-3xl mb-3">🧑‍🎨</div>
+          <p class="font-bold text-gray-900">@alexcreates</p>
+          <p class="text-xs text-gray-500 mt-1">Designer & content creator</p>
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 bg-yellow-50 border border-yellow-100 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-700">
+            <span>🎨</span> <span>Figma UI Kit — Free</span>
+          </div>
+          <div class="flex items-center gap-2 bg-yellow-50 border border-yellow-100 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-700">
+            <span>📸</span> <span>Lightroom Presets — $9</span>
+          </div>
+          <div class="flex items-center gap-2 bg-white border border-gray-100 rounded-xl px-3 py-2.5 text-sm text-gray-700">
+            <span>▶️</span> <span>YouTube Channel</span>
+          </div>
+          <div class="flex items-center gap-2 bg-white border border-gray-100 rounded-xl px-3 py-2.5 text-sm text-gray-700">
+            <span>🐦</span> <span>Twitter / X</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Features ── -->
+<section class="py-20 bg-white">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="text-center mb-14">
+      <h2 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">Everything you need to monetize your audience</h2>
+      <p class="text-gray-500 text-lg max-w-xl mx-auto">Built for creators, freelancers, coaches, and educators.</p>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <!-- Feature 1 -->
+      <div class="bg-yellow-50 rounded-2xl p-7 border border-yellow-100 hover:border-yellow-300 transition-colors">
+        <div class="text-4xl mb-4">🔗</div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">Link-in-Bio Page</h3>
+        <p class="text-gray-600 text-sm leading-relaxed">Share your links — socials, websites, YouTube, newsletters — all from one beautiful profile page you can customize.</p>
+      </div>
+      <!-- Feature 2 -->
+      <div class="bg-yellow-50 rounded-2xl p-7 border border-yellow-100 hover:border-yellow-300 transition-colors">
+        <div class="text-4xl mb-4">🛒</div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">Digital Product Store</h3>
+        <p class="text-gray-600 text-sm leading-relaxed">Sell PDFs, templates, presets, e-books, courses, and more — right from your profile. We handle payments and delivery.</p>
+      </div>
+      <!-- Feature 3 -->
+      <div class="bg-yellow-50 rounded-2xl p-7 border border-yellow-100 hover:border-yellow-300 transition-colors">
+        <div class="text-4xl mb-4">📊</div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">Simple Analytics</h3>
+        <p class="text-gray-600 text-sm leading-relaxed">See how many clicks each link gets and track your earnings from product sales — all in a clean dashboard.</p>
+      </div>
+      <!-- Feature 4 -->
+      <div class="bg-yellow-50 rounded-2xl p-7 border border-yellow-100 hover:border-yellow-300 transition-colors">
+        <div class="text-4xl mb-4">💳</div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">Stripe Payments</h3>
+        <p class="text-gray-600 text-sm leading-relaxed">Secure checkout powered by Stripe. Buyers get instant download links via email after purchase.</p>
+      </div>
+      <!-- Feature 5 -->
+      <div class="bg-yellow-50 rounded-2xl p-7 border border-yellow-100 hover:border-yellow-300 transition-colors">
+        <div class="text-4xl mb-4">📧</div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">Auto Email Delivery</h3>
+        <p class="text-gray-600 text-sm leading-relaxed">When someone buys your product, they get a unique secure download link straight to their inbox. Zero manual work.</p>
+      </div>
+      <!-- Feature 6 -->
+      <div class="bg-yellow-50 rounded-2xl p-7 border border-yellow-100 hover:border-yellow-300 transition-colors">
+        <div class="text-4xl mb-4">🆓</div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">Free to Start</h3>
+        <p class="text-gray-600 text-sm leading-relaxed">Create your page and start selling today — no monthly fee required. We only take a small transaction fee on sales.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── How it Works ── -->
+<section id="how-it-works" class="py-20 bg-yellow-50">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="text-center mb-14">
+      <h2 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">Up and running in minutes</h2>
+    </div>
+    <div class="space-y-8">
+      <div class="flex gap-5 items-start">
+        <div class="flex-shrink-0 w-12 h-12 rounded-2xl bg-yellow-400 flex items-center justify-center text-xl font-extrabold text-white">1</div>
+        <div>
+          <h3 class="text-lg font-bold text-gray-900 mb-1">Create your free account</h3>
+          <p class="text-gray-600 text-sm">Sign up with your email in seconds. Your profile page URL is ready instantly at linkhive.com/@yourname.</p>
+        </div>
+      </div>
+      <div class="flex gap-5 items-start">
+        <div class="flex-shrink-0 w-12 h-12 rounded-2xl bg-yellow-400 flex items-center justify-center text-xl font-extrabold text-white">2</div>
+        <div>
+          <h3 class="text-lg font-bold text-gray-900 mb-1">Add your links and products</h3>
+          <p class="text-gray-600 text-sm">Add all your social links and upload your digital products (PDFs, templates, e-books) — it takes just a few minutes.</p>
+        </div>
+      </div>
+      <div class="flex gap-5 items-start">
+        <div class="flex-shrink-0 w-12 h-12 rounded-2xl bg-yellow-400 flex items-center justify-center text-xl font-extrabold text-white">3</div>
+        <div>
+          <h3 class="text-lg font-bold text-gray-900 mb-1">Share your Linkhive URL everywhere</h3>
+          <p class="text-gray-600 text-sm">Put your Linkhive link in your Instagram bio, YouTube description, Twitter profile, and email signature. Done.</p>
+        </div>
+      </div>
+      <div class="flex gap-5 items-start">
+        <div class="flex-shrink-0 w-12 h-12 rounded-2xl bg-yellow-400 flex items-center justify-center text-xl font-extrabold text-white">4</div>
+        <div>
+          <h3 class="text-lg font-bold text-gray-900 mb-1">Start earning</h3>
+          <p class="text-gray-600 text-sm">Fans buy your products, Stripe collects the payment, and buyers instantly receive their download link. You collect the money.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Pricing ── -->
+<section id="pricing" class="py-20 bg-white">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+    <h2 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">Simple, honest pricing</h2>
+    <p class="text-gray-500 text-lg mb-12">Start for free. Only pay when you earn.</p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-2xl mx-auto">
+      <!-- Free tier -->
+      <div class="bg-yellow-50 rounded-2xl border-2 border-yellow-200 p-8 text-left">
+        <p class="text-sm font-semibold text-yellow-600 uppercase tracking-wider mb-2">Free</p>
+        <p class="text-4xl font-extrabold text-gray-900 mb-1">$0<span class="text-lg font-normal text-gray-500">/mo</span></p>
+        <p class="text-sm text-gray-500 mb-6">+ 5% transaction fee on sales</p>
+        <ul class="space-y-3 text-sm text-gray-700">
+          <li class="flex items-center gap-2"><span class="text-yellow-500">✓</span> Unlimited links</li>
+          <li class="flex items-center gap-2"><span class="text-yellow-500">✓</span> Up to 5 products</li>
+          <li class="flex items-center gap-2"><span class="text-yellow-500">✓</span> Stripe checkout</li>
+          <li class="flex items-center gap-2"><span class="text-yellow-500">✓</span> Auto email delivery</li>
+          <li class="flex items-center gap-2"><span class="text-yellow-500">✓</span> Basic analytics</li>
+        </ul>
+        <a href="{% url 'register' %}" class="mt-8 block text-center bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold py-3 rounded-xl transition-colors">
+          Get started free
+        </a>
+      </div>
+      <!-- Pro tier -->
+      <div class="bg-gray-900 rounded-2xl border-2 border-gray-800 p-8 text-left relative">
+        <span class="absolute -top-3 left-6 bg-yellow-400 text-gray-900 text-xs font-bold px-3 py-1 rounded-full">COMING SOON</span>
+        <p class="text-sm font-semibold text-yellow-400 uppercase tracking-wider mb-2">Pro</p>
+        <p class="text-4xl font-extrabold text-white mb-1">$10<span class="text-lg font-normal text-gray-400">/mo</span></p>
+        <p class="text-sm text-gray-400 mb-6">+ 0% transaction fee</p>
+        <ul class="space-y-3 text-sm text-gray-300">
+          <li class="flex items-center gap-2"><span class="text-yellow-400">✓</span> Everything in Free</li>
+          <li class="flex items-center gap-2"><span class="text-yellow-400">✓</span> Unlimited products</li>
+          <li class="flex items-center gap-2"><span class="text-yellow-400">✓</span> Custom domain</li>
+          <li class="flex items-center gap-2"><span class="text-yellow-400">✓</span> Advanced analytics</li>
+          <li class="flex items-center gap-2"><span class="text-yellow-400">✓</span> Priority support</li>
+        </ul>
+        <button disabled class="mt-8 w-full text-center bg-gray-700 text-gray-400 font-semibold py-3 rounded-xl cursor-not-allowed">
+          Coming soon
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ── -->
+<section class="py-20 bg-yellow-400">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+    <h2 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">Ready to earn from your creativity?</h2>
+    <p class="text-gray-700 text-lg mb-8">Create your free Linkhive page and start selling today. No credit card needed.</p>
+    <a href="{% url 'register' %}"
+       class="inline-flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white font-bold text-lg px-10 py-4 rounded-2xl transition-all shadow-xl hover:-translate-y-0.5">
+      🐝 Create my free page
+    </a>
+  </div>
+</section>
+
+{% endblock %}

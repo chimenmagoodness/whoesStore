@@ -1,0 +1,76 @@
+/* Linkhive — Custom CSS */
+
+/* Smooth transitions globally */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Line clamp utility */
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* File input styling for browsers that don't support Tailwind file: variant */
+input[type="file"] {
+  cursor: pointer;
+}
+
+/* Focus ring consistency */
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+}
+
+/* Smooth link transitions */
+a {
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+/* Yellow scrollbar (optional, Webkit) */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #fef9c3;
+}
+::-webkit-scrollbar-thumb {
+  background: #fcd34d;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #f59e0b;
+}
+
+/* Button press effect */
+button:active,
+a:active {
+  transform: scale(0.98);
+}
+
+/* Modal open: prevent body scroll */
+body.modal-open {
+  overflow: hidden;
+}
+
+/* Avatar placeholder gradient */
+.avatar-placeholder {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+}
+
+/* Product card hover shadow */
+.product-card:hover {
+  box-shadow: 0 8px 25px rgba(251, 191, 36, 0.2);
+}
+
+/* Animated bee loader (optional) */
+@keyframes bounce-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.bee-bounce {
+  animation: bounce-slow 1.5s infinite;
+}

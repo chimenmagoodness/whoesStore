@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Linkhive{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
+    <div class="flex items-center gap-4">
+      {% if profile.avatar %}
+        <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}"
+             class="w-14 h-14 rounded-full object-cover border-2 border-yellow-300" />
+      {% else %}
+        <div class="w-14 h-14 rounded-full bg-yellow-200 flex items-center justify-center text-2xl border-2 border-yellow-300">
+          {{ profile.display_name|first|upper }}
+        </div>
+      {% endif %}
+      <div>
+        <h1 class="text-2xl font-extrabold text-gray-900">{{ profile.display_name }}</h1>
+        <p class="text-sm text-yellow-600 font-medium">linkhive.com/@{{ profile.username_slug }}</p>
+      </div>
+    </div>
+    <div class="flex gap-3">
+      <a href="{% url 'public_profile' username_slug=profile.username_slug %}"
+         target="_blank"
+         class="inline-flex items-center gap-2 bg-white border border-yellow-200 text-gray-700 font-semibold text-sm px-4 py-2.5 rounded-xl hover:bg-yellow-50 transition-colors">
+        👁 View my page
+      </a>
+      <a href="{% url 'edit_profile' %}"
+         class="inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-sm px-4 py-2.5 rounded-xl transition-colors">
+        ✏️ Edit profile
+      </a>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
+    <div class="bg-white rounded-2xl border border-yellow-100 p-5 shadow-sm">
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Total Links</p>
+      <p class="text-3xl font-extrabold text-gray-900">{{ link_count }}</p>
+      <a href="{% url 'manage_links' %}" class="text-xs text-yellow-600 font-medium mt-1 inline-block hover:underline">Manage →</a>
+    </div>
+    <div class="bg-white rounded-2xl border border-yellow-100 p-5 shadow-sm">
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Products</p>
+      <p class="text-3xl font-extrabold text-gray-900">{{ product_count }}</p>
+      <a href="{% url 'manage_products' %}" class="text-xs text-yellow-600 font-medium mt-1 inline-block hover:underline">Manage →</a>
+    </div>
+    <div class="bg-white rounded-2xl border border-yellow-100 p-5 shadow-sm">
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Total Clicks</p>
+      <p class="text-3xl font-extrabold text-gray-900">{{ total_clicks }}</p>
+      <p class="text-xs text-gray-400 mt-1">across all links</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-yellow-100 p-5 shadow-sm">
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Earnings</p>
+      <p class="text-3xl font-extrabold text-green-600">${{ total_earnings|floatformat:2 }}</p>
+      <p class="text-xs text-gray-400 mt-1">total revenue</p>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
+    <a href="{% url 'manage_links' %}"
+       class="bg-white rounded-2xl border border-yellow-100 p-6 hover:border-yellow-300 hover:shadow-md transition-all group">
+      <div class="text-3xl mb-3">🔗</div>
+      <h3 class="font-bold text-gray-900 group-hover:text-yellow-700 transition-colors">Manage Links</h3>
+      <p class="text-sm text-gray-500 mt-1">Add, edit, or reorder your links</p>
+    </a>
+    <a href="{% url 'manage_products' %}"
+       class="bg-white rounded-2xl border border-yellow-100 p-6 hover:border-yellow-300 hover:shadow-md transition-all group">
+      <div class="text-3xl mb-3">🛒</div>
+      <h3 class="font-bold text-gray-900 group-hover:text-yellow-700 transition-colors">Manage Products</h3>
+      <p class="text-sm text-gray-500 mt-1">Upload and sell digital products</p>
+    </a>
+    <a href="{% url 'edit_profile' %}"
+       class="bg-white rounded-2xl border border-yellow-100 p-6 hover:border-yellow-300 hover:shadow-md transition-all group">
+      <div class="text-3xl mb-3">✏️</div>
+      <h3 class="font-bold text-gray-900 group-hover:text-yellow-700 transition-colors">Edit Profile</h3>
+      <p class="text-sm text-gray-500 mt-1">Update your bio, avatar, and social links</p>
+    </a>
+  </div>
+
+  <!-- Recent Orders -->
+  <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm">
+    <div class="px-6 py-5 border-b border-yellow-50 flex items-center justify-between">
+      <h2 class="text-lg font-bold text-gray-900">Recent Sales</h2>
+      {% if recent_orders %}
+        <span class="text-xs text-gray-400">Last 5 orders</span>
+      {% endif %}
+    </div>
+    {% if recent_orders %}
+      <div class="divide-y divide-yellow-50">
+        {% for order in recent_orders %}
+          <div class="px-6 py-4 flex items-center justify-between gap-4">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-gray-900 truncate">{{ order.product.title }}</p>
+              <p class="text-xs text-gray-400 mt-0.5">{{ order.buyer_email }} · {{ order.created_at|date:"M d, Y" }}</p>
+            </div>
+            <span class="text-sm font-bold text-green-600 whitespace-nowrap">${{ order.amount_paid }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="px-6 py-12 text-center">
+        <p class="text-4xl mb-3">🛒</p>
+        <p class="text-gray-500 text-sm">No sales yet. Add products to your profile and start sharing!</p>
+        <a href="{% url 'manage_products' %}"
+           class="inline-block mt-4 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors">
+          Add your first product →
+        </a>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

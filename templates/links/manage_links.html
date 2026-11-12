@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Manage Links — Linkhive{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <a href="{% url 'dashboard' %}" class="text-sm text-gray-400 hover:text-gray-700 transition-colors">← Dashboard</a>
+      <h1 class="text-2xl font-extrabold text-gray-900 mt-1">My Links</h1>
+      <p class="text-sm text-gray-500 mt-0.5">Add and manage links shown on your public profile</p>
+    </div>
+    <button onclick="document.getElementById('add-link-modal').classList.remove('hidden')"
+      class="inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors shadow-sm">
+      + Add Link
+    </button>
+  </div>
+
+  <!-- Links List -->
+  {% if links %}
+    <div class="space-y-3" id="links-list">
+      {% for link in links %}
+        <div class="bg-white rounded-2xl border {% if link.is_active %}border-yellow-100{% else %}border-gray-100 opacity-60{% endif %} p-4 shadow-sm flex items-center gap-4">
+          <!-- Icon + Info -->
+          <div class="text-2xl w-10 text-center flex-shrink-0">{{ link.icon }}</div>
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold text-gray-900 text-sm truncate">{{ link.title }}</p>
+            <a href="{{ link.url }}" target="_blank"
+               class="text-xs text-gray-400 hover:text-yellow-600 truncate block transition-colors">
+              {{ link.url|truncatechars:50 }}
+            </a>
+          </div>
+          <!-- Click Count -->
+          <div class="text-center hidden sm:block">
+            <p class="text-lg font-bold text-gray-900">{{ link.click_count }}</p>
+            <p class="text-xs text-gray-400">clicks</p>
+          </div>
+          <!-- Active Badge -->
+          <div class="hidden sm:block">
+            {% if link.is_active %}
+              <span class="text-xs bg-green-100 text-green-700 font-semibold px-2.5 py-1 rounded-full">Active</span>
+            {% else %}
+              <span class="text-xs bg-gray-100 text-gray-500 font-semibold px-2.5 py-1 rounded-full">Hidden</span>
+            {% endif %}
+          </div>
+          <!-- Actions -->
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <!-- Toggle -->
+            <form method="post" action="{% url 'toggle_link' link.pk %}" class="inline">
+              {% csrf_token %}
+              <button type="submit" title="Toggle active"
+                class="p-2 rounded-lg {% if link.is_active %}text-green-500 hover:bg-green-50{% else %}text-gray-400 hover:bg-gray-50{% endif %} transition-colors text-sm">
+                {% if link.is_active %}👁{% else %}🚫{% endif %}
+              </button>
+            </form>
+            <!-- Edit -->
+            <a href="{% url 'edit_link' link.pk %}"
+               class="p-2 rounded-lg text-gray-400 hover:text-yellow-600 hover:bg-yellow-50 transition-colors text-sm">✏️</a>
+            <!-- Delete -->
+            <form method="post" action="{% url 'delete_link' link.pk %}"
+                  onsubmit="return confirm('Delete this link?')">
+              {% csrf_token %}
+              <button type="submit"
+                class="p-2 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors text-sm">🗑</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="bg-white rounded-2xl border border-yellow-100 p-14 text-center shadow-sm">
+      <p class="text-5xl mb-4">🔗</p>
+      <h3 class="text-lg font-bold text-gray-900 mb-2">No links yet</h3>
+      <p class="text-gray-500 text-sm mb-6">Add your first link — social profiles, website, YouTube, newsletter...</p>
+      <button onclick="document.getElementById('add-link-modal').classList.remove('hidden')"
+        class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-sm px-6 py-3 rounded-xl transition-colors">
+        + Add your first link
+      </button>
+    </div>
+  {% endif %}
+
+  <!-- Edit Link (shown inline when editing) -->
+  {% if edit_link %}
+    <div class="mt-8 bg-white rounded-2xl border-2 border-yellow-300 p-6 shadow-sm">
+      <h2 class="text-lg font-bold text-gray-900 mb-5">✏️ Edit: {{ edit_link.title }}</h2>
+      <form method="post" action="{% url 'edit_link' edit_link.pk %}" novalidate>
+        {% csrf_token %}
+        {% include "links/_link_form_fields.html" with form=form %}
+        <div class="flex gap-3 mt-5">
+          <button type="submit"
+            class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold px-5 py-2.5 rounded-xl transition-colors text-sm">
+            Save changes
+          </button>
+          <a href="{% url 'manage_links' %}"
+             class="bg-white border border-yellow-200 text-gray-700 font-semibold px-5 py-2.5 rounded-xl hover:bg-yellow-50 transition-colors text-sm">
+            Cancel
+          </a>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+
+</div>
+
+<!-- ── Add Link Modal ── -->
+<div id="add-link-modal"
+     class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+     onclick="if(event.target===this) this.classList.add('hidden')">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-7">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-xl font-extrabold text-gray-900">Add New Link</h2>
+      <button onclick="document.getElementById('add-link-modal').classList.add('hidden')"
+        class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+    </div>
+    <form method="post" action="{% url 'add_link' %}" novalidate>
+      {% csrf_token %}
+      {% include "links/_link_form_fields.html" with form=form %}
+      <button type="submit"
+        class="w-full mt-5 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-3 rounded-xl transition-colors">
+        Add Link
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
