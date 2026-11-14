@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Invoice {{ invoice.invoice_number }} — Linkhive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 font-sans p-6 sm:p-12">
+
+  <div class="max-w-3xl mx-auto bg-white rounded-3xl border border-gray-200 p-8 sm:p-12 shadow-sm">
+
+    <!-- Top bar for print button -->
+    <div class="no-print flex items-center justify-between pb-8 mb-8 border-b border-gray-100">
+      <a href="javascript:history.back()" class="text-xs font-semibold text-gray-500 hover:text-gray-800">
+        ← Back
+      </a>
+      <button onclick="window.print()" class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-5 py-2.5 rounded-xl transition-colors shadow-sm flex items-center gap-1.5">
+        <i data-lucide="printer" class="w-4 h-4"></i> Print / Save as PDF
+      </button>
+    </div>
+
+    <!-- Header -->
+    <div class="flex justify-between items-start pb-8 border-b border-gray-100">
+      <div>
+        <div class="flex items-center gap-2 text-xl font-extrabold text-gray-950 mb-1">
+          <div class="w-7 h-7 rounded-lg bg-yellow-400 flex items-center justify-center text-gray-950">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+          </div>
+          <span>INVOICE</span>
+        </div>
+        <p class="text-xs text-gray-400">{{ invoice.seller_name }}</p>
+      </div>
+
+      <div class="text-right">
+        <h1 class="text-xl font-mono font-extrabold text-gray-900">{{ invoice.invoice_number }}</h1>
+        <p class="text-xs text-gray-500 mt-1">Issue Date: {{ invoice.issue_date|date:"F d, Y" }}</p>
+        <p class="text-xs text-gray-500">Due Date: {{ invoice.due_date|date:"F d, Y" }}</p>
+        <span class="inline-block mt-2 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase
+          {% if invoice.status == 'paid' %}text-green-800 bg-green-100
+          {% elif invoice.status == 'sent' %}text-blue-800 bg-blue-100
+          {% else %}text-gray-800 bg-gray-100{% endif %}">
+          {{ invoice.get_status_display }}
+        </span>
+      </div>
+    </div>
+
+    <!-- From & To Parties -->
+    <div class="grid grid-cols-2 gap-8 py-8 border-b border-gray-100 text-xs">
+      <div>
+        <p class="font-bold text-gray-400 uppercase text-[10px] tracking-wider mb-2">From:</p>
+        <p class="font-bold text-gray-900 text-sm">{{ invoice.seller_name }}</p>
+        <p class="text-gray-500">{{ invoice.seller_email }}</p>
+        {% if invoice.seller_address %}
+          <p class="text-gray-600 mt-1 whitespace-pre-line">{{ invoice.seller_address }}</p>
+        {% endif %}
+        {% if invoice.seller_tax_id %}
+          <p class="text-gray-400 mt-1">Tax ID: {{ invoice.seller_tax_id }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <p class="font-bold text-gray-400 uppercase text-[10px] tracking-wider mb-2">Billed To:</p>
+        <p class="font-bold text-gray-900 text-sm">{{ invoice.client_name }}</p>
+        {% if invoice.client_company %}
+          <p class="font-semibold text-gray-700">{{ invoice.client_company }}</p>
+        {% endif %}
+        <p class="text-gray-500">{{ invoice.client_email }}</p>
+        {% if invoice.client_address %}
+          <p class="text-gray-600 mt-1 whitespace-pre-line">{{ invoice.client_address }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Line Items Table -->
+    <div class="py-8 border-b border-gray-100">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="text-gray-400 uppercase text-[10px] font-bold border-b border-gray-100 pb-2">
+            <th class="py-2">Description</th>
+            <th class="py-2 text-center w-16">Qty</th>
+            <th class="py-2 text-right w-28">Unit Price</th>
+            <th class="py-2 text-right w-28">Amount</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+          {% for item in items %}
+            <tr>
+              <td class="py-3 font-medium text-gray-900">{{ item.desc }}</td>
+              <td class="py-3 text-center text-gray-600">{{ item.qty }}</td>
+              <td class="py-3 text-right font-mono">${{ item.price|floatformat:2 }}</td>
+              <td class="py-3 text-right font-mono font-bold">${{ item.total|floatformat:2 }}</td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" class="py-4 text-center text-gray-400">Standard Consulting & Services</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Total Calculations -->
+    <div class="py-6 flex justify-end">
+      <div class="w-64 space-y-2 text-xs">
+        <div class="flex justify-between text-gray-600">
+          <span>Subtotal:</span>
+          <span class="font-mono font-bold">${{ invoice.subtotal }}</span>
+        </div>
+        {% if invoice.discount_amount > 0 %}
+          <div class="flex justify-between text-green-700">
+            <span>Discount:</span>
+            <span class="font-mono">- ${{ invoice.discount_amount }}</span>
+          </div>
+        {% endif %}
+        {% if invoice.tax_rate > 0 %}
+          <div class="flex justify-between text-gray-600">
+            <span>Tax ({{ invoice.tax_rate }}%):</span>
+            <span class="font-mono">+ ${{ invoice.tax_amount }}</span>
+          </div>
+        {% endif %}
+        <div class="pt-2 border-t border-gray-100 flex justify-between text-base font-extrabold text-gray-950">
+          <span>Total Due:</span>
+          <span class="font-mono">${{ invoice.total_amount }} {{ invoice.currency }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes & Terms -->
+    <div class="pt-6 border-t border-gray-100 space-y-3 text-xs text-gray-600">
+      {% if invoice.payment_terms %}
+        <div>
+          <p class="font-bold text-gray-900">Payment Terms:</p>
+          <p>{{ invoice.payment_terms }}</p>
+        </div>
+      {% endif %}
+      {% if invoice.notes %}
+        <div>
+          <p class="font-bold text-gray-900">Payment Instructions / Notes:</p>
+          <p class="whitespace-pre-line">{{ invoice.notes }}</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Footer -->
+    <div class="mt-8 pt-6 border-t border-gray-100 text-center text-[10px] text-gray-400">
+      <p>Invoice generated with Linkhive. Thank you for your partnership!</p>
+    </div>
+
+  </div>
+
+  <script>
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  </script>
+</body>
+</html>

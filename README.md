@@ -50,13 +50,15 @@ Edit `.env` with your values:
 | Variable | Description |
 |---|---|
 | `SECRET_KEY` | A long random string (use `python -c "import secrets; print(secrets.token_hex(50))"`) |
-| `DATABASE_URL` | `postgresql://user:password@localhost:5432/linkhive_db` |
+| `DATABASE_URL` | `postgresql://user:password@localhost:5433/linkhive_db` |
 | `STRIPE_PUBLIC_KEY` | From Stripe Dashboard → Developers → API Keys |
 | `STRIPE_SECRET_KEY` | From Stripe Dashboard → Developers → API Keys |
 | `STRIPE_WEBHOOK_SECRET` | From Stripe Dashboard → Webhooks (see below) |
 | `EMAIL_HOST_USER` | Your Gmail address |
 | `EMAIL_HOST_PASSWORD` | Gmail App Password (not regular password) |
-| `SITE_URL` | `http://localhost:8000` in development |
+| `SITE_URL` | `http://localhost:5000` in development |
+
+Host-run Django commands use the `DATABASE_URL` from `.env` when present. For PostgreSQL started with Compose, that URL uses `localhost:5433`; the web container connects to `db:5432`.
 
 ### 4. Set Up PostgreSQL
 
@@ -68,6 +70,7 @@ psql -U postgres -c "CREATE DATABASE linkhive_db;"
 ### 5. Run Migrations
 
 ```bash
+python manage.py makemigrations
 python manage.py migrate
 python manage.py createsuperuser   # optional: for admin panel
 ```
@@ -81,12 +84,32 @@ python manage.py collectstatic --noinput
 ### 7. Start the Server
 
 ```bash
-python manage.py runserver
+python manage.py runserver 0.0.0.0:5000
 ```
 
-Open [http://localhost:8000](http://localhost:8000) 🎉
+Open [http://localhost:5000](http://localhost:5000) 🎉
 
 ---
+
+### Run with Docker Compose
+
+The Compose setup runs PostgreSQL and Django in containers. It publishes PostgreSQL on host port `5433` and the app on port `5000`.
+
+```bash
+docker compose up --build
+```
+
+Open [http://localhost:5000](http://localhost:5000). The web container applies migrations on startup. To create an admin user:
+
+```bash
+docker compose exec web python manage.py createsuperuser
+```
+
+To stop the containers while keeping database data:
+
+```bash
+docker compose down
+```
 
 ## 💳 Stripe Setup
 
@@ -104,7 +127,7 @@ Install Stripe CLI and forward events:
 ```bash
 # Install Stripe CLI: https://stripe.com/docs/stripe-cli
 stripe login
-stripe listen --forward-to localhost:8000/payment/webhook/
+stripe listen --forward-to localhost:5000/payment/webhook/
 ```
 
 Copy the webhook signing secret → `STRIPE_WEBHOOK_SECRET`

@@ -6,11 +6,17 @@ Link-in-Bio + Digital Products Platform
 import os
 from pathlib import Path
 import dj_database_url
-from dotenv import load_dotenv
-
-load_dotenv()
+from dotenv import dotenv_values, load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+ENV_FILE = BASE_DIR / '.env'
+
+load_dotenv(ENV_FILE)
+
+if os.environ.get('LINKHIVE_IN_CONTAINER') != '1':
+    env_file_database_url = dotenv_values(ENV_FILE).get('DATABASE_URL')
+    if env_file_database_url:
+        os.environ['DATABASE_URL'] = env_file_database_url
 
 SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
 
@@ -31,6 +37,7 @@ INSTALLED_APPS = [
     'links.apps.LinksConfig',
     'products.apps.ProductsConfig',
     'payments.apps.PaymentsConfig',
+    'chat.apps.ChatConfig',
 ]
 
 MIDDLEWARE = [
@@ -124,8 +131,11 @@ STRIPE_PUBLIC_KEY = os.environ.get('STRIPE_PUBLIC_KEY', '')
 STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', '')
 STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', '')
 
+# Gemini AI Assistant
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
+
 # Site settings
-SITE_URL = os.environ.get('SITE_URL', 'http://localhost:8000')
+SITE_URL = os.environ.get('SITE_URL', 'http://localhost:5000')
 SITE_NAME = 'Linkhive'
 SITE_TAGLINE = 'Your link, your store, your brand.'
 

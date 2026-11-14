@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Invoice {{ order.invoice_number }} — Linkhive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 font-sans p-6 sm:p-12">
+
+  <div class="max-w-3xl mx-auto bg-white rounded-3xl border border-gray-200 p-8 sm:p-12 shadow-sm">
+
+    <!-- Top bar for print button -->
+    <div class="no-print flex items-center justify-between pb-8 mb-8 border-b border-gray-100">
+      <a href="javascript:history.back()" class="text-xs font-semibold text-gray-500 hover:text-gray-800">
+        ← Back
+      </a>
+      <button onclick="window.print()" class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-5 py-2.5 rounded-xl transition-colors shadow-sm flex items-center gap-1.5">
+        <i data-lucide="printer" class="w-4 h-4"></i> Print / Save PDF
+      </button>
+    </div>
+
+    <!-- Header -->
+    <div class="flex justify-between items-start pb-8 border-b border-gray-100">
+      <div>
+        <div class="flex items-center gap-2 text-xl font-extrabold text-gray-950 mb-1">
+          <div class="w-7 h-7 rounded-lg bg-yellow-400 flex items-center justify-center text-gray-950">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+          </div>
+          <span>Linkhive</span>
+        </div>
+        <p class="text-xs text-gray-400">Order & Payment Receipt</p>
+      </div>
+
+      <div class="text-right">
+        <h1 class="text-xl font-mono font-extrabold text-gray-900">{{ order.invoice_number }}</h1>
+        <p class="text-xs text-gray-500 mt-1">Date: {{ order.created_at|date:"F d, Y" }}</p>
+        <span class="inline-block mt-1 text-[10px] font-bold text-green-800 bg-green-100 px-2.5 py-0.5 rounded-full uppercase">
+          PAID
+        </span>
+      </div>
+    </div>
+
+    <!-- From & To Parties -->
+    <div class="grid grid-cols-2 gap-8 py-8 border-b border-gray-100 text-xs">
+      <div>
+        <p class="font-bold text-gray-400 uppercase text-[10px] tracking-wider mb-2">Sold By (Creator):</p>
+        <p class="font-bold text-gray-900 text-sm">{{ seller.display_name }}</p>
+        <p class="text-gray-500">@{{ seller.username_slug }}</p>
+        {% if seller.website %}<p class="text-gray-500">{{ seller.website }}</p>{% endif %}
+      </div>
+
+      <div>
+        <p class="font-bold text-gray-400 uppercase text-[10px] tracking-wider mb-2">Billed & Delivered To:</p>
+        <p class="font-bold text-gray-900 text-sm">{{ order.buyer_name }}</p>
+        <p class="text-gray-500">{{ order.buyer_email }}</p>
+        {% if order.shipping_address %}
+          <p class="text-gray-600 mt-1">
+            {{ order.shipping_address }}<br/>
+            {{ order.shipping_city }}, {{ order.shipping_state }} {{ order.shipping_zip }}, {{ order.shipping_country }}
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Order Items -->
+    <div class="py-8 border-b border-gray-100">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="text-gray-400 uppercase text-[10px] font-bold border-b border-gray-100 pb-2">
+            <th class="py-2">Item Description</th>
+            <th class="py-2">Type</th>
+            <th class="py-2 text-right">Price</th>
+            <th class="py-2 text-right">Total</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+          <tr>
+            <td class="py-3 font-semibold text-gray-900">{{ product.title }}</td>
+            <td class="py-3 text-gray-500">{{ product.get_product_type_display }}</td>
+            <td class="py-3 text-right font-mono">${{ product.price }}</td>
+            <td class="py-3 text-right font-mono font-bold">${{ product.price }}</td>
+          </tr>
+          {% if order.is_physical and product.shipping_fee > 0 %}
+            <tr>
+              <td class="py-3 font-medium text-gray-700">Shipping & Handling</td>
+              <td class="py-3 text-gray-500">Standard Delivery</td>
+              <td class="py-3 text-right font-mono">${{ product.shipping_fee }}</td>
+              <td class="py-3 text-right font-mono font-bold">${{ product.shipping_fee }}</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Total calculation -->
+    <div class="py-6 flex justify-end">
+      <div class="w-64 space-y-2 text-xs">
+        <div class="flex justify-between text-gray-600">
+          <span>Subtotal:</span>
+          <span class="font-mono font-bold">${{ order.amount_paid }}</span>
+        </div>
+        <div class="flex justify-between text-gray-600">
+          <span>Tax (0%):</span>
+          <span class="font-mono">$0.00</span>
+        </div>
+        <div class="pt-2 border-t border-gray-100 flex justify-between text-base font-extrabold text-gray-950">
+          <span>Total Paid:</span>
+          <span class="font-mono">${{ order.amount_paid }} USD</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer notes -->
+    <div class="pt-8 border-t border-gray-100 text-center text-[11px] text-gray-400">
+      <p>Thank you for your business! This official receipt was generated automatically by Linkhive.</p>
+      <p class="mt-1">For support or inquiries, please contact @{{ seller.username_slug }} through Linkhive customer messaging.</p>
+    </div>
+
+  </div>
+
+  <script>
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  </script>
+</body>
+</html>

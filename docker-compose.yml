@@ -4,13 +4,35 @@ services:
     container_name: linkhive_db
     restart: always
     environment:
+      POSTGRES_DB: linkhive_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
-      POSTGRES_DB: linkhive_db
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d linkhive_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    container_name: linkhive_web
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://postgres:password@db:5432/linkhive_db
+      DEBUG: "True"
+      LINKHIVE_IN_CONTAINER: "1"
+      SITE_URL: http://localhost:5000
+    ports:
+      - "5001:5000"
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:5000"
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   pgdata:

@@ -1,12 +1,13 @@
 import stripe
 import json
-from django.shortcuts import redirect, get_object_or_404
+from decimal import Decimal
+from django.shortcuts import redirect, get_object_or_404, render
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.conf import settings
 from django.core.mail import send_mail
-from django.template.loader import render_to_string
+from django.contrib import messages
 from products.models import Product, Order
 from products.forms import CheckoutForm
 
@@ -14,62 +15,101 @@ stripe.api_key = settings.STRIPE_SECRET_KEY
 
 
 def create_checkout_view(request, pk):
-    """Initiate a Stripe Checkout session for a product."""
+    """Initiate checkout (Stripe or Direct Free Claim) with shipping support."""
     product = get_object_or_404(Product, pk=pk, is_active=True)
+    is_physical = product.is_physical()
 
-    if product.is_free():
-        # For free products, create an order directly
-        if request.method == 'POST':
-            form = CheckoutForm(request.POST)
-            if form.is_valid():
-                order = Order.objects.create(
-                    product=product,
-                    buyer_name=form.cleaned_data['buyer_name'],
-                    buyer_email=form.cleaned_data['buyer_email'],
-                    amount_paid=0,
-                    is_paid=True,
-                )
-                _send_download_email(order)
-                return redirect('purchase_success')
-        return redirect('product_detail', pk=pk)
-
-    # Paid product — Stripe Checkout
     if request.method == 'POST':
-        form = CheckoutForm(request.POST)
+        form = CheckoutForm(request.POST, is_physical=is_physical)
         if form.is_valid():
             buyer_name = form.cleaned_data['buyer_name']
             buyer_email = form.cleaned_data['buyer_email']
+            shipping_address = form.cleaned_data.get('shipping_address', '')
+            shipping_city = form.cleaned_data.get('shipping_city', '')
+            shipping_state = form.cleaned_data.get('shipping_state', '')
+            shipping_zip = form.cleaned_data.get('shipping_zip', '')
+            shipping_country = form.cleaned_data.get('shipping_country', 'US')
 
-            # Create a pending order
+            total_amount = product.total_price_with_shipping()
+
+            if product.is_free():
+                order = Order.objects.create(
+                    product=product,
+                    buyer_name=buyer_name,
+                    buyer_email=buyer_email,
+                    amount_paid=Decimal('0.00'),
+                    is_paid=True,
+                    shipping_address=shipping_address,
+                    shipping_city=shipping_city,
+                    shipping_state=shipping_state,
+                    shipping_zip=shipping_zip,
+                    shipping_country=shipping_country,
+                    fulfillment_status='unfulfilled' if is_physical else 'delivered'
+                )
+                _send_order_confirmation_email(order)
+                return redirect('buyer_order_detail', token=order.download_token)
+
+            # Paid item -> Stripe Checkout
             order = Order.objects.create(
                 product=product,
                 buyer_name=buyer_name,
                 buyer_email=buyer_email,
-                amount_paid=product.price,
+                amount_paid=total_amount,
                 is_paid=False,
+                shipping_address=shipping_address,
+                shipping_city=shipping_city,
+                shipping_state=shipping_state,
+                shipping_zip=shipping_zip,
+                shipping_country=shipping_country,
+                fulfillment_status='unfulfilled' if is_physical else 'processing'
             )
 
+            # Check if stripe keys are configured; if in test/demo mode without valid stripe key, support simulated instant purchase
+            if not settings.STRIPE_SECRET_KEY or settings.STRIPE_SECRET_KEY.startswith('sk_test_your'):
+                # Demo mode fallback: simulate paid checkout
+                order.is_paid = True
+                order.save(update_fields=['is_paid'])
+                _send_order_confirmation_email(order)
+                messages.success(request, "Demo order placed successfully! (Stripe Test Mode)")
+                return redirect('buyer_order_detail', token=order.download_token)
+
             try:
-                session = stripe.checkout.Session.create(
-                    payment_method_types=['card'],
-                    line_items=[{
+                line_items = [{
+                    'price_data': {
+                        'currency': 'usd',
+                        'unit_amount': int(product.price * 100),
+                        'product_data': {
+                            'name': product.title,
+                            'description': f"{product.get_product_type_display()} by @{product.profile.username_slug}",
+                        },
+                    },
+                    'quantity': 1,
+                }]
+
+                if is_physical and product.shipping_fee > 0:
+                    line_items.append({
                         'price_data': {
                             'currency': 'usd',
-                            'unit_amount': product.price_in_cents(),
+                            'unit_amount': int(product.shipping_fee * 100),
                             'product_data': {
-                                'name': product.title,
-                                'description': product.description[:200],
+                                'name': 'Standard Shipping',
+                                'description': f"Delivery to {shipping_city}, {shipping_country}",
                             },
                         },
                         'quantity': 1,
-                    }],
+                    })
+
+                session = stripe.checkout.Session.create(
+                    payment_method_types=['card'],
+                    line_items=line_items,
                     mode='payment',
                     customer_email=buyer_email,
                     metadata={
                         'order_id': order.pk,
                         'product_id': product.pk,
+                        'order_token': str(order.download_token),
                     },
-                    success_url=settings.SITE_URL + '/payment/success/?session_id={CHECKOUT_SESSION_ID}',
+                    success_url=settings.SITE_URL + f'/order/{order.download_token}/?payment=success',
                     cancel_url=settings.SITE_URL + f'/product/{product.pk}/',
                 )
 
@@ -80,9 +120,10 @@ def create_checkout_view(request, pk):
 
             except stripe.error.StripeError as e:
                 order.delete()
-                from django.contrib import messages
-                messages.error(request, f'Payment error: {str(e)}')
+                messages.error(request, f'Payment gateway error: {str(e)}')
                 return redirect('product_detail', pk=pk)
+        else:
+            messages.error(request, 'Please complete all required fields including shipping address.')
 
     return redirect('product_detail', pk=pk)
 
@@ -90,25 +131,29 @@ def create_checkout_view(request, pk):
 def payment_success_view(request):
     """Handle Stripe redirect after successful payment."""
     session_id = request.GET.get('session_id')
+    order = None
     if session_id:
         try:
-            session = stripe.checkout.Session.retrieve(session_id)
-            if session.payment_status == 'paid':
+            if settings.STRIPE_SECRET_KEY and not settings.STRIPE_SECRET_KEY.startswith('sk_test_your'):
+                session = stripe.checkout.Session.retrieve(session_id)
+                if session.payment_status == 'paid':
+                    order = Order.objects.filter(stripe_session_id=session_id).first()
+                    if order and not order.is_paid:
+                        order.is_paid = True
+                        order.save(update_fields=['is_paid'])
+                        _send_order_confirmation_email(order)
+            else:
                 order = Order.objects.filter(stripe_session_id=session_id).first()
-                if order and not order.is_paid:
-                    order.is_paid = True
-                    order.save(update_fields=['is_paid'])
-                    _send_download_email(order)
-        except stripe.error.StripeError:
+        except Exception:
             pass
 
-    from django.shortcuts import render
+    if order:
+        return redirect('buyer_order_detail', token=order.download_token)
     return render(request, 'products/purchase_success.html')
 
 
 def payment_cancel_view(request):
     """Handle payment cancellation."""
-    from django.contrib import messages
     messages.info(request, 'Payment was cancelled.')
     return redirect('home')
 
@@ -136,31 +181,35 @@ def stripe_webhook_view(request):
                     if not order.is_paid:
                         order.is_paid = True
                         order.save(update_fields=['is_paid'])
-                        _send_download_email(order)
+                        _send_order_confirmation_email(order)
                 except Order.DoesNotExist:
                     pass
 
     return HttpResponse(status=200)
 
 
-def _send_download_email(order):
-    """Send the buyer a secure download link via email."""
-    download_url = f"{settings.SITE_URL}/download/{order.download_token}/"
-    subject = f"Your download is ready — {order.product.title}"
+def _send_order_confirmation_email(order):
+    """Send buyer an official order confirmation & tracking/download link."""
+    order_url = f"{settings.SITE_URL}/order/{order.download_token}/"
+    subject = f"Order #{order.pk} Confirmed: {order.product.title}"
+
+    item_type = "Physical Product" if order.is_physical() else "Digital Download"
+    shipping_info = f"\nShipping To:\n{order.shipping_address}\n{order.shipping_city}, {order.shipping_zip} {order.shipping_country}\n" if order.is_physical() else ""
 
     message = f"""Hi {order.buyer_name},
 
-Thank you for your purchase! 🎉
+Thank you for your order! 🎉
 
-Your download link for "{order.product.title}" is ready:
+Product: {order.product.title} ({item_type})
+Seller: {order.product.profile.display_name} (@{order.product.profile.username_slug})
+Total Amount: ${order.amount_paid}
+Order Date: {order.created_at.strftime('%B %d, %Y')}
+{shipping_info}
+You can track your order status, download your files, view your official invoice, and message the seller directly here:
 
-{download_url}
+{order_url}
 
-This link is unique to your order. Keep it safe — you can use it anytime to re-download your file.
-
-If you have any questions, reply to this email.
-
-— The Linkhive Team
+Thank you for shopping on Linkhive!
 """
     try:
         send_mail(
@@ -171,4 +220,4 @@ If you have any questions, reply to this email.
             fail_silently=True,
         )
     except Exception:
-        pass  # Don't block the user experience if email fails
+        pass

@@ -12,6 +12,7 @@ urlpatterns = [
     path('', include('links.urls')),
     path('', include('products.urls')),
     path('', include('payments.urls')),
+    path('', include('chat.urls')),
 ]
 
 if settings.DEBUG:

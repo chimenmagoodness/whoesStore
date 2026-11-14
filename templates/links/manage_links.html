@@ -7,13 +7,16 @@
   <!-- Header -->
   <div class="flex items-center justify-between mb-8">
     <div>
-      <a href="{% url 'dashboard' %}" class="text-sm text-gray-400 hover:text-gray-700 transition-colors">← Dashboard</a>
-      <h1 class="text-2xl font-extrabold text-gray-900 mt-1">My Links</h1>
-      <p class="text-sm text-gray-500 mt-0.5">Add and manage links shown on your public profile</p>
+      <a href="{% url 'dashboard' %}" class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800 transition-colors mb-1">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Dashboard
+      </a>
+      <h1 class="text-2xl font-extrabold text-gray-950 mt-1">My Bio Links</h1>
+      <p class="text-xs text-gray-500 mt-0.5">Customize, reorder, and track clicks for the links on your profile</p>
     </div>
     <button onclick="document.getElementById('add-link-modal').classList.remove('hidden')"
-      class="inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors shadow-sm">
-      + Add Link
+      class="inline-flex items-center gap-1.5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-4 py-2.5 rounded-xl transition-colors shadow-sm">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span>Add Link</span>
     </button>
   </div>
 
@@ -21,79 +24,100 @@
   {% if links %}
     <div class="space-y-3" id="links-list">
       {% for link in links %}
-        <div class="bg-white rounded-2xl border {% if link.is_active %}border-yellow-100{% else %}border-gray-100 opacity-60{% endif %} p-4 shadow-sm flex items-center gap-4">
+        <div class="bg-white rounded-3xl border {% if link.is_active %}border-yellow-200{% else %}border-gray-200 opacity-60{% endif %} p-4 shadow-sm flex items-center gap-4 hover:border-yellow-400 transition-all">
           <!-- Icon + Info -->
-          <div class="text-2xl w-10 text-center flex-shrink-0">{{ link.icon }}</div>
+          <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center flex-shrink-0">
+            <i data-lucide="{{ link.lucide_icon }}" class="w-5 h-5"></i>
+          </div>
           <div class="flex-1 min-w-0">
-            <p class="font-semibold text-gray-900 text-sm truncate">{{ link.title }}</p>
+            <p class="font-bold text-gray-950 text-sm truncate">{{ link.title }}</p>
             <a href="{{ link.url }}" target="_blank"
-               class="text-xs text-gray-400 hover:text-yellow-600 truncate block transition-colors">
-              {{ link.url|truncatechars:50 }}
+               class="text-xs text-gray-400 hover:text-yellow-700 truncate block transition-colors mt-0.5">
+              {{ link.url|truncatechars:45 }}
             </a>
           </div>
+
           <!-- Click Count -->
-          <div class="text-center hidden sm:block">
-            <p class="text-lg font-bold text-gray-900">{{ link.click_count }}</p>
-            <p class="text-xs text-gray-400">clicks</p>
+          <div class="text-center hidden sm:block px-3 border-x border-yellow-50">
+            <p class="text-base font-extrabold text-gray-900 font-mono">{{ link.click_count }}</p>
+            <p class="text-[10px] text-gray-400 uppercase font-bold">clicks</p>
           </div>
+
           <!-- Active Badge -->
           <div class="hidden sm:block">
             {% if link.is_active %}
-              <span class="text-xs bg-green-100 text-green-700 font-semibold px-2.5 py-1 rounded-full">Active</span>
+              <span class="text-[10px] bg-green-100 text-green-800 font-bold px-2.5 py-1 rounded-full">Visible</span>
             {% else %}
-              <span class="text-xs bg-gray-100 text-gray-500 font-semibold px-2.5 py-1 rounded-full">Hidden</span>
+              <span class="text-[10px] bg-gray-100 text-gray-500 font-bold px-2.5 py-1 rounded-full">Hidden</span>
             {% endif %}
           </div>
+
           <!-- Actions -->
-          <div class="flex items-center gap-2 flex-shrink-0">
+          <div class="flex items-center gap-1.5 flex-shrink-0">
             <!-- Toggle -->
             <form method="post" action="{% url 'toggle_link' link.pk %}" class="inline">
               {% csrf_token %}
-              <button type="submit" title="Toggle active"
-                class="p-2 rounded-lg {% if link.is_active %}text-green-500 hover:bg-green-50{% else %}text-gray-400 hover:bg-gray-50{% endif %} transition-colors text-sm">
-                {% if link.is_active %}👁{% else %}🚫{% endif %}
+              <button type="submit" title="Toggle visible/hidden"
+                class="p-2 rounded-xl {% if link.is_active %}text-green-600 hover:bg-green-50{% else %}text-gray-400 hover:bg-gray-100{% endif %} transition-colors text-xs">
+                {% if link.is_active %}
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                {% else %}
+                  <i data-lucide="eye-off" class="w-4 h-4"></i>
+                {% endif %}
               </button>
             </form>
+
             <!-- Edit -->
             <a href="{% url 'edit_link' link.pk %}"
-               class="p-2 rounded-lg text-gray-400 hover:text-yellow-600 hover:bg-yellow-50 transition-colors text-sm">✏️</a>
+               class="p-2 rounded-xl text-gray-500 hover:text-yellow-800 hover:bg-yellow-100 transition-colors" title="Edit">
+              <i data-lucide="edit-3" class="w-4 h-4"></i>
+            </a>
+
             <!-- Delete -->
             <form method="post" action="{% url 'delete_link' link.pk %}"
                   onsubmit="return confirm('Delete this link?')">
               {% csrf_token %}
               <button type="submit"
-                class="p-2 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors text-sm">🗑</button>
+                class="p-2 rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Delete">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
             </form>
           </div>
         </div>
       {% endfor %}
     </div>
   {% else %}
-    <div class="bg-white rounded-2xl border border-yellow-100 p-14 text-center shadow-sm">
-      <p class="text-5xl mb-4">🔗</p>
-      <h3 class="text-lg font-bold text-gray-900 mb-2">No links yet</h3>
-      <p class="text-gray-500 text-sm mb-6">Add your first link — social profiles, website, YouTube, newsletter...</p>
+    <div class="bg-white rounded-3xl border border-yellow-100 p-12 text-center shadow-sm">
+      <div class="w-12 h-12 rounded-2xl bg-yellow-100 text-yellow-700 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="link-2" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-bold text-gray-900 mb-1">No links added yet</h3>
+      <p class="text-xs text-gray-500 mb-6">Add your social channels, portfolio, YouTube, storefront, or newsletter.</p>
       <button onclick="document.getElementById('add-link-modal').classList.remove('hidden')"
-        class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-sm px-6 py-3 rounded-xl transition-colors">
-        + Add your first link
+        class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-5 py-2.5 rounded-xl transition-colors inline-flex items-center gap-1.5 shadow-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Add your first link</span>
       </button>
     </div>
   {% endif %}
 
   <!-- Edit Link (shown inline when editing) -->
   {% if edit_link %}
-    <div class="mt-8 bg-white rounded-2xl border-2 border-yellow-300 p-6 shadow-sm">
-      <h2 class="text-lg font-bold text-gray-900 mb-5">✏️ Edit: {{ edit_link.title }}</h2>
+    <div class="mt-8 bg-white rounded-3xl border-2 border-yellow-400 p-6 shadow-md">
+      <h2 class="text-base font-extrabold text-gray-950 mb-4 flex items-center gap-2">
+        <i data-lucide="edit-3" class="w-4 h-4 text-yellow-700"></i>
+        <span>Edit Link: {{ edit_link.title }}</span>
+      </h2>
       <form method="post" action="{% url 'edit_link' edit_link.pk %}" novalidate>
         {% csrf_token %}
         {% include "links/_link_form_fields.html" with form=form %}
-        <div class="flex gap-3 mt-5">
+        <div class="flex gap-2 mt-5">
           <button type="submit"
-            class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold px-5 py-2.5 rounded-xl transition-colors text-sm">
+            class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold px-5 py-2.5 rounded-xl transition-colors text-xs">
             Save changes
           </button>
           <a href="{% url 'manage_links' %}"
-             class="bg-white border border-yellow-200 text-gray-700 font-semibold px-5 py-2.5 rounded-xl hover:bg-yellow-50 transition-colors text-sm">
+             class="bg-white border border-yellow-200 text-gray-700 font-semibold px-4 py-2.5 rounded-xl hover:bg-yellow-50 transition-colors text-xs">
             Cancel
           </a>
         </div>
@@ -107,18 +131,24 @@
 <div id="add-link-modal"
      class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
      onclick="if(event.target===this) this.classList.add('hidden')">
-  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-7">
-    <div class="flex items-center justify-between mb-6">
-      <h2 class="text-xl font-extrabold text-gray-900">Add New Link</h2>
+  <div class="bg-white rounded-3xl shadow-xl w-full max-w-md p-6 border border-yellow-100">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-base font-extrabold text-gray-950 flex items-center gap-2">
+        <i data-lucide="link" class="w-4 h-4 text-yellow-600"></i>
+        <span>Add New Link</span>
+      </h2>
       <button onclick="document.getElementById('add-link-modal').classList.add('hidden')"
-        class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+        class="text-gray-400 hover:text-gray-600">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
     </div>
     <form method="post" action="{% url 'add_link' %}" novalidate>
       {% csrf_token %}
       {% include "links/_link_form_fields.html" with form=form %}
       <button type="submit"
-        class="w-full mt-5 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-3 rounded-xl transition-colors">
-        Add Link
+        class="w-full mt-5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold py-3 rounded-xl transition-colors text-xs shadow-sm flex items-center justify-center gap-1.5">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Add Link</span>
       </button>
     </form>
   </div>

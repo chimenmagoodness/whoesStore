@@ -2,110 +2,193 @@
 {% block title %}Dashboard — Linkhive{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
 
   <!-- Header -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
     <div class="flex items-center gap-4">
       {% if profile.avatar %}
         <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}"
-             class="w-14 h-14 rounded-full object-cover border-2 border-yellow-300" />
+             class="w-14 h-14 rounded-2xl object-cover border-2 border-yellow-300 shadow-sm" />
       {% else %}
-        <div class="w-14 h-14 rounded-full bg-yellow-200 flex items-center justify-center text-2xl border-2 border-yellow-300">
+        <div class="w-14 h-14 rounded-2xl bg-yellow-200 text-yellow-800 font-extrabold flex items-center justify-center text-xl border-2 border-yellow-300 shadow-sm">
           {{ profile.display_name|first|upper }}
         </div>
       {% endif %}
       <div>
-        <h1 class="text-2xl font-extrabold text-gray-900">{{ profile.display_name }}</h1>
-        <p class="text-sm text-yellow-600 font-medium">linkhive.com/@{{ profile.username_slug }}</p>
+        <h1 class="text-2xl font-extrabold text-gray-950">{{ profile.display_name }}</h1>
+        <p class="text-xs font-semibold text-yellow-700">linkhive.com/@{{ profile.username_slug }}</p>
       </div>
     </div>
-    <div class="flex gap-3">
+    <div class="flex items-center gap-2.5">
       <a href="{% url 'public_profile' username_slug=profile.username_slug %}"
          target="_blank"
-         class="inline-flex items-center gap-2 bg-white border border-yellow-200 text-gray-700 font-semibold text-sm px-4 py-2.5 rounded-xl hover:bg-yellow-50 transition-colors">
-        👁 View my page
+         class="inline-flex items-center gap-1.5 bg-white border border-yellow-200 text-gray-700 font-bold text-xs px-4 py-2.5 rounded-xl hover:bg-yellow-50 transition-colors shadow-sm">
+        <i data-lucide="external-link" class="w-3.5 h-3.5 text-yellow-700"></i>
+        <span>View My Public Page</span>
       </a>
       <a href="{% url 'edit_profile' %}"
-         class="inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-sm px-4 py-2.5 rounded-xl transition-colors">
-        ✏️ Edit profile
+         class="inline-flex items-center gap-1.5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-4 py-2.5 rounded-xl transition-colors shadow-sm">
+        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+        <span>Edit Profile</span>
       </a>
     </div>
   </div>
 
   <!-- Stats Cards -->
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
-    <div class="bg-white rounded-2xl border border-yellow-100 p-5 shadow-sm">
-      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Total Links</p>
-      <p class="text-3xl font-extrabold text-gray-900">{{ link_count }}</p>
-      <a href="{% url 'manage_links' %}" class="text-xs text-yellow-600 font-medium mt-1 inline-block hover:underline">Manage →</a>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="bg-white rounded-3xl border border-yellow-100 p-5 shadow-sm">
+      <div class="flex items-center justify-between text-gray-400 mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider">Total Revenue</span>
+        <div class="w-8 h-8 rounded-xl bg-green-50 text-green-700 flex items-center justify-center">
+          <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <p class="text-3xl font-extrabold text-green-700">${{ total_earnings|floatformat:2 }}</p>
+      <a href="{% url 'sales_dashboard' %}" class="text-xs text-yellow-700 font-bold mt-2 inline-flex items-center gap-1 hover:underline">
+        <span>Detailed Sales</span>
+        <i data-lucide="arrow-right" class="w-3 h-3"></i>
+      </a>
     </div>
-    <div class="bg-white rounded-2xl border border-yellow-100 p-5 shadow-sm">
-      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Products</p>
+
+    <div class="bg-white rounded-3xl border border-yellow-100 p-5 shadow-sm">
+      <div class="flex items-center justify-between text-gray-400 mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider">Products</span>
+        <div class="w-8 h-8 rounded-xl bg-yellow-50 text-yellow-700 flex items-center justify-center">
+          <i data-lucide="package" class="w-4 h-4"></i>
+        </div>
+      </div>
       <p class="text-3xl font-extrabold text-gray-900">{{ product_count }}</p>
-      <a href="{% url 'manage_products' %}" class="text-xs text-yellow-600 font-medium mt-1 inline-block hover:underline">Manage →</a>
+      <a href="{% url 'manage_products' %}" class="text-xs text-yellow-700 font-bold mt-2 inline-flex items-center gap-1 hover:underline">
+        <span>Manage Catalog</span>
+        <i data-lucide="arrow-right" class="w-3 h-3"></i>
+      </a>
     </div>
-    <div class="bg-white rounded-2xl border border-yellow-100 p-5 shadow-sm">
-      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Total Clicks</p>
+
+    <div class="bg-white rounded-3xl border border-yellow-100 p-5 shadow-sm">
+      <div class="flex items-center justify-between text-gray-400 mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider">Active Links</span>
+        <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+          <i data-lucide="link-2" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <p class="text-3xl font-extrabold text-gray-900">{{ link_count }}</p>
+      <a href="{% url 'manage_links' %}" class="text-xs text-yellow-700 font-bold mt-2 inline-flex items-center gap-1 hover:underline">
+        <span>Manage Links</span>
+        <i data-lucide="arrow-right" class="w-3 h-3"></i>
+      </a>
+    </div>
+
+    <div class="bg-white rounded-3xl border border-yellow-100 p-5 shadow-sm">
+      <div class="flex items-center justify-between text-gray-400 mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider">Total Link Clicks</span>
+        <div class="w-8 h-8 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center">
+          <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i>
+        </div>
+      </div>
       <p class="text-3xl font-extrabold text-gray-900">{{ total_clicks }}</p>
-      <p class="text-xs text-gray-400 mt-1">across all links</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-yellow-100 p-5 shadow-sm">
-      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Earnings</p>
-      <p class="text-3xl font-extrabold text-green-600">${{ total_earnings|floatformat:2 }}</p>
-      <p class="text-xs text-gray-400 mt-1">total revenue</p>
+      <p class="text-xs text-gray-400 mt-2">Bio visitor engagement</p>
     </div>
   </div>
 
-  <!-- Quick Actions -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
-    <a href="{% url 'manage_links' %}"
-       class="bg-white rounded-2xl border border-yellow-100 p-6 hover:border-yellow-300 hover:shadow-md transition-all group">
-      <div class="text-3xl mb-3">🔗</div>
-      <h3 class="font-bold text-gray-900 group-hover:text-yellow-700 transition-colors">Manage Links</h3>
-      <p class="text-sm text-gray-500 mt-1">Add, edit, or reorder your links</p>
+  <!-- Quick Feature Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+    <a href="{% url 'sales_dashboard' %}"
+       class="bg-white rounded-3xl border border-yellow-100 p-6 hover:border-yellow-300 hover:shadow-md transition-all group">
+      <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+        <i data-lucide="trending-up" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-gray-900 group-hover:text-yellow-700 text-sm transition-colors">Sales & Fulfillment</h3>
+      <p class="text-xs text-gray-500 mt-1">Track orders, shipping tracking, and customer details</p>
     </a>
+
+    <a href="{% url 'invoices_list' %}"
+       class="bg-white rounded-3xl border border-yellow-100 p-6 hover:border-yellow-300 hover:shadow-md transition-all group">
+      <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+        <i data-lucide="file-text" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-gray-900 group-hover:text-yellow-700 text-sm transition-colors">Invoices & Generator</h3>
+      <p class="text-xs text-gray-500 mt-1">Create custom invoices and print order tax receipts</p>
+    </a>
+
+    <a href="{% url 'seller_inbox' %}"
+       class="bg-white rounded-3xl border border-yellow-100 p-6 hover:border-yellow-300 hover:shadow-md transition-all group">
+      <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+        <i data-lucide="message-square" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-gray-900 group-hover:text-yellow-700 text-sm transition-colors">Messages & AI Assistant</h3>
+      <p class="text-xs text-gray-500 mt-1">Direct buyer chat with automated 24/7 AI replies</p>
+    </a>
+
     <a href="{% url 'manage_products' %}"
-       class="bg-white rounded-2xl border border-yellow-100 p-6 hover:border-yellow-300 hover:shadow-md transition-all group">
-      <div class="text-3xl mb-3">🛒</div>
-      <h3 class="font-bold text-gray-900 group-hover:text-yellow-700 transition-colors">Manage Products</h3>
-      <p class="text-sm text-gray-500 mt-1">Upload and sell digital products</p>
-    </a>
-    <a href="{% url 'edit_profile' %}"
-       class="bg-white rounded-2xl border border-yellow-100 p-6 hover:border-yellow-300 hover:shadow-md transition-all group">
-      <div class="text-3xl mb-3">✏️</div>
-      <h3 class="font-bold text-gray-900 group-hover:text-yellow-700 transition-colors">Edit Profile</h3>
-      <p class="text-sm text-gray-500 mt-1">Update your bio, avatar, and social links</p>
+       class="bg-white rounded-3xl border border-yellow-100 p-6 hover:border-yellow-300 hover:shadow-md transition-all group">
+      <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+        <i data-lucide="package" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-gray-900 group-hover:text-yellow-700 text-sm transition-colors">Product Store</h3>
+      <p class="text-xs text-gray-500 mt-1">Sell physical items or instant digital downloads</p>
     </a>
   </div>
 
-  <!-- Recent Orders -->
-  <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm">
+  <!-- Recent Orders Table -->
+  <div class="bg-white rounded-3xl border border-yellow-100 shadow-sm overflow-hidden">
     <div class="px-6 py-5 border-b border-yellow-50 flex items-center justify-between">
-      <h2 class="text-lg font-bold text-gray-900">Recent Sales</h2>
-      {% if recent_orders %}
-        <span class="text-xs text-gray-400">Last 5 orders</span>
-      {% endif %}
+      <div>
+        <h2 class="text-base font-extrabold text-gray-900 flex items-center gap-2">
+          <i data-lucide="receipt" class="w-4 h-4 text-yellow-600"></i>
+          <span>Recent Sales</span>
+        </h2>
+        <p class="text-xs text-gray-400 mt-0.5">Your latest customer transactions</p>
+      </div>
+      <a href="{% url 'sales_dashboard' %}" class="text-xs font-bold text-yellow-800 hover:text-yellow-950 flex items-center gap-1">
+        <span>View all sales</span>
+        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+      </a>
     </div>
+
     {% if recent_orders %}
       <div class="divide-y divide-yellow-50">
         {% for order in recent_orders %}
-          <div class="px-6 py-4 flex items-center justify-between gap-4">
+          <div class="px-6 py-4 flex items-center justify-between gap-4 hover:bg-yellow-50/30 transition-colors">
             <div class="flex-1 min-w-0">
-              <p class="text-sm font-semibold text-gray-900 truncate">{{ order.product.title }}</p>
-              <p class="text-xs text-gray-400 mt-0.5">{{ order.buyer_email }} · {{ order.created_at|date:"M d, Y" }}</p>
+              <div class="flex items-center gap-2">
+                <p class="text-sm font-bold text-gray-900 truncate">{{ order.product.title }}</p>
+                {% if order.product.is_physical %}
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
+                    <i data-lucide="truck" class="w-3 h-3"></i> Physical
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                    <i data-lucide="download" class="w-3 h-3"></i> Digital
+                  </span>
+                {% endif %}
+              </div>
+              <p class="text-xs text-gray-400 mt-0.5">
+                {{ order.buyer_email }} · {{ order.created_at|date:"M d, Y" }}
+              </p>
             </div>
-            <span class="text-sm font-bold text-green-600 whitespace-nowrap">${{ order.amount_paid }}</span>
+
+            <div class="flex items-center gap-4">
+              <span class="text-sm font-mono font-bold text-green-700 whitespace-nowrap">${{ order.amount_paid }}</span>
+              <a href="{% url 'order_invoice' order.pk %}" target="_blank"
+                 class="p-2 text-gray-400 hover:text-yellow-700 hover:bg-yellow-100 rounded-xl transition-colors"
+                 title="View Invoice">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+              </a>
+            </div>
           </div>
         {% endfor %}
       </div>
     {% else %}
       <div class="px-6 py-12 text-center">
-        <p class="text-4xl mb-3">🛒</p>
-        <p class="text-gray-500 text-sm">No sales yet. Add products to your profile and start sharing!</p>
+        <div class="w-12 h-12 rounded-2xl bg-yellow-100 text-yellow-700 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="shopping-cart" class="w-6 h-6"></i>
+        </div>
+        <p class="text-gray-500 text-xs">No sales yet. Share your Linkhive profile and start selling!</p>
         <a href="{% url 'manage_products' %}"
-           class="inline-block mt-4 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors">
-          Add your first product →
+           class="inline-flex items-center gap-1.5 mt-4 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-5 py-2.5 rounded-xl transition-colors">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Add your first product</span>
         </a>
       </div>
     {% endif %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Messages & Customer Inquiries — Linkhive{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+    <div>
+      <a href="{% url 'dashboard' %}" class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800 transition-colors mb-1">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Dashboard
+      </a>
+      <h1 class="text-2xl font-extrabold text-gray-950 flex items-center gap-2">
+        <i data-lucide="message-square" class="w-6 h-6 text-yellow-600"></i>
+        <span>Customer Messages & AI</span>
+      </h1>
+      <p class="text-xs text-gray-500 mt-0.5">Communicate directly with your buyers and monitor AI assistant customer conversations</p>
+    </div>
+
+    <!-- AI Info pill -->
+    <div class="flex items-center gap-2 bg-yellow-100 text-yellow-900 border border-yellow-300 px-3.5 py-2 rounded-2xl text-xs font-semibold">
+      <i data-lucide="bot" class="w-4 h-4 text-yellow-700"></i>
+      <span>AI Assistant handles product & order inquiries 24/7</span>
+    </div>
+  </div>
+
+  <!-- Filter tabs -->
+  <div class="flex items-center gap-2 mb-6 border-b border-yellow-200 pb-3 text-xs">
+    <a href="{% url 'seller_inbox' %}"
+       class="font-bold px-3.5 py-1.5 rounded-xl transition-colors {% if filter_status == 'all' %}bg-yellow-400 text-gray-950{% else %}text-gray-600 hover:bg-yellow-100{% endif %}">
+      All Conversations ({{ profile.conversations.count }})
+    </a>
+    <a href="{% url 'seller_inbox' %}?status=open"
+       class="font-bold px-3.5 py-1.5 rounded-xl transition-colors {% if filter_status == 'open' %}bg-yellow-400 text-gray-950{% else %}text-gray-600 hover:bg-yellow-100{% endif %}">
+      Active / Open ({{ open_count }})
+    </a>
+    <a href="{% url 'seller_inbox' %}?status=resolved"
+       class="font-bold px-3.5 py-1.5 rounded-xl transition-colors {% if filter_status == 'resolved' %}bg-yellow-400 text-gray-950{% else %}text-gray-600 hover:bg-yellow-100{% endif %}">
+      Resolved
+    </a>
+  </div>
+
+  <!-- Conversations List -->
+  {% if conversations %}
+    <div class="bg-white rounded-3xl border border-yellow-100 shadow-sm divide-y divide-yellow-50 overflow-hidden">
+      {% for conv in conversations %}
+        <a href="{% url 'seller_chat' conv.pk %}"
+           class="block p-5 hover:bg-yellow-50/50 transition-colors group">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-2xl bg-yellow-200 text-yellow-800 font-extrabold flex items-center justify-center text-sm flex-shrink-0">
+                {{ conv.buyer_name|first|upper }}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-bold text-gray-900 group-hover:text-yellow-700 transition-colors">
+                    {{ conv.buyer_name }}
+                  </h3>
+                  <span class="text-[11px] text-gray-400">· {{ conv.buyer_email }}</span>
+                </div>
+                <p class="text-xs font-semibold text-gray-700 mt-0.5 truncate">{{ conv.subject }}</p>
+
+                <!-- Latest message preview -->
+                {% with latest=conv.latest_message %}
+                  {% if latest %}
+                    <p class="text-xs text-gray-500 mt-1 line-clamp-1">
+                      <span class="font-medium text-gray-600">
+                        {% if latest.sender_type == 'ai' %}[AI]
+                        {% elif latest.sender_type == 'seller' %}[You]:
+                        {% else %}[Buyer]:{% endif %}
+                      </span>
+                      {{ latest.content }}
+                    </p>
+                  {% endif %}
+                {% endwith %}
+              </div>
+            </div>
+
+            <!-- Badges & Meta -->
+            <div class="text-right flex-shrink-0">
+              <p class="text-[11px] text-gray-400 mb-1.5">{{ conv.updated_at|date:"M d, H:i" }}</p>
+              <div class="flex items-center justify-end gap-1.5">
+                {% if conv.product %}
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full">
+                    <i data-lucide="package" class="w-3 h-3"></i> {{ conv.product.title|truncatechars:18 }}
+                  </span>
+                {% endif %}
+                {% if conv.ai_enabled %}
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full" title="AI Assistant active">
+                    <i data-lucide="bot" class="w-3 h-3"></i> AI
+                  </span>
+                {% endif %}
+                {% if conv.is_resolved %}
+                  <span class="text-[10px] font-bold bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">Resolved</span>
+                {% else %}
+                  <span class="text-[10px] font-bold bg-green-100 text-green-800 px-2 py-0.5 rounded-full">Open</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="bg-white rounded-3xl border border-yellow-100 p-12 text-center shadow-sm">
+      <div class="w-12 h-12 rounded-2xl bg-yellow-100 text-yellow-700 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="message-square" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-bold text-gray-900 mb-1">No customer messages</h3>
+      <p class="text-xs text-gray-500 max-w-sm mx-auto">
+        When buyers ask questions about your products or orders, their chats and AI assistant logs will appear here.
+      </p>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

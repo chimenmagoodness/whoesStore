@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}Order #{{ order.pk }} — {{ product.title }} — Linkhive{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+  <!-- Breadcrumbs & Header -->
+  <div class="flex items-center justify-between mb-8">
+    <a href="{% url 'buyer_purchases' %}?email={{ order.buyer_email }}"
+       class="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-800 transition-colors">
+      <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to My Purchases
+    </a>
+
+    <div class="flex items-center gap-2">
+      <a href="{% url 'order_invoice' order.pk %}" target="_blank"
+         class="inline-flex items-center gap-1.5 bg-white border border-yellow-200 hover:bg-yellow-50 text-gray-700 font-semibold text-xs px-3.5 py-2 rounded-xl transition-colors shadow-sm">
+        <i data-lucide="file-text" class="w-3.5 h-3.5"></i> View Official Invoice
+      </a>
+      <a href="{% url 'start_conversation' %}?order={{ order.download_token }}"
+         class="inline-flex items-center gap-1.5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors shadow-sm">
+        <i data-lucide="message-square" class="w-3.5 h-3.5"></i> Ask Seller / AI
+      </a>
+    </div>
+  </div>
+
+  <!-- Order Status Banner -->
+  <div class="bg-white rounded-3xl border border-yellow-100 p-8 shadow-sm mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-yellow-50">
+      <div>
+        <span class="text-xs font-mono font-bold text-yellow-800 bg-yellow-100 px-3 py-1 rounded-full">
+          Order #{{ order.pk }}
+        </span>
+        <h1 class="text-2xl font-extrabold text-gray-950 mt-2">{{ product.title }}</h1>
+        <p class="text-xs text-gray-500 mt-1">
+          Purchased on {{ order.created_at|date:"F d, Y - h:i A" }} · Billed to {{ order.buyer_email }}
+        </p>
+      </div>
+
+      <div class="text-right">
+        <p class="text-xs font-bold text-gray-400 uppercase">Amount Paid</p>
+        <p class="text-3xl font-extrabold text-gray-950 mt-0.5">${{ order.amount_paid }}</p>
+        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded-full mt-1">
+          <i data-lucide="check" class="w-3 h-3"></i> Payment Completed
+        </span>
+      </div>
+    </div>
+
+    <!-- Fulfillment Timeline -->
+    <div class="py-6 border-b border-yellow-50">
+      <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-5">
+        {% if order.is_physical %}Shipping & Fulfillment Timeline{% else %}Digital File Access{% endif %}
+      </h3>
+
+      {% if order.is_physical %}
+        <!-- Physical shipping progress bar -->
+        <div class="grid grid-cols-4 gap-2 text-center text-xs">
+          <div class="space-y-2">
+            <div class="w-9 h-9 rounded-full bg-green-500 text-white flex items-center justify-center mx-auto shadow-sm">
+              <i data-lucide="check" class="w-4 h-4"></i>
+            </div>
+            <p class="font-bold text-gray-900">Order Placed</p>
+            <p class="text-[10px] text-gray-400">{{ order.created_at|date:"M d" }}</p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="w-9 h-9 rounded-full {% if order.fulfillment_status in 'processing,shipped,delivered' %}bg-green-500 text-white{% else %}bg-yellow-100 text-yellow-800{% endif %} flex items-center justify-center mx-auto shadow-sm">
+              <i data-lucide="package" class="w-4 h-4"></i>
+            </div>
+            <p class="font-bold {% if order.fulfillment_status in 'processing,shipped,delivered' %}text-gray-900{% else %}text-gray-400{% endif %}">Processing</p>
+            <p class="text-[10px] text-gray-400">Packaging</p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="w-9 h-9 rounded-full {% if order.fulfillment_status in 'shipped,delivered' %}bg-green-500 text-white{% else %}bg-gray-100 text-gray-400{% endif %} flex items-center justify-center mx-auto shadow-sm">
+              <i data-lucide="truck" class="w-4 h-4"></i>
+            </div>
+            <p class="font-bold {% if order.fulfillment_status in 'shipped,delivered' %}text-gray-900{% else %}text-gray-400{% endif %}">Shipped</p>
+            <p class="text-[10px] text-gray-400">In Transit</p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="w-9 h-9 rounded-full {% if order.fulfillment_status == 'delivered' %}bg-green-500 text-white{% else %}bg-gray-100 text-gray-400{% endif %} flex items-center justify-center mx-auto shadow-sm">
+              <i data-lucide="home" class="w-4 h-4"></i>
+            </div>
+            <p class="font-bold {% if order.fulfillment_status == 'delivered' %}text-gray-900{% else %}text-gray-400{% endif %}">Delivered</p>
+            <p class="text-[10px] text-gray-400">Arrived</p>
+          </div>
+        </div>
+
+        {% if order.tracking_number %}
+          <div class="mt-6 p-4 bg-yellow-50/70 border border-yellow-200 rounded-2xl flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold text-gray-800">
+                <i data-lucide="truck" class="w-4 h-4 inline text-yellow-600 mr-1.5"></i>
+                Carrier: {{ order.tracking_carrier }}
+              </p>
+              <p class="text-xs text-gray-600 mt-0.5">Tracking Number: <span class="font-mono font-bold">{{ order.tracking_number }}</span></p>
+            </div>
+            <span class="text-xs font-bold uppercase text-yellow-800 bg-yellow-200 px-3 py-1 rounded-full">
+              {{ order.get_fulfillment_status_display }}
+            </span>
+          </div>
+        {% endif %}
+
+        <div class="mt-4 p-4 bg-gray-50 rounded-2xl text-xs text-gray-600">
+          <p class="font-bold text-gray-900 mb-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 inline text-gray-400 mr-1"></i> Delivery Address</p>
+          <p>{{ order.shipping_address }}</p>
+          <p>{{ order.shipping_city }}, {{ order.shipping_state }} {{ order.shipping_zip }}, {{ order.shipping_country }}</p>
+        </div>
+
+      {% else %}
+        <!-- Digital Product file download box -->
+        <div class="p-6 bg-yellow-50/80 rounded-2xl border border-yellow-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-yellow-400 text-gray-950 flex items-center justify-center flex-shrink-0 shadow-sm">
+              <i data-lucide="file-down" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="text-sm font-bold text-gray-900">Instant Digital File Ready</p>
+              <p class="text-xs text-gray-500">Downloaded {{ order.download_count }} time(s) · Unlimited access</p>
+            </div>
+          </div>
+
+          {% if product.file %}
+            <a href="{% url 'download' token=order.download_token %}"
+               class="bg-gray-950 hover:bg-gray-800 text-white font-bold text-xs px-6 py-3.5 rounded-xl transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
+              <i data-lucide="download" class="w-4 h-4"></i> Download File Now
+            </a>
+          {% else %}
+            <span class="text-xs text-gray-400">File is being updated by seller</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Seller information & AI Chat CTA -->
+    <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        {% if seller.avatar %}
+          <img src="{{ seller.avatar.url }}" alt="{{ seller.display_name }}" class="w-10 h-10 rounded-full object-cover border border-yellow-200" />
+        {% else %}
+          <div class="w-10 h-10 rounded-full bg-yellow-200 text-yellow-800 font-bold flex items-center justify-center text-sm">
+            {{ seller.display_name|first|upper }}
+          </div>
+        {% endif %}
+        <div>
+          <p class="text-xs font-bold text-gray-900">{{ seller.display_name }}</p>
+          <p class="text-[11px] text-gray-400">@{{ seller.username_slug }}</p>
+        </div>
+      </div>
+
+      <a href="{% url 'start_conversation' %}?order={{ order.download_token }}"
+         class="inline-flex items-center gap-2 bg-yellow-100 hover:bg-yellow-200 text-yellow-900 font-bold text-xs px-4 py-2.5 rounded-xl transition-colors">
+        <i data-lucide="bot" class="w-4 h-4 text-yellow-700"></i>
+        <span>Chat with Seller or AI Assistant</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Ratings & Reviews Section -->
+  <div class="bg-white rounded-3xl border border-yellow-100 p-8 shadow-sm">
+    <h2 class="text-base font-extrabold text-gray-950 mb-1 flex items-center gap-2">
+      <i data-lucide="star" class="w-4 h-4 text-yellow-500 fill-yellow-400"></i>
+      <span>Product Rating & Review</span>
+    </h2>
+    <p class="text-xs text-gray-500 mb-6">Share your feedback to help other buyers</p>
+
+    {% if existing_review %}
+      <!-- Review already submitted -->
+      <div class="p-5 bg-yellow-50/50 rounded-2xl border border-yellow-200">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-1 text-yellow-500">
+            {% for i in "12345" %}
+              <i data-lucide="star" class="w-4 h-4 {% if forloop.counter <= existing_review.rating %}fill-yellow-400{% else %}text-gray-300{% endif %}"></i>
+            {% endfor %}
+            <span class="text-xs font-extrabold text-gray-800 ml-1.5">{{ existing_review.rating }}.0</span>
+          </div>
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-green-100 text-green-800 px-2 py-0.5 rounded-full">
+            <i data-lucide="check" class="w-3 h-3"></i> Verified Purchase
+          </span>
+        </div>
+        {% if existing_review.title %}
+          <h4 class="text-sm font-bold text-gray-900 mb-1">{{ existing_review.title }}</h4>
+        {% endif %}
+        <p class="text-xs text-gray-600 leading-relaxed">{{ existing_review.comment }}</p>
+        <p class="text-[10px] text-gray-400 mt-3">Posted on {{ existing_review.created_at|date:"F d, Y" }}</p>
+      </div>
+    {% else %}
+      <!-- Submit a review form -->
+      <form method="post" action="{% url 'add_review' product.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="reviewer_name" value="{{ order.buyer_name }}" />
+        <input type="hidden" name="reviewer_email" value="{{ order.buyer_email }}" />
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Your Rating</label>
+            {{ review_form.rating }}
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Review Headline (optional)</label>
+            {{ review_form.title }}
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Your Review</label>
+            {{ review_form.comment }}
+          </div>
+
+          <button type="submit"
+            class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-6 py-3 rounded-xl transition-colors shadow-sm flex items-center gap-1.5">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i> Submit Review & Rating
+          </button>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

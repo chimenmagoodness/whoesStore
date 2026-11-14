@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Invoices & Billing — Linkhive{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+    <div>
+      <a href="{% url 'dashboard' %}" class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800 transition-colors mb-1">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Dashboard
+      </a>
+      <h1 class="text-2xl font-extrabold text-gray-950 flex items-center gap-2">
+        <span>Invoices & Billing</span>
+      </h1>
+      <p class="text-xs text-gray-500 mt-0.5">Manage customer purchase invoices and create custom branded invoices</p>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <a href="{% url 'invoice_generator' %}"
+         class="inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-5 py-3 rounded-xl transition-all shadow-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> Create New Invoice
+      </a>
+    </div>
+  </div>
+
+  <!-- Custom Invoices Section -->
+  <div class="bg-white rounded-3xl border border-yellow-100 shadow-sm p-6 mb-8">
+    <div class="flex items-center justify-between mb-4 pb-3 border-b border-yellow-50">
+      <div>
+        <h2 class="text-base font-extrabold text-gray-900 flex items-center gap-2">
+          <i data-lucide="file-text" class="w-4 h-4 text-yellow-600"></i>
+          <span>Custom Generated Invoices ({{ custom_invoices.count }})</span>
+        </h2>
+        <p class="text-xs text-gray-400 mt-0.5">Invoices created using the Linkhive Invoice Generator</p>
+      </div>
+      <a href="{% url 'invoice_generator' %}" class="text-xs font-bold text-yellow-800 hover:text-yellow-950 flex items-center gap-1">
+        <span>+ Open Generator</span>
+        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+      </a>
+    </div>
+
+    {% if custom_invoices %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-yellow-50/50 text-gray-500 uppercase text-[10px] font-bold tracking-wider">
+              <th class="py-2.5 px-3">Invoice #</th>
+              <th class="py-2.5 px-3">Client</th>
+              <th class="py-2.5 px-3">Issue Date</th>
+              <th class="py-2.5 px-3">Due Date</th>
+              <th class="py-2.5 px-3">Amount</th>
+              <th class="py-2.5 px-3">Status</th>
+              <th class="py-2.5 px-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-yellow-50">
+            {% for inv in custom_invoices %}
+              <tr class="hover:bg-yellow-50/30">
+                <td class="py-3 px-3 font-mono font-bold text-gray-900">{{ inv.invoice_number }}</td>
+                <td class="py-3 px-3">
+                  <p class="font-semibold text-gray-900">{{ inv.client_name }}</p>
+                  <p class="text-[11px] text-gray-400">{{ inv.client_company|default:inv.client_email }}</p>
+                </td>
+                <td class="py-3 px-3 text-gray-600">{{ inv.issue_date|date:"M d, Y" }}</td>
+                <td class="py-3 px-3 text-gray-600">{{ inv.due_date|date:"M d, Y" }}</td>
+                <td class="py-3 px-3 font-bold text-gray-900 font-mono">${{ inv.total_amount }} {{ inv.currency }}</td>
+                <td class="py-3 px-3">
+                  <span class="inline-flex items-center text-[10px] font-bold uppercase px-2 py-0.5 rounded-full
+                    {% if inv.status == 'paid' %}bg-green-100 text-green-800
+                    {% elif inv.status == 'sent' %}bg-blue-100 text-blue-800
+                    {% else %}bg-gray-100 text-gray-700{% endif %}">
+                    {{ inv.get_status_display }}
+                  </span>
+                </td>
+                <td class="py-3 px-3 text-right">
+                  <a href="{% url 'custom_invoice_detail' inv.pk %}" target="_blank"
+                     class="inline-flex items-center gap-1 text-xs font-bold text-yellow-800 bg-yellow-100 hover:bg-yellow-200 px-3 py-1.5 rounded-lg transition-colors">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> View / Print
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="py-8 text-center text-xs text-gray-500">
+        <p>No custom invoices created yet.</p>
+        <a href="{% url 'invoice_generator' %}" class="inline-block mt-2 font-bold text-yellow-800 hover:underline">
+          Generate an invoice now →
+        </a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Product Sales Invoices -->
+  <div class="bg-white rounded-3xl border border-yellow-100 shadow-sm p-6">
+    <div class="mb-4 pb-3 border-b border-yellow-50">
+      <h2 class="text-base font-extrabold text-gray-900 flex items-center gap-2">
+        <i data-lucide="receipt" class="w-4 h-4 text-yellow-600"></i>
+        <span>Store Order Invoices ({{ orders.count }})</span>
+      </h2>
+      <p class="text-xs text-gray-400 mt-0.5">Automated customer invoices generated for each completed order</p>
+    </div>
+
+    {% if orders %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-yellow-50/50 text-gray-500 uppercase text-[10px] font-bold tracking-wider">
+              <th class="py-2.5 px-3">Invoice / Order #</th>
+              <th class="py-2.5 px-3">Customer</th>
+              <th class="py-2.5 px-3">Product</th>
+              <th class="py-2.5 px-3">Date</th>
+              <th class="py-2.5 px-3">Paid Amount</th>
+              <th class="py-2.5 px-3 text-right">Print Invoice</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-yellow-50">
+            {% for o in orders %}
+              <tr class="hover:bg-yellow-50/30">
+                <td class="py-3 px-3 font-mono font-bold text-gray-900">{{ o.invoice_number }}</td>
+                <td class="py-3 px-3">
+                  <p class="font-semibold text-gray-900">{{ o.buyer_name }}</p>
+                  <p class="text-[11px] text-gray-400">{{ o.buyer_email }}</p>
+                </td>
+                <td class="py-3 px-3 font-medium text-gray-800 max-w-xs truncate">{{ o.product.title }}</td>
+                <td class="py-3 px-3 text-gray-500">{{ o.created_at|date:"M d, Y" }}</td>
+                <td class="py-3 px-3 font-mono font-bold text-green-700">${{ o.amount_paid }}</td>
+                <td class="py-3 px-3 text-right">
+                  <a href="{% url 'order_invoice' o.pk %}" target="_blank"
+                     class="inline-flex items-center gap-1 text-xs font-bold text-gray-700 bg-gray-100 hover:bg-yellow-100 hover:text-yellow-900 px-3 py-1.5 rounded-lg transition-colors">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Invoice
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="py-8 text-center text-xs text-gray-500">
+        <p>No order invoices yet. As products sell, tax and purchase invoices are automatically generated here.</p>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

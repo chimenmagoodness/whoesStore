@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% block title %}Free Invoice Generator — Linkhive{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+    <div>
+      <a href="{% url 'invoices_list' %}" class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800 transition-colors mb-1">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Invoices
+      </a>
+      <h1 class="text-2xl font-extrabold text-gray-950 flex items-center gap-2">
+        <i data-lucide="file-text" class="w-6 h-6 text-yellow-600"></i>
+        <span>Professional Invoice Generator</span>
+      </h1>
+      <p class="text-xs text-gray-500 mt-0.5">Generate, customize, and print or download branded client invoices in seconds</p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="window.print()"
+              class="inline-flex items-center gap-2 bg-white border border-yellow-200 hover:bg-yellow-50 text-gray-800 font-bold text-xs px-4 py-2.5 rounded-xl transition-colors shadow-sm">
+        <i data-lucide="printer" class="w-4 h-4 text-yellow-700"></i> Print / Save as PDF
+      </button>
+      {% if user.is_authenticated %}
+        <button type="submit" form="invoice-form"
+                class="inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-5 py-2.5 rounded-xl transition-colors shadow-sm">
+          <i data-lucide="save" class="w-4 h-4"></i> Save Invoice
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Interactive Invoice Canvas / Form -->
+  <form id="invoice-form" method="post" action="{% url 'create_invoice' %}">
+    {% csrf_token %}
+    <input type="hidden" name="items_json" id="id_items_json" value="[]" />
+
+    <div class="bg-white rounded-3xl border border-yellow-200 p-8 shadow-md">
+
+      <!-- Invoice Title + Number & Dates -->
+      <div class="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-6 border-b border-yellow-100">
+        <div>
+          <div class="flex items-center gap-2 text-xl font-extrabold text-gray-950 mb-2">
+            <div class="w-8 h-8 rounded-xl bg-yellow-400 flex items-center justify-center text-gray-950">
+              <i data-lucide="layers" class="w-5 h-5"></i>
+            </div>
+            <span>INVOICE</span>
+          </div>
+          <p class="text-xs text-gray-400">Issued via Linkhive Billing</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full md:w-auto">
+          <div>
+            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Invoice Number</label>
+            {{ form.invoice_number }}
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Issue Date</label>
+            {{ form.issue_date }}
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Payment Due</label>
+            {{ form.due_date }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Parties (From / To) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 py-6 border-b border-yellow-100">
+        <!-- From (Seller) -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="user" class="w-3.5 h-3.5 text-yellow-600"></i> From (Seller / Business)
+          </h3>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Your Name or Business</label>
+            {{ form.seller_name }}
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Email Address</label>
+            {{ form.seller_email }}
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Address / Location</label>
+            {{ form.seller_address }}
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Tax ID / VAT (Optional)</label>
+            {{ form.seller_tax_id }}
+          </div>
+        </div>
+
+        <!-- To (Client) -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="briefcase" class="w-3.5 h-3.5 text-yellow-600"></i> Billed To (Client / Customer)
+          </h3>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Client Full Name</label>
+            {{ form.client_name }}
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Client Company (Optional)</label>
+            {{ form.client_company }}
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Client Email</label>
+            {{ form.client_email }}
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Client Billing Address</label>
+            {{ form.client_address }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Currency & Settings -->
+      <div class="py-4 border-b border-yellow-100 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <label class="text-xs font-bold text-gray-600">Currency:</label>
+          <div class="w-32">{{ form.currency }}</div>
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="text-xs font-bold text-gray-600">Status:</label>
+          <div class="w-32">{{ form.status }}</div>
+        </div>
+      </div>
+
+      <!-- Line Items Section -->
+      <div class="py-6 border-b border-yellow-100">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider">Line Items & Services</h3>
+          <button type="button" onclick="addLineItem()"
+                  class="inline-flex items-center gap-1 text-xs font-bold text-yellow-800 bg-yellow-100 hover:bg-yellow-200 px-3 py-1.5 rounded-xl transition-colors">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Item
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs" id="items-table">
+            <thead>
+              <tr class="text-gray-500 uppercase text-[10px] font-bold border-b border-yellow-100 pb-2">
+                <th class="py-2 px-2 w-1/2">Item Description</th>
+                <th class="py-2 px-2 w-24">Qty</th>
+                <th class="py-2 px-2 w-28">Price ($)</th>
+                <th class="py-2 px-2 w-28">Total ($)</th>
+                <th class="py-2 px-2 w-10 text-center"></th>
+              </tr>
+            </thead>
+            <tbody id="items-tbody" class="divide-y divide-yellow-50">
+              <!-- Default row 1 -->
+              <tr class="item-row">
+                <td class="py-2 px-2">
+                  <input type="text" class="item-desc w-full px-3 py-2 text-xs rounded-xl border border-yellow-200 focus:outline-none focus:ring-1 focus:ring-yellow-400"
+                         value="Website Design & Development Services" placeholder="Service / Product title" oninput="recalcTotals()" />
+                </td>
+                <td class="py-2 px-2">
+                  <input type="number" min="1" step="1" class="item-qty w-full px-3 py-2 text-xs rounded-xl border border-yellow-200 focus:outline-none focus:ring-1 focus:ring-yellow-400"
+                         value="1" oninput="recalcTotals()" />
+                </td>
+                <td class="py-2 px-2">
+                  <input type="number" min="0" step="0.01" class="item-price w-full px-3 py-2 text-xs rounded-xl border border-yellow-200 focus:outline-none focus:ring-1 focus:ring-yellow-400"
+                         value="500.00" oninput="recalcTotals()" />
+                </td>
+                <td class="py-2 px-2 font-mono font-bold text-gray-900 item-total">$500.00</td>
+                <td class="py-2 px-2 text-center">
+                  <button type="button" onclick="removeLineItem(this)" class="text-gray-300 hover:text-red-500 p-1">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Financial Calculations & Terms -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 py-6">
+        <!-- Notes & Payment Terms -->
+        <div class="space-y-4">
+          <div>
+            <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Payment Terms</label>
+            {{ form.payment_terms }}
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Notes / Wire / Bank Details</label>
+            {{ form.notes }}
+          </div>
+        </div>
+
+        <!-- Totals summary box -->
+        <div class="bg-yellow-50/60 rounded-2xl p-6 border border-yellow-200 space-y-3">
+          <div class="flex justify-between text-xs text-gray-600">
+            <span>Subtotal:</span>
+            <span class="font-mono font-bold text-gray-900" id="display-subtotal">$500.00</span>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-gray-600">
+            <span class="flex items-center gap-1">Tax Rate (%):</span>
+            <div class="w-24">
+              {{ form.tax_rate }}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-gray-600">
+            <span class="flex items-center gap-1">Discount ($):</span>
+            <div class="w-24">
+              {{ form.discount_amount }}
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-yellow-200 flex justify-between items-center text-sm">
+            <span class="font-extrabold text-gray-950">Grand Total:</span>
+            <span class="font-mono text-2xl font-extrabold text-gray-950" id="display-grandtotal">$500.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="pt-6 border-t border-yellow-100 flex flex-wrap items-center justify-between gap-4">
+        <p class="text-xs text-gray-400">
+          💡 Click <strong>Print / Save as PDF</strong> to generate a clean client document immediately.
+        </p>
+        <div class="flex gap-2">
+          <button type="button" onclick="window.print()"
+                  class="bg-white border border-yellow-300 hover:bg-yellow-50 text-gray-900 font-bold text-xs px-5 py-3 rounded-xl transition-colors shadow-sm flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-4 h-4"></i> Print / Save as PDF
+          </button>
+          {% if user.is_authenticated %}
+            <button type="submit"
+                    class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-6 py-3 rounded-xl transition-all shadow-md flex items-center gap-1.5">
+              <i data-lucide="save" class="w-4 h-4"></i> Save to Account
+            </button>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </form>
+
+</div>
+
+<script>
+  function addLineItem() {
+    const tbody = document.getElementById('items-tbody');
+    const tr = document.createElement('tr');
+    tr.className = 'item-row';
+    tr.innerHTML = `
+      <td class="py-2 px-2">
+        <input type="text" class="item-desc w-full px-3 py-2 text-xs rounded-xl border border-yellow-200 focus:outline-none focus:ring-1 focus:ring-yellow-400"
+               placeholder="Service or product description" oninput="recalcTotals()" />
+      </td>
+      <td class="py-2 px-2">
+        <input type="number" min="1" step="1" class="item-qty w-full px-3 py-2 text-xs rounded-xl border border-yellow-200 focus:outline-none focus:ring-1 focus:ring-yellow-400"
+               value="1" oninput="recalcTotals()" />
+      </td>
+      <td class="py-2 px-2">
+        <input type="number" min="0" step="0.01" class="item-price w-full px-3 py-2 text-xs rounded-xl border border-yellow-200 focus:outline-none focus:ring-1 focus:ring-yellow-400"
+               value="0.00" oninput="recalcTotals()" />
+      </td>
+      <td class="py-2 px-2 font-mono font-bold text-gray-900 item-total">$0.00</td>
+      <td class="py-2 px-2 text-center">
+        <button type="button" onclick="removeLineItem(this)" class="text-gray-300 hover:text-red-500 p-1">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+    recalcTotals();
+  }
+
+  function removeLineItem(btn) {
+    const tbody = document.getElementById('items-tbody');
+    if (tbody.querySelectorAll('.item-row').length > 1) {
+      btn.closest('.item-row').remove();
+      recalcTotals();
+    }
+  }
+
+  function recalcTotals() {
+    let subtotal = 0;
+    const items = [];
+    document.querySelectorAll('.item-row').forEach(row => {
+      const desc = row.querySelector('.item-desc').value;
+      const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+      const price = parseFloat(row.querySelector('.item-price').value) || 0;
+      const total = qty * price;
+      row.querySelector('.item-total').textContent = '$' + total.toFixed(2);
+      subtotal += total;
+      items.push({ desc: desc, qty: qty, price: price, total: total });
+    });
+
+    const taxInput = document.getElementById('id_tax_rate');
+    const discountInput = document.getElementById('id_discount_amount');
+    const taxRate = taxInput ? (parseFloat(taxInput.value) || 0) : 0;
+    const discount = discountInput ? (parseFloat(discountInput.value) || 0) : 0;
+
+    const taxAmount = subtotal * (taxRate / 100);
+    const grandTotal = Math.max(0, subtotal + taxAmount - discount);
+
+    document.getElementById('display-subtotal').textContent = '$' + subtotal.toFixed(2);
+    document.getElementById('display-grandtotal').textContent = '$' + grandTotal.toFixed(2);
+
+    document.getElementById('id_items_json').value = JSON.stringify(items);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const taxField = document.getElementById('id_tax_rate');
+    const discountField = document.getElementById('id_discount_amount');
+    if (taxField) taxField.addEventListener('input', recalcTotals);
+    if (discountField) discountField.addEventListener('input', recalcTotals);
+    recalcTotals();
+  });
+</script>
+{% endblock %}
