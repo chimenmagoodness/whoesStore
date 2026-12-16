@@ -11,6 +11,7 @@
   <div>
     <label class="block text-sm font-semibold text-gray-700 mb-1.5">URL <span class="text-yellow-500">*</span></label>
     {{ form.url }}
+    <p class="mt-1 text-xs text-gray-500">Paste your secure checkout/payment URL and select “Payment Link” in the icon menu to list it on your storefront.</p>
     {% if form.url.errors %}<p class="text-red-500 text-xs mt-1">{{ form.url.errors.0 }}</p>{% endif %}
   </div>
 

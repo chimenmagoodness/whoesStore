@@ -1,112 +1,181 @@
 {% extends "base.html" %}
-{% block title %}Manage Products — Linkhive{% endblock %}
+{% load static currency l10n %}
+{% block title %}Manage Products — Whosestore{% endblock %}
 
 {% block content %}
-<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<div class="max-w-2xl lg:max-w-5xl 2xl:max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
   <!-- Header -->
-  <div class="flex items-center justify-between mb-8">
-    <div>
+  <div class="flex items-center justify-between gap-3 mb-6">
+    <div class="min-w-0">
       <a href="{% url 'dashboard' %}" class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800 transition-colors mb-1">
         <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Dashboard
       </a>
-      <h1 class="text-2xl font-extrabold text-gray-950 mt-1">Product Store Catalog</h1>
-      <p class="text-xs text-gray-500 mt-0.5">Create and manage physical merchandise or instant digital download items</p>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-gray-950 mt-1">Product Store Catalog</h1>
+      <p class="text-xs text-gray-500 mt-0.5">Create and manage physical products, digital downloads, and downloadable courses</p>
     </div>
-    <button onclick="document.getElementById('add-product-modal').classList.remove('hidden')"
-      class="inline-flex items-center gap-1.5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-4 py-2.5 rounded-xl transition-colors shadow-sm">
+    <button type="button" onclick="openProductFormModal()"
+      class="shrink-0 inline-flex items-center gap-1.5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-3.5 py-2.5 rounded-xl transition-colors shadow-sm">
       <i data-lucide="plus" class="w-4 h-4"></i>
       <span>Add Product</span>
     </button>
   </div>
 
-  <!-- Products Grid -->
+  <!-- Products Grid: 2 cols (mobile/tablet) -> 3 cols (laptop) -> 4 cols (large desktop) -->
   {% if products %}
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <!-- Search & sort toolbar -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-3">
+      <div class="relative flex-1">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input id="product-search" type="search" autocomplete="off" placeholder="Search products..." aria-label="Search products"
+          class="w-full rounded-xl border border-gray-200 bg-white pl-8 pr-3 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100">
+      </div>
+      <div class="flex items-center gap-2">
+        <label for="product-sort" class="text-[11px] font-bold text-gray-500 shrink-0">Sort by</label>
+        <select id="product-sort"
+          class="flex-1 sm:flex-none rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100">
+          <option value="default">Default order</option>
+          <option value="name-asc">Name: A to Z</option>
+          <option value="name-desc">Name: Z to A</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
+          <option value="sales-desc">Best selling</option>
+          <option value="rating-desc">Top rated</option>
+        </select>
+      </div>
+    </div>
+    <p id="product-count" class="text-[11px] text-gray-500 mb-3" aria-live="polite"></p>
+
+    <div id="product-grid" class="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4">
       {% for product in products %}
-        <div class="bg-white rounded-3xl border {% if product.is_active %}border-yellow-200{% else %}border-gray-200 opacity-60{% endif %} shadow-sm overflow-hidden hover:border-yellow-400 transition-all flex flex-col justify-between">
-          <div>
-            <!-- Thumbnail -->
-            {% if product.thumbnail %}
-              <img src="{{ product.thumbnail.url }}" alt="{{ product.title }}"
-                   class="w-full h-44 object-cover" />
+        <div class="product-card flex h-full flex-col overflow-hidden rounded-2xl border {% if product.is_active %}border-yellow-200{% else %}border-gray-200 opacity-60{% endif %} bg-white shadow-sm transition-all hover:border-yellow-400"
+             data-index="{{ forloop.counter }}"
+             data-title="{{ product.title|lower }}"
+             data-search="{{ product.title|lower }} {{ product.description|lower }} {% if product.is_physical %}physical{% else %}digital{% endif %}{% if product.is_course %} course{% endif %}"
+             data-price="{% if product.is_free %}0{% else %}{{ product.price|unlocalize }}{% endif %}"
+             data-sales="{{ product.sales_count|default:0 }}"
+             data-rating="{{ product.average_rating|default:0|unlocalize }}">
+
+          <!-- Thumbnail with status badges overlaid -->
+          <div class="relative">
+            {% if product.images.all or product.thumbnail %}
+              {% include "products/_product_image.html" with product=product image_class="w-full h-24 sm:h-28 object-cover" placeholder_class="w-full h-24 sm:h-28 flex items-center justify-center bg-gradient-to-br from-yellow-100 to-amber-100 text-yellow-800" %}
+            {% elif product.is_course %}
+              <div class="w-full h-24 sm:h-28 bg-gradient-to-br from-violet-100 to-purple-100 flex items-center justify-center text-violet-700">
+                <i data-lucide="graduation-cap" class="w-9 h-9 opacity-80"></i>
+              </div>
             {% else %}
-              <div class="w-full h-44 bg-gradient-to-br from-yellow-100 to-amber-100 flex items-center justify-center text-yellow-800">
-                <i data-lucide="package" class="w-14 h-14 opacity-80"></i>
+              <div class="w-full h-24 sm:h-28 bg-gradient-to-br from-yellow-100 to-amber-100 flex items-center justify-center text-yellow-800">
+                <i data-lucide="package" class="w-9 h-9 opacity-80"></i>
               </div>
             {% endif %}
 
-            <div class="p-5">
-              <div class="flex items-start justify-between gap-3 mb-2">
-                <div>
-                  <div class="flex items-center gap-1.5 mb-1">
-                    {% if product.is_physical %}
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
-                        <i data-lucide="truck" class="w-3 h-3"></i> Physical
-                      </span>
-                    {% else %}
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-blue-100 text-blue-900 px-2 py-0.5 rounded-full">
-                        <i data-lucide="download" class="w-3 h-3"></i> Digital
-                      </span>
-                    {% endif %}
+            <div class="absolute left-2 top-2 flex flex-wrap gap-1">
+              {% if product.is_active %}
+                <span class="text-[9px] bg-green-100 text-green-800 font-bold px-1.5 py-0.5 rounded-full shadow-sm">Visible</span>
+              {% else %}
+                <span class="text-[9px] bg-gray-100 text-gray-500 font-bold px-1.5 py-0.5 rounded-full shadow-sm">Hidden</span>
+              {% endif %}
+              {% if product.has_active_sponsored_campaign %}
+                <span class="text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded-full shadow-sm">Sponsored</span>
+              {% endif %}
+            </div>
+          </div>
 
-                    {% if product.review_count > 0 %}
-                      <span class="inline-flex items-center gap-0.5 text-[10px] font-bold text-yellow-700">
-                        <i data-lucide="star" class="w-3 h-3 fill-yellow-400 text-yellow-500"></i>
-                        {{ product.average_rating }} ({{ product.review_count }})
-                      </span>
-                    {% endif %}
-                  </div>
-                  <h3 class="font-extrabold text-gray-950 text-sm leading-snug">{{ product.title }}</h3>
-                </div>
-
-                {% if product.is_active %}
-                  <span class="text-[10px] bg-green-100 text-green-800 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">Visible</span>
-                {% else %}
-                  <span class="text-[10px] bg-gray-100 text-gray-500 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">Hidden</span>
-                {% endif %}
-              </div>
-
-              <p class="text-xs text-gray-500 mb-4 line-clamp-2">{{ product.description }}</p>
-
-              <!-- Stats row -->
-              <div class="flex items-center justify-between text-xs text-gray-500 pt-3 border-t border-yellow-50 mb-4">
-                <span class="font-extrabold text-base text-gray-950 font-mono">
-                  {% if product.is_free %}Free{% else %}${{ product.price }}{% endif %}
+          <!-- Body -->
+          <div class="flex flex-1 flex-col p-3">
+            <div class="flex flex-wrap items-center gap-1 mb-1.5">
+              {% if product.is_physical %}
+                <span class="inline-flex items-center gap-1 text-[9px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-full">
+                  <i data-lucide="truck" class="w-2.5 h-2.5"></i> Physical
                 </span>
-                <div class="flex items-center gap-3 text-[11px]">
-                  {% if product.is_physical %}
-                    <span><i data-lucide="boxes" class="w-3 h-3 inline mr-0.5 text-gray-400"></i> {{ product.inventory_count }} stock</span>
-                  {% else %}
-                    <span><i data-lucide="download" class="w-3 h-3 inline mr-0.5 text-gray-400"></i> {{ product.download_count }} downloads</span>
-                  {% endif %}
-                  <span><i data-lucide="shopping-cart" class="w-3 h-3 inline mr-0.5 text-gray-400"></i> {{ product.sales_count }} sales</span>
-                </div>
+              {% else %}
+                <span class="inline-flex items-center gap-1 text-[9px] font-bold bg-blue-100 text-blue-900 px-1.5 py-0.5 rounded-full">
+                  <i data-lucide="download" class="w-2.5 h-2.5"></i> Digital
+                </span>
+              {% endif %}
+              {% if product.is_course %}
+                <span class="inline-flex items-center gap-1 text-[9px] font-bold bg-violet-100 text-violet-900 px-1.5 py-0.5 rounded-full">
+                  <i data-lucide="graduation-cap" class="w-2.5 h-2.5"></i> Course
+                </span>
+              {% endif %}
+              {% if product.review_count > 0 %}
+                <span class="inline-flex items-center gap-0.5 text-[9px] font-bold text-yellow-700">
+                  <i data-lucide="star" class="w-2.5 h-2.5 fill-yellow-400 text-yellow-500"></i>
+                  {{ product.average_rating }} ({{ product.review_count }})
+                </span>
+              {% endif %}
+            </div>
+
+            <h3 class="font-extrabold text-gray-950 text-xs leading-snug line-clamp-2 min-h-[2rem]">{{ product.title }}</h3>
+            <p class="text-[11px] leading-snug text-gray-500 mt-1 line-clamp-2 min-h-[1.9rem]">{{ product.description }}</p>
+
+            <!-- Price + stats pinned to bottom of body so rows align across cards -->
+            <div class="mt-auto pt-2.5">
+              <div class="font-extrabold text-sm text-gray-950 font-mono mb-1.5">
+                {% if product.is_free %}Free{% else %}{{ product.price|local_price:product.currency }}{% endif %}
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[10px] text-gray-500 pt-2 border-t border-yellow-50">
+                {% if product.is_physical %}
+                  <span class="inline-flex items-center gap-0.5">
+                    <i data-lucide="boxes" class="w-3 h-3 text-gray-400"></i>
+                    {% if product.inventory_count is None %}Unlimited{% else %}{{ product.inventory_count }}{% endif %}
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center gap-0.5">
+                    <i data-lucide="download" class="w-3 h-3 text-gray-400"></i> {{ product.download_count }}
+                  </span>
+                {% endif %}
+                <span class="inline-flex items-center gap-0.5">
+                  <i data-lucide="shopping-cart" class="w-3 h-3 text-gray-400"></i> {{ product.sales_count }} sales
+                </span>
               </div>
             </div>
           </div>
 
-          <!-- Actions footer -->
-          <div class="px-5 pb-5 pt-0 flex gap-2">
-            <a href="{% url 'product_detail' product.pk %}" target="_blank"
-               class="flex-1 text-center text-xs font-bold bg-yellow-50 hover:bg-yellow-100 text-yellow-900 py-2.5 rounded-xl transition-colors flex items-center justify-center gap-1 border border-yellow-200">
-              <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Preview
-            </a>
-            <a href="{% url 'edit_product' product.pk %}"
-               class="flex-1 text-center text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-800 py-2.5 rounded-xl transition-colors flex items-center justify-center gap-1">
-              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit
-            </a>
-            <form method="post" action="{% url 'delete_product' product.pk %}"
-                  onsubmit="return confirm('Delete {{ product.title }}? This cannot be undone.')">
+          <!-- Actions -->
+          <div class="px-3 pb-3 space-y-1.5">
+            <form method="post" action="{% url 'toggle_product_sponsored' product.pk %}">
               {% csrf_token %}
               <button type="submit"
-                class="text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 py-2.5 px-3 rounded-xl transition-colors" title="Delete">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                class="w-full rounded-lg px-2 py-1.5 text-[10px] font-bold transition-colors {% if product.has_active_sponsored_campaign %}bg-purple-100 text-purple-800 hover:bg-purple-200{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+                {% if product.has_active_sponsored_campaign %}Stop sponsoring{% else %}Start sponsoring{% endif %}
               </button>
             </form>
+            <div class="flex gap-1.5">
+              <a href="{% url 'product_detail' product.pk %}" target="_blank" title="Preview" aria-label="Preview"
+                 class="flex-1 text-[10px] font-bold bg-yellow-50 hover:bg-yellow-100 text-yellow-900 py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1 border border-yellow-200">
+                <i data-lucide="external-link" class="w-3 h-3"></i>
+                <span class="hidden sm:inline">Preview</span>
+              </a>
+              <a href="{% url 'edit_product' product.pk %}" title="Edit" aria-label="Edit"
+                 class="flex-1 text-[10px] font-bold bg-gray-100 hover:bg-gray-200 text-gray-800 py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1">
+                <i data-lucide="edit-3" class="w-3 h-3"></i>
+                <span class="hidden sm:inline">Edit</span>
+              </a>
+              <button type="button"
+                  data-product-name="{{ product.title }}"
+                  data-delete-url="{% url 'delete_product' product.pk %}"
+                  onclick="openDeleteProductModal(this)"
+                  class="text-[10px] font-bold bg-red-50 hover:bg-red-100 text-red-600 py-1.5 px-2.5 rounded-lg transition-colors" title="Delete" aria-label="Delete">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>
         </div>
       {% endfor %}
+    </div>
+
+    <div id="no-results" class="hidden bg-white rounded-3xl border border-yellow-100 p-10 text-center shadow-sm">
+      <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-700 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="search-x" class="w-5 h-5"></i>
+      </div>
+      <h3 class="text-sm font-bold text-gray-900 mb-1">No matching products</h3>
+      <p class="text-xs text-gray-500 mb-4">Try a different search term.</p>
+      <button type="button" id="clear-search"
+        class="text-xs font-bold bg-yellow-100 hover:bg-yellow-200 text-yellow-900 px-4 py-2 rounded-xl transition-colors">
+        Clear search
+      </button>
     </div>
   {% else %}
     <div class="bg-white rounded-3xl border border-yellow-100 p-12 text-center shadow-sm">
@@ -114,65 +183,574 @@
         <i data-lucide="package" class="w-6 h-6"></i>
       </div>
       <h3 class="text-base font-bold text-gray-900 mb-1">No products created yet</h3>
-      <p class="text-xs text-gray-500 mb-6 max-w-sm mx-auto">Upload physical goods (clothing, books, art) or digital products (PDFs, templates, presets, music).</p>
-      <button onclick="document.getElementById('add-product-modal').classList.remove('hidden')"
+      <p class="text-xs text-gray-500 mb-6 max-w-sm mx-auto">Sell physical goods, digital downloads, or courses by uploading the course materials buyers receive after payment.</p>
+      <button type="button" onclick="openProductFormModal()"
         class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-5 py-2.5 rounded-xl transition-colors inline-flex items-center gap-1.5 shadow-sm">
         <i data-lucide="plus" class="w-4 h-4"></i>
-        <span>Add your first product</span>
+        <span>Add more Products</span>
       </button>
-    </div>
-  {% endif %}
-
-  <!-- Edit Product Section (inline) -->
-  {% if edit_product %}
-    <div class="mt-10 bg-white rounded-3xl border-2 border-yellow-400 p-7 shadow-md">
-      <h2 class="text-base font-extrabold text-gray-950 mb-5 flex items-center gap-2">
-        <i data-lucide="edit-3" class="w-4 h-4 text-yellow-700"></i>
-        <span>Edit Product: {{ edit_product.title }}</span>
-      </h2>
-      <form method="post" action="{% url 'edit_product' edit_product.pk %}" enctype="multipart/form-data" novalidate>
-        {% csrf_token %}
-        {% include "products/_product_form_fields.html" with form=form %}
-        <div class="flex gap-2 mt-6">
-          <button type="submit"
-            class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold px-5 py-2.5 rounded-xl transition-colors text-xs">
-            Save changes
-          </button>
-          <a href="{% url 'manage_products' %}"
-             class="bg-white border border-yellow-200 text-gray-700 font-semibold px-4 py-2.5 rounded-xl hover:bg-yellow-50 transition-colors text-xs">
-            Cancel
-          </a>
-        </div>
-      </form>
     </div>
   {% endif %}
 
 </div>
 
-<!-- ── Add Product Modal ── -->
-<div id="add-product-modal"
-     class="{% if show_add_modal %}flex{% else %}hidden{% endif %} fixed inset-0 bg-black/40 backdrop-blur-sm z-50 items-center justify-center p-4"
+<!-- Product create/edit modal -->
+<div id="product-form-modal"
+     class="{% if show_add_modal or edit_product %}flex{% else %}hidden{% endif %} fixed inset-0 bg-black/40 backdrop-blur-sm z-50 items-center justify-center p-4"
+     role="dialog" aria-modal="true" aria-labelledby="product-form-modal-title"
      onclick="if(event.target===this) this.classList.add('hidden')">
   <div class="bg-white rounded-3xl shadow-xl w-full max-w-lg p-7 max-h-[90vh] overflow-y-auto border border-yellow-100">
     <div class="flex items-center justify-between mb-5">
       <h2 class="text-base font-extrabold text-gray-950 flex items-center gap-2">
         <i data-lucide="package" class="w-5 h-5 text-yellow-600"></i>
-        <span>Add New Product</span>
+        <span id="product-form-modal-title">{% if edit_product %}Edit Product: {{ edit_product.title }}{% else %}Add New Product{% endif %}</span>
       </h2>
-      <button onclick="document.getElementById('add-product-modal').classList.add('hidden')"
+      <button type="button" aria-label="Close product form"
+        onclick="document.getElementById('product-form-modal').classList.add('hidden')"
         class="text-gray-400 hover:text-gray-600">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
-    <form method="post" action="{% url 'add_product' %}" enctype="multipart/form-data" novalidate>
+
+    <form method="post" action="{% if edit_product %}{% url 'edit_product' edit_product.pk %}{% else %}{% url 'add_product' %}{% endif %}" enctype="multipart/form-data" novalidate>
       {% csrf_token %}
+      <input type="hidden" name="options_form" value="1">
       {% include "products/_product_form_fields.html" with form=form %}
+
+      <!-- ═══════════ Product images (multiple) ═══════════ -->
+      <div id="product-images" class="mt-6 rounded-2xl border border-yellow-100 bg-yellow-50/40 p-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 class="flex items-center gap-2 text-sm font-extrabold text-gray-950">
+              <i data-lucide="images" class="h-4 w-4 text-yellow-700"></i>Product images
+            </h3>
+            <p class="mt-0.5 text-[11px] text-gray-500">Add up to 4 images (JPG, PNG or WebP, 5 MB each). The first image is the cover.</p>
+          </div>
+          <span data-count class="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-gray-500 border border-yellow-200">0 / 4</span>
+        </div>
+
+        <!-- Drop zone -->
+        <label for="product-images-input" data-drop
+               class="mt-3 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-yellow-300 bg-white px-4 py-5 text-center transition-colors hover:bg-yellow-50 focus-within:ring-2 focus-within:ring-yellow-300">
+          <i data-lucide="upload-cloud" class="h-6 w-6 text-yellow-600"></i>
+          <span class="text-xs font-bold text-gray-800">Click to choose images, or drag them here</span>
+          <span class="text-[11px] text-gray-500">You can select several at once, and add more later</span>
+          <input id="product-images-input" type="file" name="product_images" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
+        </label>
+
+        {% if form.product_images.errors %}<p class="mt-2 text-[11px] font-semibold text-red-600">{{ form.product_images.errors.0 }}</p>{% endif %}
+        <p data-msg class="mt-2 hidden text-[11px] font-semibold text-red-600" role="alert"></p>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p class="text-[11px] font-bold text-gray-700">Image preview</p>
+          <p data-remove-note class="hidden text-[11px] font-semibold text-red-600" aria-live="polite"></p>
+        </div>
+
+        <div data-previews class="mt-2 grid grid-cols-4 gap-2 empty:hidden sm:grid-cols-5">
+
+          {% if edit_product.thumbnail %}
+            <!-- Saved cover image -->
+            <div data-existing-preview class="relative">
+              <input type="checkbox" name="remove_thumbnail" value="1" class="sr-only" tabindex="-1" aria-hidden="true">
+              <img src="{{ edit_product.thumbnail_url }}" alt="Product cover" class="h-16 w-full rounded-lg border border-yellow-200 object-cover transition">
+              <span class="absolute bottom-1 left-1 rounded-full bg-yellow-400 px-1.5 py-0.5 text-[9px] font-extrabold text-gray-950 shadow-sm">Cover</span>
+              <button type="button" data-mark-remove aria-label="Delete cover image" title="Delete this image"
+                      class="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs font-bold leading-none text-white shadow hover:bg-red-700">&times;</button>
+              <div data-removed-overlay class="absolute inset-0 hidden flex-col items-center justify-center gap-0.5 rounded-lg bg-white/85 text-center">
+                <span class="text-[9px] font-extrabold uppercase tracking-wide text-red-600">Removed</span>
+                <button type="button" data-undo-remove class="rounded-full bg-gray-900 px-2 py-0.5 text-[9px] font-bold text-white hover:bg-gray-700">Undo</button>
+              </div>
+            </div>
+          {% endif %}
+
+          {% if edit_product %}
+            {% for img in edit_product.images.all %}
+              <!-- Saved extra image -->
+              <div data-existing-preview class="relative">
+                <input type="checkbox" name="remove_product_images" value="{{ img.pk }}" class="sr-only" tabindex="-1" aria-hidden="true">
+                <img src="{{ img.optimized_url }}" alt="Saved product image {{ forloop.counter }}" class="h-16 w-full rounded-lg border border-yellow-200 object-cover transition">
+                <button type="button" data-mark-remove aria-label="Delete saved image {{ forloop.counter }}" title="Delete this image"
+                        class="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs font-bold leading-none text-white shadow hover:bg-red-700">&times;</button>
+                <div data-removed-overlay class="absolute inset-0 hidden flex-col items-center justify-center gap-0.5 rounded-lg bg-white/85 text-center">
+                  <span class="text-[9px] font-extrabold uppercase tracking-wide text-red-600">Removed</span>
+                  <button type="button" data-undo-remove class="rounded-full bg-gray-900 px-2 py-0.5 text-[9px] font-bold text-white hover:bg-gray-700">Undo</button>
+                </div>
+              </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        {% if edit_product %}
+          <p class="mt-2 text-[10px] leading-relaxed text-gray-500">Click the red × on a saved image to delete it. Nothing is deleted until you click <strong>Save Changes</strong>, and you can press Undo to keep it.</p>
+        {% endif %}
+      </div>
+      <!-- ═══════════ /Product images ═══════════ -->
+
+      <!-- ═══════════ Options: colors + sizes ═══════════ -->
+      <div id="product-options" class="mt-6 space-y-5 rounded-2xl border border-yellow-100 bg-yellow-50/40 p-4">
+        <div>
+          <h3 class="flex items-center gap-2 text-sm font-extrabold text-gray-950">
+            <i data-lucide="swatch-book" class="h-4 w-4 text-yellow-700"></i>Options
+          </h3>
+          <p class="mt-0.5 text-[11px] text-gray-500">Optional. Buyers will pick from what you add here.</p>
+        </div>
+
+        <!-- Colors -->
+        <div data-chip-group="color">
+          <label class="mb-1.5 block text-xs font-bold text-gray-700" for="color-input">Available colors</label>
+
+          <div data-chip-list class="mb-2 flex flex-wrap gap-1.5 empty:hidden">
+            {% if edit_product %}{% for opt in edit_product.options.all %}{% if opt.kind == 'color' %}
+              <span class="lh-chip inline-flex items-center gap-1.5 rounded-full border border-yellow-200 bg-white py-1 pl-2.5 pr-1.5 text-xs font-bold text-gray-800">
+                {% if opt.color_hex %}<span class="h-3 w-3 rounded-full border border-black/10" style="background:{{ opt.color_hex }}"></span>{% endif %}
+                <span>{{ opt.label }}</span>
+                <button type="button" data-chip-remove aria-label="Remove {{ opt.label }}" class="flex h-4 w-4 items-center justify-center rounded-full text-gray-400 hover:bg-red-100 hover:text-red-600">&times;</button>
+                <input type="hidden" name="color_label" value="{{ opt.label }}">
+                <input type="hidden" name="color_hex" value="{{ opt.color_hex }}">
+              </span>
+            {% endif %}{% endfor %}{% endif %}
+          </div>
+
+          <div class="flex items-stretch gap-2">
+            <input type="color" data-color-picker value="#ef4444" aria-label="Pick a swatch color (optional)" title="Pick a swatch color (optional)"
+                   class="h-10 w-10 shrink-0 cursor-pointer rounded-xl border border-yellow-200 bg-white p-1">
+            <input id="color-input" type="text" data-chip-input maxlength="60" autocomplete="off" placeholder="e.g. Red, Navy blue, Forest green"
+                   class="min-w-0 flex-1 rounded-xl border border-yellow-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-200">
+            <button type="button" data-chip-add class="shrink-0 rounded-xl bg-yellow-400 px-3.5 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500">Add</button>
+          </div>
+          <p class="mt-1.5 text-[11px] text-gray-500">The color dot is optional. It only shows if you change the picker before adding.</p>
+
+          <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-semibold text-gray-400">Quick add:</span>
+            <button type="button" data-quick-add="Black|#111827" class="rounded-full border border-yellow-200 bg-white px-2.5 py-1 text-[11px] font-bold text-gray-700 hover:bg-yellow-50">Black</button>
+            <button type="button" data-quick-add="White|#ffffff" class="rounded-full border border-yellow-200 bg-white px-2.5 py-1 text-[11px] font-bold text-gray-700 hover:bg-yellow-50">White</button>
+            <button type="button" data-quick-add="Red|#ef4444" class="rounded-full border border-yellow-200 bg-white px-2.5 py-1 text-[11px] font-bold text-gray-700 hover:bg-yellow-50">Red</button>
+            <button type="button" data-quick-add="Blue|#3b82f6" class="rounded-full border border-yellow-200 bg-white px-2.5 py-1 text-[11px] font-bold text-gray-700 hover:bg-yellow-50">Blue</button>
+            <button type="button" data-quick-add="Green|#22c55e" class="rounded-full border border-yellow-200 bg-white px-2.5 py-1 text-[11px] font-bold text-gray-700 hover:bg-yellow-50">Green</button>
+          </div>
+        </div>
+
+        <!-- Sizes -->
+        <div data-chip-group="size" class="border-t border-yellow-100 pt-5">
+          <label class="mb-1.5 block text-xs font-bold text-gray-700" for="size-input">Available sizes</label>
+
+          <div data-chip-list class="mb-2 flex flex-wrap gap-1.5 empty:hidden">
+            {% if edit_product %}{% for opt in edit_product.options.all %}{% if opt.kind == 'size' %}
+              <span class="lh-chip inline-flex items-center gap-1.5 rounded-full border border-yellow-200 bg-white py-1 pl-3 pr-1.5 text-xs font-bold text-gray-800">
+                <span>{{ opt.label }}</span>
+                <button type="button" data-chip-remove aria-label="Remove {{ opt.label }}" class="flex h-4 w-4 items-center justify-center rounded-full text-gray-400 hover:bg-red-100 hover:text-red-600">&times;</button>
+                <input type="hidden" name="size_label" value="{{ opt.label }}">
+              </span>
+            {% endif %}{% endfor %}{% endif %}
+          </div>
+
+          <div class="flex items-stretch gap-2">
+            <input id="size-input" type="text" data-chip-input maxlength="60" autocomplete="off" placeholder="e.g. S, M, L or 6 ft or 2.5 m"
+                   class="min-w-0 flex-1 rounded-xl border border-yellow-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-200">
+            <button type="button" data-chip-add class="shrink-0 rounded-xl bg-yellow-400 px-3.5 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500">Add</button>
+          </div>
+          <p class="mt-1.5 text-[11px] text-gray-500">Use any format you like: letters, feet, meters, inches, EU sizes. Press Enter or comma to add.</p>
+
+          <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-semibold text-gray-400">Quick add:</span>
+            <button type="button" data-quick-add="S,M,L,XL" class="rounded-full border border-yellow-200 bg-white px-2.5 py-1 text-[11px] font-bold text-gray-700 hover:bg-yellow-50">S · M · L · XL</button>
+            <button type="button" data-quick-add="XS,S,M,L,XL,XXL" class="rounded-full border border-yellow-200 bg-white px-2.5 py-1 text-[11px] font-bold text-gray-700 hover:bg-yellow-50">XS – XXL</button>
+            <button type="button" data-quick-add="One size" class="rounded-full border border-yellow-200 bg-white px-2.5 py-1 text-[11px] font-bold text-gray-700 hover:bg-yellow-50">One size</button>
+          </div>
+        </div>
+      </div>
+      <!-- ═══════════ /Options ═══════════ -->
+
       <button type="submit"
         class="w-full mt-6 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold py-3.5 rounded-xl transition-colors text-xs shadow-sm flex items-center justify-center gap-2">
         <i data-lucide="check" class="w-4 h-4"></i>
-        <span>Publish Product</span>
+        <span>{% if edit_product %}Save Changes{% else %}Publish Product{% endif %}</span>
       </button>
     </form>
   </div>
 </div>
+
+<!-- Options (colors / sizes) chip logic -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const MAX_CHIPS = 30;
+
+    document.querySelectorAll("[data-chip-group]").forEach(function (group) {
+      const kind = group.dataset.chipGroup;                 // "color" or "size"
+      const list = group.querySelector("[data-chip-list]");
+      const input = group.querySelector("[data-chip-input]");
+      const addBtn = group.querySelector("[data-chip-add]");
+      const picker = group.querySelector("[data-color-picker]");
+      let pickerTouched = false;
+
+      if (picker) picker.addEventListener("input", function () { pickerTouched = true; });
+
+      function labels() {
+        return Array.from(list.querySelectorAll('input[name="' + kind + '_label"]'))
+          .map(function (i) { return i.value.trim().toLowerCase(); });
+      }
+
+      function addChip(label, hex) {
+        label = (label || "").trim().slice(0, 60);
+        if (!label) return;
+        if (labels().indexOf(label.toLowerCase()) !== -1) return;           // no duplicates
+        if (list.querySelectorAll(".lh-chip").length >= MAX_CHIPS) return;
+
+        const chip = document.createElement("span");
+        chip.className = "lh-chip inline-flex items-center gap-1.5 rounded-full border border-yellow-200 bg-white py-1 pr-1.5 text-xs font-bold text-gray-800 " + (kind === "color" ? "pl-2.5" : "pl-3");
+
+        if (kind === "color" && hex) {
+          const dot = document.createElement("span");
+          dot.className = "h-3 w-3 rounded-full border border-black/10";
+          dot.style.background = hex;
+          chip.appendChild(dot);
+        }
+
+        const text = document.createElement("span");
+        text.textContent = label;                                           // textContent: safe from HTML injection
+        chip.appendChild(text);
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.setAttribute("data-chip-remove", "");
+        remove.setAttribute("aria-label", "Remove " + label);
+        remove.className = "flex h-4 w-4 items-center justify-center rounded-full text-gray-400 hover:bg-red-100 hover:text-red-600";
+        remove.innerHTML = "&times;";
+        chip.appendChild(remove);
+
+        const hLabel = document.createElement("input");
+        hLabel.type = "hidden"; hLabel.name = kind + "_label"; hLabel.value = label;
+        chip.appendChild(hLabel);
+
+        if (kind === "color") {
+          const hHex = document.createElement("input");
+          hHex.type = "hidden"; hHex.name = "color_hex"; hHex.value = hex || "";
+          chip.appendChild(hHex);
+        }
+
+        list.appendChild(chip);
+      }
+
+      function commitInput() {
+        // Allow pasting "S, M, L" in one go
+        input.value.split(",").forEach(function (part) {
+          addChip(part, kind === "color" && pickerTouched ? picker.value : "");
+        });
+        input.value = "";
+        pickerTouched = false;
+        input.focus();
+      }
+
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === ",") { e.preventDefault(); commitInput(); }
+        if (e.key === "Backspace" && !input.value) {
+          const last = list.lastElementChild;                               // backspace removes the last chip
+          if (last) last.remove();
+        }
+      });
+      addBtn.addEventListener("click", commitInput);
+
+      list.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-chip-remove]");
+        if (btn) btn.closest(".lh-chip").remove();
+      });
+
+      group.querySelectorAll("[data-quick-add]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          btn.dataset.quickAdd.split(",").forEach(function (item) {
+            const parts = item.split("|");                                  // "Red|#ef4444" or "M"
+            addChip(parts[0], parts[1] || "");
+          });
+        });
+      });
+    });
+
+    /* Show Options only for physical products, if the form has an is_physical checkbox */
+    const options = document.getElementById("product-options");
+    const physical = document.getElementById("id_is_physical");
+    if (options && physical && physical.type === "checkbox") {
+      const sync = function () { options.classList.toggle("hidden", !physical.checked); };
+      physical.addEventListener("change", sync);
+      sync();
+    }
+  });
+</script>
+
+<!-- Multiple product images: previews, add in batches, remove, drag and drop -->
+<script>
+  (function () {
+    const root = document.getElementById('product-images');
+    if (!root) return;
+
+    const MAX_FILES = 4;
+    const MAX_MB = 5;
+
+    const input = root.querySelector('#product-images-input');
+    const drop = root.querySelector('[data-drop]');
+    const grid = root.querySelector('[data-previews]');
+    const msg = root.querySelector('[data-msg]');
+    const countEl = root.querySelector('[data-count]');
+    const removeNote = root.querySelector('[data-remove-note]');
+
+    let files = [];      // newly selected files (kept in sync with the input)
+    let urls = [];       // object URLs to revoke on re-render
+
+    // Saved images (cover + extras) that are NOT marked for removal
+    function keptCount() {
+      return root.querySelectorAll('[data-existing-preview]:not([data-removed])').length;
+    }
+
+    // Push our list back into the real <input> so it submits with the form
+    function sync() {
+      try {
+        const dt = new DataTransfer();
+        files.forEach(function (f) { dt.items.add(f); });
+        input.files = dt.files;
+      } catch (e) { /* very old browsers: fall back to the native selection */ }
+    }
+
+    function showMessage(lines) {
+      msg.textContent = lines.join(' · ');
+      msg.classList.toggle('hidden', lines.length === 0);
+    }
+
+    /* Mark / unmark a saved image for deletion (it is only deleted when the form is saved) */
+    function setRemoved(tile, removed) {
+      const box = tile.querySelector('input[type="checkbox"]');
+      const img = tile.querySelector('img');
+      const x = tile.querySelector('[data-mark-remove]');
+      const overlay = tile.querySelector('[data-removed-overlay]');
+      if (box) box.checked = removed;
+      tile.toggleAttribute('data-removed', removed);
+      img.classList.toggle('opacity-30', removed);
+      img.classList.toggle('ring-2', removed);
+      img.classList.toggle('ring-red-400', removed);
+      x.classList.toggle('hidden', removed);
+      overlay.classList.toggle('hidden', !removed);
+      overlay.classList.toggle('flex', removed);
+    }
+
+    function updateRemoveNote() {
+      const n = root.querySelectorAll('[data-existing-preview][data-removed]').length;
+      removeNote.textContent = n ? n + (n === 1 ? ' image' : ' images') + ' will be deleted when you save' : '';
+      removeNote.classList.toggle('hidden', n === 0);
+    }
+
+    function render() {
+      urls.forEach(function (u) { URL.revokeObjectURL(u); });
+      urls = [];
+      grid.querySelectorAll('[data-new-preview]').forEach(function (tile) { tile.remove(); });
+
+      const kept = keptCount();
+
+      files.forEach(function (file, i) {
+        const url = URL.createObjectURL(file);
+        urls.push(url);
+
+        const tile = document.createElement('div');
+        tile.className = 'relative';
+        tile.setAttribute('data-new-preview', '');
+
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = file.name;
+        img.className = 'h-16 w-full rounded-lg border border-yellow-200 object-cover';
+        tile.appendChild(img);
+
+        if (kept === 0 && i === 0) {
+          const badge = document.createElement('span');
+          badge.textContent = 'Cover';
+          badge.className = 'absolute bottom-1 left-1 rounded-full bg-yellow-400 px-1.5 py-0.5 text-[9px] font-extrabold text-gray-950 shadow-sm';
+          tile.appendChild(badge);
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-remove-index', String(i));
+        btn.setAttribute('aria-label', 'Remove ' + file.name);
+        btn.title = 'Remove this image';
+        btn.className = 'absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs font-bold leading-none text-white shadow hover:bg-red-700';
+        btn.innerHTML = '&times;';
+        tile.appendChild(btn);
+
+        grid.appendChild(tile);
+      });
+
+      if (countEl) countEl.textContent = (kept + files.length) + ' / ' + MAX_FILES;
+      updateRemoveNote();
+    }
+
+    function addFiles(list) {
+      const errors = [];
+
+      Array.from(list).forEach(function (f) {
+        if (!f.type || f.type.indexOf('image/') !== 0) {
+          errors.push(f.name + ' is not an image');
+          return;
+        }
+        if (f.size > MAX_MB * 1024 * 1024) {
+          errors.push(f.name + ' is over ' + MAX_MB + ' MB');
+          return;
+        }
+        const duplicate = files.some(function (x) {
+          return x.name === f.name && x.size === f.size && x.lastModified === f.lastModified;
+        });
+        if (duplicate) return;
+        if (keptCount() + files.length >= MAX_FILES) {
+          if (errors.indexOf('Limit is ' + MAX_FILES + ' images') === -1) errors.push('Limit is ' + MAX_FILES + ' images');
+          return;
+        }
+        files.push(f);
+      });
+
+      sync();
+      render();
+      showMessage(errors);
+    }
+
+    // File picker: the browser replaces the selection each time, so merge it into our list
+    input.addEventListener('change', function () { addFiles(input.files); });
+
+    // Drag and drop
+    ['dragenter', 'dragover'].forEach(function (evt) {
+      drop.addEventListener(evt, function (e) {
+        e.preventDefault();
+        drop.classList.add('bg-yellow-50', 'border-yellow-500');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (evt) {
+      drop.addEventListener(evt, function (e) {
+        e.preventDefault();
+        drop.classList.remove('bg-yellow-50', 'border-yellow-500');
+      });
+    });
+    drop.addEventListener('drop', function (e) {
+      if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+    });
+
+    // Grid clicks: remove a new image, or mark / undo a saved image
+    grid.addEventListener('click', function (e) {
+      const newBtn = e.target.closest('[data-remove-index]');
+      if (newBtn) {
+        files.splice(parseInt(newBtn.getAttribute('data-remove-index'), 10), 1);
+        sync();
+        render();
+        showMessage([]);
+        return;
+      }
+      const mark = e.target.closest('[data-mark-remove]');
+      const undo = e.target.closest('[data-undo-remove]');
+      if (mark || undo) {
+        const tile = (mark || undo).closest('[data-existing-preview]');
+        if (!tile) return;
+        setRemoved(tile, !!mark);
+        render();
+        showMessage([]);
+      }
+    });
+
+    render();
+  })();
+</script>
+
+<!-- Product deletion confirmation modal -->
+<div id="delete-product-modal"
+     class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 items-center justify-center p-4"
+     role="dialog" aria-modal="true" aria-labelledby="delete-product-modal-title"
+     onclick="if(event.target===this) this.classList.add('hidden')">
+  <div class="bg-white rounded-3xl shadow-xl w-full max-w-md p-7 border border-red-100">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <h2 id="delete-product-modal-title" class="text-base font-extrabold text-gray-950">Delete product?</h2>
+        <p class="mt-2 text-sm text-gray-600">This will permanently delete <span id="delete-product-name" class="font-bold text-gray-900"></span> and cannot be undone.</p>
+      </div>
+      <button type="button" aria-label="Close delete confirmation"
+        onclick="document.getElementById('delete-product-modal').classList.add('hidden')"
+        class="text-gray-400 hover:text-gray-600">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <form id="delete-product-form" method="post" class="mt-6 flex justify-end gap-2">
+      {% csrf_token %}
+      <button type="button"
+        onclick="document.getElementById('delete-product-modal').classList.add('hidden')"
+        class="rounded-xl border border-gray-200 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+        Cancel
+      </button>
+      <button type="submit" class="rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-red-700">
+        Delete Product
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Modals + search/sort -->
+<script>
+  function openProductFormModal() {
+    const modal = document.getElementById('product-form-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function openDeleteProductModal(button) {
+    const modal = document.getElementById('delete-product-modal');
+    document.getElementById('delete-product-name').textContent = button.dataset.productName;
+    document.getElementById('delete-product-form').action = button.dataset.deleteUrl;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  // Search + sort (client-side)
+  (function () {
+    const grid = document.getElementById('product-grid');
+    if (!grid) return;
+
+    const cards = Array.from(grid.querySelectorAll('.product-card'));
+    const searchInput = document.getElementById('product-search');
+    const sortSelect = document.getElementById('product-sort');
+    const countEl = document.getElementById('product-count');
+    const noResults = document.getElementById('no-results');
+    const clearBtn = document.getElementById('clear-search');
+
+    const num = (el, key) => parseFloat(el.dataset[key]) || 0;
+    const byDefault = (a, b) => num(a, 'index') - num(b, 'index');
+
+    const sorters = {
+      'default': byDefault,
+      'name-asc': (a, b) => a.dataset.title.localeCompare(b.dataset.title),
+      'name-desc': (a, b) => b.dataset.title.localeCompare(a.dataset.title),
+      'price-asc': (a, b) => num(a, 'price') - num(b, 'price'),
+      'price-desc': (a, b) => num(b, 'price') - num(a, 'price'),
+      'sales-desc': (a, b) => num(b, 'sales') - num(a, 'sales'),
+      'rating-desc': (a, b) => num(b, 'rating') - num(a, 'rating'),
+    };
+
+    function update() {
+      const terms = searchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const sorter = sorters[sortSelect.value] || byDefault;
+      let visible = 0;
+
+      cards.slice().sort((a, b) => sorter(a, b) || byDefault(a, b)).forEach(function (card) {
+        const match = terms.every(function (t) { return card.dataset.search.includes(t); });
+        card.style.display = match ? '' : 'none';
+        if (match) visible++;
+        grid.appendChild(card);
+      });
+
+      countEl.textContent = 'Showing ' + visible + ' of ' + cards.length + ' product' + (cards.length === 1 ? '' : 's');
+      noResults.classList.toggle('hidden', visible > 0);
+      grid.classList.toggle('hidden', visible === 0);
+    }
+
+    searchInput.addEventListener('input', update);
+    sortSelect.addEventListener('change', update);
+    clearBtn.addEventListener('click', function () {
+      searchInput.value = '';
+      update();
+      searchInput.focus();
+    });
+
+    update();
+  })();
+</script>
 {% endblock %}

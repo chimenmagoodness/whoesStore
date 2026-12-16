@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% load static badge_extras %}
+{% block title %}{{ badge.title }} — {{ owner_name }} — Whosestore{% endblock %}
+{% block meta_description %}{{ owner_name }} earned the {{ badge.title }} achievement on Whosestore.{% endblock %}
+{% block extra_head %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Whosestore">
+<meta property="og:title" content="{{ badge.title }}{% if badge.rank %} — #{{ badge.rank }}{% endif %} — {{ owner_name }}">
+<meta property="og:description" content="{{ owner_name }} earned the {{ badge.title }} achievement on Whosestore.{% if badge.rank %} Ranked #{{ badge.rank }}{% if badge.scope %} in {{ badge.scope }}{% endif %}.{% endif %}">
+<meta property="og:url" content="{{ share_page_url }}">
+<meta property="og:image" content="{{ badge_preview_url }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ badge.title }}{% if badge.rank %} — #{{ badge.rank }}{% endif %} — {{ owner_name }}">
+<meta name="twitter:description" content="{{ owner_name }} earned the {{ badge.title }} achievement on Whosestore.">
+<meta name="twitter:image" content="{{ badge_preview_url }}">
+{% endblock %}
+
+{% block content %}
+<style>
+  @keyframes lh-share-pop {
+    0% { transform: translateY(18px) scale(.94); opacity: 0; }
+    55% { transform: translateY(-3px) scale(1.02); opacity: 1; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  @keyframes lh-share-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
+  @keyframes lh-share-confetti { 0% { transform: translateY(-12px) rotate(0); opacity: 0; } 12% { opacity: 1; } 100% { transform: translateY(170px) rotate(520deg); opacity: 0; } }
+  .lh-share-card { animation: lh-share-pop .65s ease-out both; }
+  .lh-share-emblem { animation: lh-share-float 3s ease-in-out infinite; }
+  .lh-share-particle { position: absolute; z-index: 3; width: 7px; height: 11px; pointer-events: none; animation: lh-share-confetti 3.2s ease-out infinite; }
+  .lh-share-particle.dot { width: 8px; height: 8px; border-radius: 9999px; }
+  .lh-share-particle.star, .lh-share-particle.sparkle { width: 12px; height: 12px; border-radius: 0; clip-path: polygon(50% 0,61% 35%,98% 35%,68% 56%,79% 91%,50% 69%,21% 91%,32% 56%,2% 35%,39% 35%); }
+  .lh-share-particle.sparkle { clip-path: polygon(50% 0,58% 40%,100% 50%,58% 60%,50% 100%,42% 60%,0 50%,42% 40%); }
+  @media (prefers-reduced-motion: reduce) {
+    .lh-share-card, .lh-share-emblem, .lh-share-particle { animation: none; }
+  }
+</style>
+
+<div class="min-h-[calc(100vh-4rem)] px-4 py-10 sm:px-6">
+  <div class="mx-auto max-w-md">
+    <article class="lh-share-card relative overflow-hidden rounded-[2rem] border border-yellow-300 bg-gradient-to-b from-yellow-100 via-white to-yellow-50 p-5 text-center shadow-[0_24px_70px_rgba(245,158,11,.18)]">
+      <div class="lh-share-particle dot" style="left:8%; top:10%; background:#fbbf24; animation-delay:.1s"></div>
+      <div class="lh-share-particle star" style="left:20%; top:18%; background:#ec4899; animation-delay:.45s"></div>
+      <div class="lh-share-particle dot" style="right:10%; top:12%; background:#3b82f6; animation-delay:.25s"></div>
+      <div class="lh-share-particle sparkle" style="right:18%; top:24%; background:#10b981; animation-delay:.7s"></div>
+      <div class="lh-share-particle dot" style="left:14%; top:34%; background:#8b5cf6; animation-delay:.9s"></div>
+      <div class="lh-share-particle star" style="right:8%; top:38%; background:#f97316; animation-delay:1.1s"></div>
+
+      <p class="relative z-10 text-[10px] font-extrabold uppercase tracking-[0.18em] text-yellow-700">Whosestore achievement</p>
+
+      <div class="relative z-10 mt-5 flex justify-center">
+        <div class="lh-share-emblem inline-flex h-36 w-36 items-center justify-center rounded-[2.5rem] bg-white shadow-[0_18px_48px_rgba(245,158,11,.22)] {% if badge.medal == 'gold' %}ring-4 ring-amber-300{% elif badge.medal == 'silver' %}ring-4 ring-slate-300{% elif badge.medal == 'bronze' %}ring-4 ring-orange-300{% else %}ring-4 ring-yellow-200{% endif %}">
+          <svg class="h-full w-full p-3" width="144" height="144" viewBox="0 0 64 64" role="img" aria-label="{{ badge.title }}"><use href="#lh-b-{{ badge.symbol }}"/></svg>
+        </div>
+      </div>
+
+      <h1 class="relative z-10 mt-5 text-2xl font-extrabold text-gray-950">{{ badge.title }}</h1>
+      <p class="relative z-10 mt-1 text-sm font-bold text-yellow-800">{{ owner_name }}</p>
+
+      <dl class="relative z-10 mt-5 grid grid-cols-2 gap-2 text-left">
+        <div class="rounded-2xl border border-yellow-100 bg-white/90 px-3 py-3">
+          <dt class="text-[9px] font-extrabold uppercase tracking-wide text-gray-400">Entity</dt>
+          <dd class="mt-1 truncate text-xs font-extrabold text-gray-900">{% if entity_type == 'store' %}Seller store{% else %}Product badge{% endif %}</dd>
+        </div>
+        <div class="rounded-2xl border border-yellow-100 bg-white/90 px-3 py-3">
+          <dt class="text-[9px] font-extrabold uppercase tracking-wide text-gray-400">Ranking</dt>
+          <dd class="mt-1 truncate text-xs font-extrabold text-gray-900">{% if badge.rank %}Position #{{ badge.rank }}{% elif badge.scope %}{{ badge.scope }}{% else %}Organic ranking{% endif %}</dd>
+        </div>
+        <div class="col-span-2 rounded-2xl border border-yellow-100 bg-white/90 px-3 py-3">
+          <dt class="text-[9px] font-extrabold uppercase tracking-wide text-gray-400">Achievement scope</dt>
+          <dd class="mt-1 text-xs font-extrabold text-gray-900">{% if badge.scope %}{{ badge.scope }}{% else %}Verified Whosestore achievement{% endif %}</dd>
+        </div>
+      </dl>
+
+      {% if entity_type == 'store' %}
+        <a href="{% url 'public_profile' username_slug=entity.username_slug %}" class="relative z-10 mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 text-xs font-extrabold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500"><i data-lucide="store" class="h-4 w-4"></i>Visit store</a>
+      {% else %}
+        <a href="{% url 'product_detail' product.pk %}" class="relative z-10 mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 text-xs font-extrabold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500"><i data-lucide="package" class="h-4 w-4"></i>View product</a>
+      {% endif %}
+
+      <button type="button" id="share-earned-badge" class="relative z-10 mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-yellow-300 bg-white px-4 text-xs font-extrabold text-gray-800 transition-colors hover:bg-yellow-50"><i data-lucide="share-2" class="h-4 w-4"></i><span data-share-label>Share this badge</span></button>
+      <p id="share-earned-badge-status" role="status" aria-live="polite" class="relative z-10 mt-2 min-h-4 text-[11px] font-semibold text-gray-600"></p>
+    </article>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var button = document.getElementById('share-earned-badge');
+    var label = button ? button.querySelector('[data-share-label]') : null;
+    var status = document.getElementById('share-earned-badge-status');
+    if (!button || !label) return;
+
+    function setButtonState(iconName, text) {
+      button.innerHTML = '<i data-lucide="' + iconName + '" class="h-4 w-4"></i><span data-share-label>' + text + '</span>';
+      label = button.querySelector('[data-share-label]');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    async function copyLink(url) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(url);
+        return true;
+      }
+      var input = document.createElement('textarea');
+      input.value = url;
+      input.setAttribute('readonly', '');
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      document.body.appendChild(input);
+      input.select();
+      var copied = document.execCommand('copy');
+      document.body.removeChild(input);
+      if (copied) return true;
+      window.prompt('Copy this badge link:', url);
+      return false;
+    }
+
+    button.addEventListener('click', async function () {
+      var url = window.location.href;
+      var data = { title: '{{ badge.title|escapejs }} — {{ owner_name|escapejs }}', text: '{{ owner_name|escapejs }} earned the {{ badge.title|escapejs }} achievement on Whosestore.', url: url };
+
+      if (navigator.share) {
+        try {
+          await navigator.share(data);
+          setButtonState('check', 'Badge shared');
+          if (status) status.textContent = 'The badge has been shared.';
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        var copied = await copyLink(url);
+        if (copied) {
+          setButtonState('check', 'Link copied');
+          if (status) status.textContent = 'The badge link is copied.';
+        }
+      } catch (error) {
+        window.prompt('Copy this badge link:', url);
+      }
+    });
+  })();
+</script>
+{% endblock %}

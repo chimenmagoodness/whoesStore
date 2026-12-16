@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Contact {{ seller.display_name }} — Linkhive{% endblock %}
+{% load static currency %}
+{% block title %}Contact {{ seller.display_name }} — Whosestore{% endblock %}
 
 {% block content %}
 <div class="max-w-xl mx-auto px-4 sm:px-6 py-12">
@@ -9,7 +10,7 @@
     <!-- Header -->
     <div class="text-center mb-8">
       {% if seller.avatar %}
-        <img src="{{ seller.avatar.url }}" alt="{{ seller.display_name }}" class="w-16 h-16 rounded-full object-cover border-2 border-yellow-300 mx-auto mb-3" />
+        <img src="{{ seller.avatar.url }}" alt="{{ seller.display_name }}" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/avatar-placeholder.svg' %}';" class="w-16 h-16 rounded-full object-cover border-2 border-yellow-300 mx-auto mb-3" />
       {% else %}
         <div class="w-16 h-16 rounded-full bg-yellow-200 text-yellow-800 font-extrabold text-2xl flex items-center justify-center mx-auto mb-3">
           {{ seller.display_name|first|upper }}
@@ -25,7 +26,7 @@
           </div>
           <div class="min-w-0 flex-1">
             <p class="font-bold text-gray-900 truncate">{{ product.title }}</p>
-            <p class="text-[11px] text-gray-500">${{ product.price }} · {{ product.get_product_type_display }}</p>
+            <p class="text-[11px] text-gray-500">{{ product.price|local_price:product.currency }} · {{ product.get_product_type_display }}</p>
           </div>
         </div>
       {% endif %}
@@ -33,23 +34,27 @@
       {% if order %}
         <div class="mt-2 p-2.5 bg-green-50 rounded-xl border border-green-200 text-xs text-left text-green-900 flex items-center gap-2">
           <i data-lucide="receipt" class="w-4 h-4 text-green-600"></i>
-          <span>Order #{{ order.pk }} (${{ order.amount_paid }})</span>
+          <span>Order #{{ order.pk }} ({{ order.amount_paid|local_price:order.display_currency }})</span>
         </div>
       {% endif %}
     </div>
 
-    <!-- AI feature notice -->
+    <!-- Assistant availability -->
+    {% if assistant_config %}
     <div class="mb-6 p-4 bg-gradient-to-r from-yellow-100/80 to-amber-100/80 rounded-2xl border border-yellow-300 flex items-start gap-3">
       <div class="w-8 h-8 rounded-xl bg-yellow-400 text-gray-950 flex items-center justify-center flex-shrink-0 shadow-sm">
         <i data-lucide="bot" class="w-4 h-4"></i>
       </div>
       <div>
-        <p class="text-xs font-bold text-gray-900">Instant AI Assistant Enabled</p>
+        <p class="text-xs font-bold text-gray-900">{{ assistant_config.assistant_name }} is available</p>
         <p class="text-[11px] text-gray-600 mt-0.5 leading-relaxed">
-          Ask questions about shipping, delivery, product specs, or downloads. Our AI assistant will reply immediately, and {{ seller.display_name }} will also see your message!
+        {% if assistant_gemini_ready %}Ask about shipping, products, or store policies. The store assistant can reply immediately, and {{ seller.display_name }} will also see your message.{% else %}The store assistant can answer saved questions. The seller has not connected Gemini for generated replies yet; {{ seller.display_name }} will still see your message.{% endif %}
         </p>
       </div>
     </div>
+    {% else %}
+      <div class="mb-6 rounded-2xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-gray-700">Send a message directly to {{ seller.display_name }}. The store's AI assistant is currently unavailable.</div>
+    {% endif %}
 
     <form method="post" action="{% url 'start_conversation' %}">
       {% csrf_token %}
@@ -77,6 +82,23 @@
         <div>
           <label class="block text-xs font-bold text-gray-700 mb-1">Your Question or Message <span class="text-yellow-600">*</span></label>
           {{ form.initial_message }}
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">City</label>
+            {{ form.buyer_city }}
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">State / Province</label>
+            {{ form.buyer_state }}
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Country</label>
+            {{ form.buyer_country }}
+          </div>
         </div>
       </div>
 

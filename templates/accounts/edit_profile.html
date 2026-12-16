@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Edit Profile — Linkhive{% endblock %}
+{% load static %}
+{% block title %}Edit Profile — Whosestore{% endblock %}
 
 {% block content %}
 <div class="max-w-2xl mx-auto px-4 sm:px-6 py-10">
@@ -12,14 +13,36 @@
 
   <h1 class="text-2xl font-extrabold text-gray-900 mb-8">Edit Profile</h1>
 
-  <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm p-8">
-    <form method="post" enctype="multipart/form-data" novalidate>
+  {% if profile.account_type == 'professional' %}
+  <section class="bg-white rounded-2xl border border-yellow-200 shadow-sm p-6 mb-6" aria-labelledby="resume-import-heading">
+    <h2 id="resume-import-heading" class="flex items-center gap-2 text-base font-extrabold text-gray-950"><i data-lucide="file-up" class="h-5 w-5 text-yellow-700"></i>Import from your resume</h2>
+    <p class="mt-1.5 text-sm text-gray-600">Upload your resume (PDF) and we will fill in your name, bio, skills, experience, projects, and links below from it. Review everything, then save the profile — importing does not save by itself.</p>
+    {% if resume %}
+      <p class="mt-2 text-xs font-semibold text-gray-500">Current resume: {{ resume.file.name }} · {{ resume.extracted_text|length }} characters extracted{% if resume.uploaded_at %} · uploaded {{ resume.uploaded_at|date:"M j, Y" }}{% endif %}</p>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
       {% csrf_token %}
+      <input type="hidden" name="action" value="import_resume">
+      <input type="file" name="resume" accept="application/pdf" required class="block w-full max-w-sm text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-yellow-100 file:text-yellow-700 hover:file:bg-yellow-200">
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gray-950 px-3 py-1.5 text-xs font-bold text-white hover:bg-gray-800"><i data-lucide="sparkles" class="h-3.5 w-3.5"></i>Import resume</button>
+    </form>
+    <p class="mt-3 text-xs text-gray-500">PDF only, up to 10&nbsp;MB. The same upload also updates the resume used by your <a href="{% url 'professional_ai_settings' %}" class="font-semibold text-yellow-800 underline">AI assistant</a>.</p>
+  </section>
+  {% endif %}
+
+  <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm p-8">
+    <form id="profile-edit-form" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="professional_items_submitted" value="1">
+      {{ form.skills.as_hidden }}
+      {{ form.experience.as_hidden }}
+      {{ form.portfolio_projects.as_hidden }}
+      {% if form.non_field_errors %}<div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ form.non_field_errors }}</div>{% endif %}
 
       <!-- Avatar Preview -->
       {% if profile.avatar %}
         <div class="flex items-center gap-4 mb-6 pb-6 border-b border-yellow-50">
-          <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}"
+        <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/avatar-placeholder.svg' %}';"
                class="w-20 h-20 rounded-full object-cover border-2 border-yellow-200" />
           <div>
             <p class="text-sm font-semibold text-gray-700">Current avatar</p>
@@ -29,6 +52,12 @@
       {% endif %}
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Page style</label>
+          {{ form.profile_type }}
+          <p class="mt-1 text-xs text-gray-500">{% if profile.account_type == 'professional' %}Your Professional account uses a career portfolio page.{% else %}Choose a business/store, personal brand, bookstore for courses, or a portfolio for hiring.{% endif %}</p>
+          {% if form.profile_type.errors %}<p class="text-red-500 text-xs mt-1">{{ form.profile_type.errors.0 }}</p>{% endif %}
+        </div>
 
         <!-- First Name -->
         <div>
@@ -57,7 +86,7 @@
             Username <span class="text-gray-400 font-normal">(your page URL)</span>
           </label>
           <div class="relative">
-            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm">linkhive.com/@</span>
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm">whosestore.com/@</span>
             <input
               type="text"
               name="username_slug"
@@ -72,17 +101,140 @@
 
         <!-- Bio -->
         <div class="sm:col-span-2">
-          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Bio</label>
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Bio / Store description</label>
           {{ form.bio }}
           {% if form.bio.errors %}
             <p class="text-red-500 text-xs mt-1">{{ form.bio.errors.0 }}</p>
           {% endif %}
         </div>
 
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Skills</label>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="mb-3 flex items-center justify-between gap-3">
+              <p class="text-xs text-gray-500">Add each skill separately.</p>
+              <button type="button" data-add-item="skill-items" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">Add skill</button>
+            </div>
+            <div id="skill-items" class="space-y-2">
+              {% for item in form.skill_items %}
+                <div class="flex items-center gap-2" data-item-row>
+                  <input name="skill_item" value="{{ item }}" maxlength="100" placeholder="e.g. Product design" class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100">
+                  <button type="button" data-remove-item aria-label="Remove skill" class="rounded-lg px-2 py-2 text-sm font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600">Remove</button>
+                </div>
+              {% empty %}
+                <div class="flex items-center gap-2" data-item-row>
+                  <input name="skill_item" maxlength="100" placeholder="e.g. Product design" class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100">
+                  <button type="button" data-remove-item aria-label="Remove skill" class="rounded-lg px-2 py-2 text-sm font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600">Remove</button>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Experience / Portfolio highlights</label>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="mb-3 flex items-center justify-between gap-3">
+              <p class="text-xs text-gray-500">Add each role, achievement, or experience as its own entry.</p>
+              <button type="button" data-add-item="experience-items" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">Add experience</button>
+            </div>
+            <div id="experience-items" class="space-y-2">
+              {% for item in form.experience_items %}
+                <div class="flex items-start gap-2" data-item-row>
+                  <textarea name="experience_item" rows="2" maxlength="1000" placeholder="Role, organization, dates, and achievement" class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100">{{ item }}</textarea>
+                  <button type="button" data-remove-item aria-label="Remove experience" class="rounded-lg px-2 py-2 text-sm font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600">Remove</button>
+                </div>
+              {% empty %}
+                <div class="flex items-start gap-2" data-item-row>
+                  <textarea name="experience_item" rows="2" maxlength="1000" placeholder="Role, organization, dates, and achievement" class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100"></textarea>
+                  <button type="button" data-remove-item aria-label="Remove experience" class="rounded-lg px-2 py-2 text-sm font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600">Remove</button>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.portfolio_projects.label }}</label>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="mb-3 flex items-center justify-between gap-3">
+              <p class="text-xs text-gray-500">Give each project its own title, link, and description.</p>
+              <button type="button" data-add-item="project-items" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">Add project</button>
+            </div>
+            <div id="project-items" class="space-y-3">
+              {% for item in form.project_items %}
+                <div class="relative rounded-xl border border-slate-200 bg-white p-3 pr-16" data-item-row>
+                  <button type="button" data-remove-item aria-label="Remove project" class="absolute right-2 top-2 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600">Remove</button>
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    <input name="project_title" value="{{ item.title }}" maxlength="160" placeholder="Project title" class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100">
+                    <input name="project_url" type="url" value="{{ item.url }}" placeholder="https://project.example" class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100">
+                    <textarea name="project_description" rows="2" maxlength="1000" placeholder="What you did and the impact" class="sm:col-span-2 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100">{{ item.description }}</textarea>
+                  </div>
+                </div>
+              {% empty %}
+                <div class="relative rounded-xl border border-slate-200 bg-white p-3 pr-16" data-item-row>
+                  <button type="button" data-remove-item aria-label="Remove project" class="absolute right-2 top-2 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600">Remove</button>
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    <input name="project_title" maxlength="160" placeholder="Project title" class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100">
+                    <input name="project_url" type="url" placeholder="https://project.example" class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100">
+                    <textarea name="project_description" rows="2" maxlength="1000" placeholder="What you did and the impact" class="sm:col-span-2 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100"></textarea>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="flex items-center gap-2 text-sm font-semibold text-gray-700">{{ form.is_hiring }} Available for work and hiring inquiries</label>
+        </div>
+
+        <section class="sm:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div class="flex items-start gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-4 sm:px-5">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+              <i data-lucide="mail" class="h-4 w-4"></i>
+            </span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Email subscribers</h2>
+              <p class="mt-0.5 text-xs leading-5 text-slate-500">Invite visitors to subscribe for updates from your public page.</p>
+            </div>
+          </div>
+          <div class="space-y-4 p-4 sm:p-5">
+            <label for="{{ form.subscriber_form_enabled.id_for_label }}" class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 px-3.5 py-3 transition-colors hover:border-amber-300 hover:bg-amber-50/40">
+              {{ form.subscriber_form_enabled }}
+              <span>
+                <span class="block text-sm font-semibold text-slate-800">Show subscription form on my public profile</span>
+                <span class="mt-0.5 block text-xs leading-5 text-slate-500">Visitors can sign up to receive your updates by email.</span>
+              </span>
+            </label>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label for="{{ form.subscriber_heading.id_for_label }}" class="mb-1.5 block text-xs font-semibold text-slate-700">Section heading</label>
+                {{ form.subscriber_heading }}
+                {% if form.subscriber_heading.errors %}<p class="mt-1 text-xs text-red-600">{{ form.subscriber_heading.errors.0 }}</p>{% endif %}
+              </div>
+              <div>
+                <label for="{{ form.subscriber_description.id_for_label }}" class="mb-1.5 block text-xs font-semibold text-slate-700">Description</label>
+                {{ form.subscriber_description }}
+                {% if form.subscriber_description.errors %}<p class="mt-1 text-xs text-red-600">{{ form.subscriber_description.errors.0 }}</p>{% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Avatar -->
         <div class="sm:col-span-2">
           <label class="block text-sm font-semibold text-gray-700 mb-1.5">Profile Picture</label>
           {{ form.avatar }}
+        </div>
+
+        <!-- Store Cover Image -->
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Store Cover Image</label>
+          {% if profile.cover_image %}<img src="{{ profile.cover_image.url }}" alt="Current store cover" class="mb-3 h-32 w-full rounded-xl object-cover" />{% endif %}
+          {{ form.cover_image }}
+        </div>
+
+        <div class="sm:col-span-2">
+            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Store sponsorship</label>
+            <p class="mt-1 text-xs text-gray-500">Enable this to appear in Sponsored stores.</p>
         </div>
 
         <!-- Website -->
@@ -136,4 +288,67 @@
     </form>
   </div>
 </div>
+
+<template id="skill-item-template">
+  <div class="flex items-center gap-2" data-item-row>
+    <input name="skill_item" maxlength="100" placeholder="e.g. Product design" class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100">
+    <button type="button" data-remove-item aria-label="Remove skill" class="rounded-lg px-2 py-2 text-sm font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600">Remove</button>
+  </div>
+</template>
+<template id="experience-item-template">
+  <div class="flex items-start gap-2" data-item-row>
+    <textarea name="experience_item" rows="2" maxlength="1000" placeholder="Role, organization, dates, and achievement" class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100"></textarea>
+    <button type="button" data-remove-item aria-label="Remove experience" class="rounded-lg px-2 py-2 text-sm font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600">Remove</button>
+  </div>
+</template>
+<template id="project-item-template">
+  <div class="relative rounded-xl border border-slate-200 bg-white p-3 pr-16" data-item-row>
+    <button type="button" data-remove-item aria-label="Remove project" class="absolute right-2 top-2 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600">Remove</button>
+    <div class="grid gap-2 sm:grid-cols-2">
+      <input name="project_title" maxlength="160" placeholder="Project title" class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100">
+      <input name="project_url" type="url" placeholder="https://project.example" class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100">
+      <textarea name="project_description" rows="2" maxlength="1000" placeholder="What you did and the impact" class="sm:col-span-2 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-100"></textarea>
+    </div>
+  </div>
+</template>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-add-item]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        const container = document.getElementById(button.dataset.addItem);
+        const template = document.getElementById(button.dataset.addItem.replace("-items", "-item") + "-template");
+        if (container && template) {
+          container.appendChild(template.content.cloneNode(true));
+          const field = container.lastElementChild.querySelector("input, textarea");
+          if (field) field.focus();
+        }
+      });
+    });
+
+    document.addEventListener("click", function (event) {
+      const button = event.target.closest("[data-remove-item]");
+      if (button) button.closest("[data-item-row]").remove();
+    });
+
+    const form = document.getElementById("profile-edit-form");
+    if (!form) return;
+    form.addEventListener("submit", function () {
+      document.getElementById("id_skills").value = Array.from(
+        document.querySelectorAll("#skill-items [name=skill_item]")
+      ).map(function (field) { return field.value.trim(); }).filter(Boolean).join("\n");
+      document.getElementById("id_experience").value = Array.from(
+        document.querySelectorAll("#experience-items [name=experience_item]")
+      ).map(function (field) { return field.value.trim(); }).filter(Boolean).join("\n");
+      document.getElementById("id_portfolio_projects").value = Array.from(
+        document.querySelectorAll("#project-items [data-item-row]")
+      ).map(function (row) {
+        return [
+          row.querySelector("[name=project_title]").value.trim(),
+          row.querySelector("[name=project_url]").value.trim(),
+          row.querySelector("[name=project_description]").value.trim()
+        ].join("|");
+      }).filter(function (value) { return value !== "||"; }).join("\n");
+    });
+  });
+</script>
 {% endblock %}

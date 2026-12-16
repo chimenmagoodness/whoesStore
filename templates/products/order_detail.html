@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load static currency %}
+{% block title %}Order #{{ order.public_id }} — Whosestore{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+
+  <a href="{% url 'my_orders' %}" class="mb-3 inline-flex items-center gap-1 text-[11px] font-semibold text-gray-500 transition-colors hover:text-gray-900">
+    <i data-lucide="arrow-left" class="h-3 w-3"></i> Back to my orders
+  </a>
+
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h1 class="text-xl font-extrabold text-gray-950">Order #{{ order.public_id }}</h1>
+      <p class="mt-0.5 text-[11px] text-gray-500">Placed {{ order.created_at|date:"M d, Y" }}</p>
+    </div>
+    {% include "products/_order_status.html" with status=order.status label=order.get_status_display %}
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-5">
+
+    <!-- Tracking -->
+    <section class="rounded-2xl border border-yellow-100 bg-white p-4 shadow-sm md:col-span-3">
+      <h2 class="mb-4 text-xs font-extrabold text-gray-950">{% if has_physical %}Delivery tracking{% else %}Order progress{% endif %}</h2>
+
+      {% if order.status == 'cancelled' %}
+        <p class="rounded-xl border border-red-200 bg-red-50 p-3 text-[11px] font-semibold text-red-800">This order was cancelled.</p>
+      {% else %}
+        <ol>
+          {% for step in tracking_steps %}
+            <li class="relative flex gap-3 pb-5 last:pb-0">
+              {% if not forloop.last %}<span class="absolute left-[9px] top-5 h-full w-0.5 {% if step.done and not step.current %}bg-yellow-400{% else %}bg-gray-200{% endif %}"></span>{% endif %}
+              <span class="relative z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full {% if step.done %}bg-yellow-400 text-gray-950{% else %}bg-gray-200 text-gray-400{% endif %} {% if step.current %}ring-4 ring-yellow-100{% endif %}">
+                {% if step.done %}<i data-lucide="check" class="h-3 w-3"></i>{% endif %}
+              </span>
+              <div class="min-w-0">
+                <p class="text-xs {% if step.current %}font-extrabold text-gray-950{% elif step.done %}font-bold text-gray-800{% else %}font-semibold text-gray-400{% endif %}">{{ step.label }}</p>
+                {% if step.date and step.done %}<p class="text-[10px] text-gray-500">{{ step.date|date:"M d, Y · H:i" }}</p>{% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+
+      {% if order.tracking_number or order.carrier %}
+        <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-3 text-[11px] text-blue-900">
+          <p class="font-extrabold">Shipment details</p>
+          {% if order.carrier %}<p class="mt-1">Carrier: <span class="font-semibold">{{ order.carrier }}</span></p>{% endif %}
+          {% if order.tracking_number %}<p class="mt-0.5">Tracking number: <span class="font-mono font-semibold">{{ order.tracking_number }}</span></p>{% endif %}
+          {% if order.tracking_url %}<a href="{{ order.tracking_url }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold text-blue-900 transition-colors hover:bg-blue-100">Track with carrier <i data-lucide="arrow-up-right" class="h-3 w-3"></i></a>{% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Items + address + totals -->
+    <div class="space-y-4 md:col-span-2">
+      <section class="rounded-2xl border border-yellow-100 bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-xs font-extrabold text-gray-950">Items</h2>
+        <div class="space-y-3">
+          {% for item in order.items.all %}
+            <div class="flex gap-2.5">
+              {% if item.product.thumbnail_url %}
+                <img src="{{ item.product.thumbnail_url }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/product-placeholder.svg' %}';" class="h-10 w-10 shrink-0 rounded-lg object-cover" />
+              {% else %}
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-yellow-100 text-yellow-700"><i data-lucide="package" class="h-4 w-4"></i></div>
+              {% endif %}
+              <div class="min-w-0 flex-1">
+                <a href="{% url 'product_detail' item.product.pk %}" class="line-clamp-2 text-[11px] font-bold text-gray-900 hover:underline">{{ item.product.title }}</a>
+                <p class="text-[10px] text-gray-500">{% if item.color %}{{ item.color }}{% endif %}{% if item.color and item.size %} · {% endif %}{% if item.size %}{{ item.size }}{% endif %}{% if item.color or item.size %} · {% endif %}Qty {{ item.quantity }}</p>
+                {% if order.download_url and not item.product.is_physical %}
+                  <a href="{{ order.download_url }}" class="mt-1 inline-flex items-center gap-1 rounded-md bg-yellow-400 px-2 py-1 text-[10px] font-bold text-gray-950 hover:bg-yellow-500"><i data-lucide="download" class="h-3 w-3"></i>Download</a>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="mt-3 flex items-center justify-between border-t border-yellow-100 pt-3 text-xs">
+          <span class="font-extrabold text-gray-950">Total</span>
+          <span class="font-mono text-sm font-extrabold text-gray-950">{{ order.total_amount|local_price:order.currency }}</span>
+        </div>
+      </section>
+
+      {% if has_physical and order.shipping_address %}
+        <section class="rounded-2xl border border-yellow-100 bg-white p-4 shadow-sm">
+          <h2 class="mb-2 text-xs font-extrabold text-gray-950">Shipping to</h2>
+          <p class="text-[11px] leading-relaxed text-gray-600">
+            {{ order.buyer_name }}<br>
+            {{ order.shipping_address }}<br>
+            {{ order.shipping_city }}{% if order.shipping_state %}, {{ order.shipping_state }}{% endif %} {{ order.shipping_zip }}<br>
+            {{ order.shipping_country }}
+          </p>
+        </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

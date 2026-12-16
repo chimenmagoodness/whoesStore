@@ -1,0 +1,612 @@
+{% extends "base.html" %}
+{% block title %}AI Store Assistant — Settings{% endblock %}
+
+{% block content %}
+<style>
+  /* Shared field styling for every form on this page */
+  .lh-form input:not([type=checkbox]):not([type=radio]):not([type=file]),
+  .lh-form select,
+  .lh-form textarea {
+    width: 100%; border-radius: .75rem; border: 1px solid #fde68a;
+    background: rgba(254, 252, 232, .6); padding: .625rem .875rem;
+    font-size: .875rem; color: #111827; outline: none;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  .lh-form textarea { min-height: 5rem; resize: vertical; }
+  .lh-form input::placeholder, .lh-form textarea::placeholder { color: #9ca3af; }
+  .lh-form input:focus, .lh-form select:focus, .lh-form textarea:focus {
+    border-color: #facc15; background: #fff; box-shadow: 0 0 0 3px #fef08a;
+  }
+  .lh-form input[type=file] {
+    width: 100%; border-radius: .75rem; border: 1px dashed #fcd34d;
+    background: #fffbeb; padding: .5rem; font-size: .75rem; color: #4b5563;
+  }
+  .lh-form input[type=file]::file-selector-button {
+    margin-right: .75rem; cursor: pointer; border: 0; border-radius: .5rem;
+    background: #facc15; padding: .4rem .75rem; font-size: .75rem;
+    font-weight: 700; color: #111827;
+  }
+  .lh-form input[type=file]::file-selector-button:hover { background: #eab308; }
+  .lh-form input[type=checkbox]:not(.sr-only) {
+    width: 1rem; height: 1rem; accent-color: #eab308; flex-shrink: 0; cursor: pointer;
+  }
+  .lh-form summary { list-style: none; }
+  .lh-form summary::-webkit-details-marker { display: none; }
+</style>
+
+<div class="lh-form mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <!-- ═══════════ Header ═══════════ -->
+  <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div class="flex items-start gap-3">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-yellow-400 text-gray-950 shadow-sm"><i data-lucide="sparkles" class="h-5 w-5"></i></div>
+      <div>
+        <p class="text-[11px] font-extrabold uppercase tracking-wide text-yellow-700">Settings</p>
+        <h1 class="text-2xl font-extrabold text-gray-950">AI Store Assistant</h1>
+        <p class="mt-0.5 max-w-xl text-xs text-gray-500">Configure replies grounded in your store policies, products, FAQs, and private knowledge.</p>
+        <a href="{% url 'docs_article' 'ai-store-assistant' 'understanding-the-ai-store-assistant' %}" class="mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-yellow-800 hover:underline"><i data-lucide="book-open" class="h-3.5 w-3.5"></i> Read the AI Store Assistant guide</a>
+      </div>
+    </div>
+    <a href="{% url 'account_settings' %}" class="inline-flex items-center gap-1.5 rounded-xl border border-yellow-200 bg-white px-4 py-2.5 text-xs font-bold text-gray-800 shadow-sm transition-colors hover:border-yellow-400 hover:bg-yellow-50">
+      <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> All settings
+    </a>
+  </div>
+
+  <!-- ═══════════ Stats ═══════════ -->
+  <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+    <div class="rounded-2xl border border-yellow-200 bg-white p-4 shadow-sm">
+      <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-yellow-100 text-yellow-800"><i data-lucide="messages-square" class="h-4 w-4"></i></div>
+      <p class="mt-3 text-2xl font-extrabold leading-none text-gray-950">{{ conversation_count }}</p>
+      <p class="mt-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">Conversations</p>
+    </div>
+    <div class="rounded-2xl border border-yellow-200 bg-white p-4 shadow-sm">
+      <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-100 text-blue-800"><i data-lucide="help-circle" class="h-4 w-4"></i></div>
+      <p class="mt-3 text-2xl font-extrabold leading-none text-gray-950">{{ question_count }}</p>
+      <p class="mt-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">Questions received</p>
+    </div>
+    <div class="rounded-2xl border border-yellow-200 bg-white p-4 shadow-sm">
+      <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-green-100 text-green-800"><i data-lucide="bot" class="h-4 w-4"></i></div>
+      <p class="mt-3 text-2xl font-extrabold leading-none text-gray-950">{{ answered_count }}</p>
+      <p class="mt-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">Questions AI answered</p>
+    </div>
+    <div class="rounded-2xl border border-yellow-200 bg-white p-4 shadow-sm">
+      <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-800"><i data-lucide="alert-circle" class="h-4 w-4"></i></div>
+      <p class="mt-3 text-2xl font-extrabold leading-none text-gray-950">{{ unanswered_count }}</p>
+      <p class="mt-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">Unanswered questions</p>
+    </div>
+    <div class="col-span-2 rounded-2xl border border-yellow-200 bg-white p-4 shadow-sm sm:col-span-1">
+      <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-100 text-violet-800"><i data-lucide="hand-helping" class="h-4 w-4"></i></div>
+      <p class="mt-3 text-2xl font-extrabold leading-none text-gray-950">{{ handoff_count }}</p>
+      <p class="mt-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">Human handoffs</p>
+    </div>
+  </section>
+
+  <!-- ═══════════ Two-column area ═══════════ -->
+  <div class="mt-6 grid gap-5 lg:grid-cols-2 lg:items-start">
+
+    <!-- ───────── LEFT COLUMN ───────── -->
+    <div class="min-w-0 space-y-5">
+
+      <!-- Assistant settings -->
+      <section class="rounded-3xl border border-yellow-200 bg-white p-5 shadow-sm sm:p-6">
+        <div class="mb-5 flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="sliders-horizontal" class="h-5 w-5"></i></div>
+          <div>
+            <h2 class="text-base font-extrabold text-gray-950">Assistant settings</h2>
+            <p class="text-xs text-gray-500">Behavior, tone, and your Gemini key.</p>
+          </div>
+        </div>
+
+        {% if not gemini_key_saved %}
+          <p class="mb-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold leading-relaxed text-amber-900"><i data-lucide="alert-circle" class="mt-0.5 h-4 w-4 shrink-0"></i><span>Add your own Gemini API key to enable generated replies. Until then, the assistant can only use its safe informational fallback and saved answers.</span></p>
+        {% endif %}
+        {% if not gemini_encryption_configured %}
+          <p class="mb-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold leading-relaxed text-red-800"><i data-lucide="shield-alert" class="mt-0.5 h-4 w-4 shrink-0"></i><span>The platform cannot securely save Gemini keys yet. Please contact the platform administrator.</span></p>
+        {% endif %}
+
+        <form method="post" class="space-y-5">{% csrf_token %}
+
+          <!-- Enable toggle -->
+          <label class="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-yellow-200 bg-yellow-50 p-4">
+            <span class="text-sm font-extrabold text-gray-950">Enable AI replies in buyer chat</span>
+            <span class="relative inline-flex shrink-0">
+              <input type="checkbox" name="enabled" class="peer sr-only" {% if config.enabled %}checked{% endif %}>
+              <span class="h-6 w-11 rounded-full bg-gray-300 transition-colors peer-checked:bg-yellow-400 peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-300"></span>
+              <span class="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"></span>
+            </span>
+          </label>
+
+          <!-- Gemini key -->
+          <div class="rounded-2xl border border-yellow-100 bg-gray-50 p-4">
+            <h3 class="flex items-center gap-2 text-sm font-extrabold text-gray-950"><i data-lucide="key-round" class="h-4 w-4 text-yellow-700"></i>Your Gemini API key</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-gray-600">Get a key from <a class="font-semibold text-blue-700 underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. Google bills usage and applies quota to the Google account/project that owns this key.</p>
+            {% if gemini_key_saved %}
+              <p class="mt-3 inline-flex items-start gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700"><i data-lucide="lock" class="mt-0.5 h-3.5 w-3.5 shrink-0"></i><span>A key is saved for this store. It is encrypted at rest and never shown again.</span></p>
+              <p class="mt-2 text-[11px] leading-relaxed text-gray-600">The clothing and perfume starter library will be added privately to this store, with 220 reviewable Q&amp;A pairs grounded in your live store fields and policies.</p>
+            {% endif %}
+            <div class="mt-3">
+              <label class="mb-1.5 block text-xs font-bold text-gray-700" for="gemini-api-key">Paste a new key{% if gemini_key_saved %} to replace the saved key{% endif %}</label>
+              <input id="gemini-api-key" name="gemini_api_key" type="password" maxlength="1024" autocomplete="new-password" spellcheck="false" placeholder="{% if gemini_key_saved %}Leave blank to keep the current key{% else %}Paste your Gemini API key{% endif %}">
+            </div>
+            {% if gemini_key_saved %}
+              <label class="mt-3 flex cursor-pointer items-center gap-2 text-xs font-semibold text-red-700"><input type="checkbox" name="clear_gemini_api_key"> Remove this store's Gemini key</label>
+            {% endif %}
+            <p class="mt-3 text-[11px] leading-relaxed text-gray-500">The platform uses your key only for this store's AI requests. Do not share it. Saving assistant settings preserves the current key if this field is left blank.</p>
+          </div>
+
+          <!-- Identity -->
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <div>
+              <label class="mb-1.5 block text-xs font-bold text-gray-700" for="assistant-name">Assistant name</label>
+              <input id="assistant-name" name="assistant_name" maxlength="80" value="{{ config.assistant_name }}">
+            </div>
+            <div>
+              <label class="mb-1.5 block text-xs font-bold text-gray-700" for="assistant-tone">Communication tone</label>
+              <select id="assistant-tone" name="tone">{% for value,label in config.TONE_CHOICES %}<option value="{{ value }}" {% if config.tone == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+            </div>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-bold text-gray-700" for="welcome-message">Welcome message</label>
+            <input id="welcome-message" name="welcome_message" maxlength="300" value="{{ config.welcome_message }}">
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-bold text-gray-700" for="custom-instructions">Custom instructions</label>
+            <textarea id="custom-instructions" name="custom_instructions" rows="4" maxlength="2000">{{ config.custom_instructions }}</textarea>
+            <p class="mt-1.5 text-[11px] text-gray-500">Do not include credentials or private customer data.</p>
+          </div>
+
+          <!-- Behavior options -->
+          <div class="grid gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+            <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-yellow-200 bg-yellow-50/40 px-3.5 py-3 text-xs font-bold text-gray-800 transition-colors hover:bg-yellow-50"><input type="checkbox" name="recommend_products" {% if config.recommend_products %}checked{% endif %}> Recommend products</label>
+            <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-yellow-200 bg-yellow-50/40 px-3.5 py-3 text-xs font-bold text-gray-800 transition-colors hover:bg-yellow-50"><input type="checkbox" name="offer_product_links" {% if config.offer_product_links %}checked{% endif %}> Include product links</label>
+            <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-yellow-200 bg-yellow-50/40 px-3.5 py-3 text-xs font-bold text-gray-800 transition-colors hover:bg-yellow-50"><input type="checkbox" name="human_handoff" {% if config.human_handoff %}checked{% endif %}> Offer human handoff</label>
+          </div>
+
+          <div class="border-t border-yellow-100 pt-5">
+            <button type="submit" class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-yellow-400 px-5 py-2.5 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500 sm:w-auto">
+              <i data-lucide="check" class="h-4 w-4"></i><span>Save assistant settings</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Store FAQs -->
+      <section class="rounded-3xl border border-yellow-200 bg-white p-5 shadow-sm sm:p-6">
+        <div class="mb-5 flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="circle-help" class="h-5 w-5"></i></div>
+          <div>
+            <h2 class="text-base font-extrabold text-gray-950">Store FAQs</h2>
+            <p class="text-xs text-gray-500">These entries are only visible to this seller's assistant.</p>
+          </div>
+        </div>
+
+        <form method="post" action="{% url 'ai_faq_add' %}" class="space-y-3">{% csrf_token %}
+          <input name="question" maxlength="300" required placeholder="Question" aria-label="Question">
+          <textarea name="answer" maxlength="3000" rows="3" required placeholder="Answer" aria-label="Answer"></textarea>
+          <button type="submit" class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-yellow-300 bg-white px-4 py-2.5 text-xs font-bold text-yellow-900 transition-colors hover:bg-yellow-50 sm:w-auto"><i data-lucide="plus" class="h-4 w-4"></i>Add FAQ</button>
+        </form>
+
+        <ul class="mt-5 space-y-3">
+          {% for faq in faqs %}
+            <li class="flex items-start justify-between gap-3 rounded-2xl border border-yellow-100 bg-yellow-50/30 p-4">
+              <div class="min-w-0">
+                <p class="break-words text-sm font-extrabold text-gray-950">{{ faq.question }}</p>
+                <p class="mt-1 whitespace-pre-line break-words text-xs leading-relaxed text-gray-600">{{ faq.answer }}</p>
+              </div>
+              <form method="post" action="{% url 'ai_faq_delete' faq.pk %}" class="shrink-0">{% csrf_token %}
+                <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600 transition-colors hover:bg-red-100"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i>Remove</button>
+              </form>
+            </li>
+          {% empty %}
+            <li class="rounded-2xl border border-dashed border-yellow-200 px-4 py-8 text-center">
+              <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-700"><i data-lucide="circle-help" class="h-5 w-5"></i></div>
+              <p class="text-sm font-bold text-gray-900">No FAQs yet</p>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <!-- Most requested products -->
+      <section class="rounded-3xl border border-yellow-200 bg-white p-5 shadow-sm sm:p-6">
+        <div class="mb-4 flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="trending-up" class="h-5 w-5"></i></div>
+          <h2 class="text-base font-extrabold text-gray-950">Most requested products</h2>
+        </div>
+        <ul class="space-y-2">
+          {% for row in popular_products %}
+            <li class="flex items-center justify-between gap-3 rounded-xl border border-yellow-100 bg-yellow-50/30 px-4 py-3 text-sm">
+              <span class="min-w-0 truncate font-semibold text-gray-900">{{ row.product__title }}</span>
+              <strong class="shrink-0 rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-extrabold text-yellow-900">{{ row.total }}</strong>
+            </li>
+          {% empty %}
+            <li class="rounded-xl border border-dashed border-yellow-200 px-4 py-6 text-center text-xs text-gray-500">No product conversations yet.</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+    </div>
+    <!-- ───────── /LEFT COLUMN ───────── -->
+
+    <!-- ───────── RIGHT COLUMN ───────── -->
+    <div class="min-w-0 space-y-5">
+
+      <!-- Private custom knowledge -->
+      <section class="rounded-3xl border border-yellow-200 bg-white p-5 shadow-sm sm:p-6">
+        <div class="mb-5 flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="book-open" class="h-5 w-5"></i></div>
+          <div>
+            <h2 class="text-base font-extrabold text-gray-950">Private custom knowledge</h2>
+            <p class="text-xs text-gray-500">Add seller-specific information or extract text from a PDF. Sources are private to this seller's assistant.</p>
+          </div>
+        </div>
+
+        <details class="group mb-5 rounded-2xl border border-blue-100 bg-blue-50/50 p-4">
+          <summary class="flex cursor-pointer items-center justify-between gap-3 text-xs font-extrabold text-gray-800">
+            <span class="flex items-center gap-2"><i data-lucide="info" class="h-4 w-4 text-blue-700"></i>How uploaded PDFs are used and how to prepare one</span>
+            <i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180"></i>
+          </summary>
+          <div class="mt-3 space-y-3 text-xs leading-5 text-gray-700">
+            <p>The platform extracts selectable text from the PDF, stores up to 20,000 characters as private assistant knowledge, and does not keep the original PDF file. For every store that connects a Gemini key, Whosestore also loads the bundled clothing and perfume starter library privately for that store, so the 220 Q&amp;A pairs can ground relevant replies. It does not fine-tune or train Google's model; it provides seller-specific reference context and saved answers. Google handles API requests under the terms for the Google account that owns your key.</p>
+            <p>Use a text-based PDF (not a scan or image-only document). Write clear headings and short, factual Q&amp;A pairs, for example:</p>
+            <pre class="overflow-x-auto rounded-xl bg-white p-3 text-xs">Shipping
+              Q: How long does delivery take?
+              A: Orders are dispatched within 2 business days. Delivery usually takes 3–5 business days.
+
+              Returns
+              Q: What is your return policy?
+              A: Unused items can be returned within 14 days of delivery. Contact support@example.com to start a return.</pre>
+            <p>To draft a document with an AI writing tool, provide your verified store policies and ask: <span class="font-semibold">“Using only the facts below, draft concise customer FAQs in Q: / A: format. Do not invent missing terms, prices, dates, or promises. Mark anything unclear for me to verify.”</span> Fact-check every answer, export or print it as a selectable-text PDF, then upload it here. Avoid passwords, payment details, and private customer information.</p>
+            <p>For questions already asked in chat, open <strong>Question answers</strong> below, select questions, and use <strong>Generate and save AI answers</strong>. Review and edit every saved answer; saved answers take priority for matching questions.</p>
+            <p>For an uploaded PDF, use <strong>Generate Q&amp;A from this PDF</strong> beside it. The generated pairs are shown there for review and remain inactive until you choose to use each answer in the assistant.</p>
+          </div>
+        </details>
+
+        <form method="post" action="{% url 'ai_knowledge_add' %}" enctype="multipart/form-data" class="space-y-4">
+          {% csrf_token %}
+          <div>
+            <label class="mb-1.5 block text-xs font-bold text-gray-700" for="knowledge-title">Title</label>
+            <input id="knowledge-title" name="title" maxlength="160" placeholder="Returns and delivery information">
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-bold text-gray-700" for="knowledge-content">Custom text</label>
+            <textarea id="knowledge-content" name="content" rows="4" maxlength="20000" placeholder="Add additional business or product information."></textarea>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-bold text-gray-700" for="knowledge-document">Or upload a PDF <span class="font-medium text-gray-400">(10 MB, 200 pages maximum)</span></label>
+            <input id="knowledge-document" name="document" type="file" accept="application/pdf,.pdf">
+          </div>
+          <button type="submit" class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-yellow-400 px-5 py-2.5 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500 sm:w-auto"><i data-lucide="upload" class="h-4 w-4"></i>Add knowledge</button>
+        </form>
+
+        <div class="mt-6 space-y-3">
+          {% for source in knowledge_sources %}
+            <article class="rounded-2xl border border-yellow-100 bg-yellow-50/30 p-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex min-w-0 items-start gap-3">
+                  <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-yellow-800 shadow-sm"><i data-lucide="file-text" class="h-4 w-4"></i></div>
+                  <div class="min-w-0">
+                    <p class="break-words text-sm font-extrabold text-gray-950">{{ source.title }}</p>
+                    <p class="break-words text-[11px] text-gray-500">{{ source.get_source_type_display }}{% if source.source_filename %} · {{ source.source_filename }}{% endif %}</p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  {% if source.source_type == 'pdf' %}
+                    <form method="post" action="{% url 'ai_pdf_faq_generate' source.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-900 transition-colors hover:bg-violet-100"><i data-lucide="sparkles" class="h-3.5 w-3.5"></i>Generate Q&amp;A from this PDF</button>
+                    </form>
+                  {% endif %}
+                  <form method="post" action="{% url 'ai_knowledge_delete' source.pk %}">{% csrf_token %}
+                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-2 text-xs font-bold text-red-600 transition-colors hover:bg-red-100"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i>Remove</button>
+                  </form>
+                </div>
+              </div>
+
+              {% if source.source_type == 'pdf' %}
+                <details class="group mt-3 rounded-xl border border-gray-200 bg-white p-3">
+                  <summary class="flex cursor-pointer items-center justify-between gap-3 text-xs font-extrabold text-gray-800">
+                    <span>Questions and answers from this PDF
+                      <span class="ml-1.5 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-600">{{ source.generated_faqs.count }} generated</span>
+                    </span>
+                    <i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180"></i>
+                  </summary>
+
+                  {% if source.generated_faqs.exists %}
+                    <form id="pdf-faq-bulk-{{ source.pk }}" method="post" action="{% url 'ai_pdf_faq_bulk' %}" class="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-gray-50 p-2.5">
+                      {% csrf_token %}
+                      <input type="checkbox" class="pdf-faq-select-all rounded border-gray-300" data-source-id="{{ source.pk }}" aria-label="Select all Q&A from {{ source.title }}">
+                      <span class="mr-1 text-xs font-semibold text-gray-600">Select all</span>
+                      <button type="submit" name="action" value="activate" class="rounded-lg bg-yellow-400 px-3 py-1.5 text-xs font-bold text-gray-950 transition-colors hover:bg-yellow-500">Use selected</button>
+                      <button type="submit" name="action" value="deactivate" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50">Stop using selected</button>
+                    </form>
+                  {% endif %}
+
+                  <div class="mt-3 space-y-3">
+                    {% for faq in source.generated_faqs.all %}
+                      <div class="rounded-xl border border-gray-200 bg-white p-3">
+                        <div class="flex items-start gap-3">
+                          <input type="checkbox" name="faq_ids" value="{{ faq.pk }}" form="pdf-faq-bulk-{{ source.pk }}" class="pdf-faq-checkbox-{{ source.pk }} mt-1 rounded border-gray-300" aria-label="Select: {{ faq.question }}">
+                          <div class="min-w-0 flex-1">
+                            <p class="break-words text-sm font-extrabold text-gray-950">Q: {{ faq.question }}</p>
+                            <p class="mt-1 whitespace-pre-line break-words text-xs leading-relaxed text-gray-700">A: {{ faq.answer }}</p>
+                          </div>
+                        </div>
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
+                          {% if faq.is_active %}
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-bold text-green-800"><span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>Used by assistant</span>
+                          {% else %}
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>Review before using</span>
+                          {% endif %}
+                          <div class="flex items-center gap-2">
+                            <form method="post" action="{% url 'ai_pdf_faq_toggle' faq.pk %}">
+                              {% csrf_token %}
+                              <button type="submit" class="rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100">{% if faq.is_active %}Stop using{% else %}Use in assistant{% endif %}</button>
+                            </form>
+                            <form method="post" action="{% url 'ai_faq_delete' faq.pk %}">
+                              {% csrf_token %}
+                              <button type="submit" class="rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600 transition-colors hover:bg-red-100">Remove</button>
+                            </form>
+                          </div>
+                        </div>
+                      </div>
+                    {% empty %}
+                      <p class="text-xs text-gray-500">No Q&amp;A generated yet. Generate suggestions from this PDF to review them here.</p>
+                    {% endfor %}
+                  </div>
+                </details>
+              {% endif %}
+            </article>
+          {% empty %}
+            <div class="rounded-2xl border border-dashed border-yellow-200 px-4 py-8 text-center">
+              <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-700"><i data-lucide="book-open" class="h-5 w-5"></i></div>
+              <p class="text-sm font-bold text-gray-900">No custom knowledge added</p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Delivery zones -->
+      <details open class="group rounded-3xl border border-yellow-200 bg-white p-5 shadow-sm sm:p-6">
+        <summary class="flex cursor-pointer items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="truck" class="h-5 w-5 text-yellow-600"></i>
+            <h2 class="text-lg font-extrabold text-gray-900">Delivery Zones</h2>
+          </div>
+          <i data-lucide="chevron-down" class="h-5 w-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180"></i>
+        </summary>
+
+        <form method="post" action="{% url 'ai_delivery_zone_add' %}" class="mt-5 space-y-3 grid grid-cols-1 md:grid-cols-12 gap-4">
+          {% csrf_token %}
+          <div class="md:col-span-4">
+            <label class="mb-1.5 block text-xs font-bold text-gray-700" for="dz-location">Location name <span class="text-yellow-600">*</span></label>
+            <input id="dz-location" name="location_name" type="text" required maxlength="120" placeholder="e.g. Lagos" class="w-full px-3 py-2.5 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white text-xs">
+          </div>
+          <div class="md:col-span-3">
+            <label class="mb-1.5 block text-xs font-bold text-gray-700" for="dz-country">Country</label>
+            <select id="dz-country" name="country" class="w-full px-3 py-2.5 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white text-xs">
+              <option value="">Any country</option>
+              {% for country in delivery_location_data %}<option value="{{ country }}">{{ country }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <label class="mb-1.5 block text-xs font-bold text-gray-700" for="dz-state">State / Region</label>
+            <select id="dz-state" name="state" disabled class="w-full px-3 py-2.5 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white text-xs disabled:bg-gray-100 disabled:text-gray-400">
+              <option value="">Select country first</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="mb-1.5 block text-xs font-bold text-gray-700" for="dz-city">City</label>
+            <select id="dz-city" name="city" disabled class="w-full px-3 py-2.5 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white text-xs disabled:bg-gray-100 disabled:text-gray-400">
+              <option value="">Select state first</option>
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <label class="mb-1.5 block text-xs font-bold text-gray-700" for="dz-days">Delivery days <span class="text-yellow-600">*</span></label>
+            <input id="dz-days" name="delivery_days_estimate" type="number" required min="1" max="365" placeholder="Days" class="w-full px-3 py-2.5 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white text-xs">
+          </div>
+          <div class="md:col-span-3">
+            <label class="mb-1.5 block text-xs font-bold text-gray-700" for="dz-fee">Delivery fee <span class="font-normal text-gray-400">(optional, 0 = free)</span></label>
+            <input id="dz-fee" name="delivery_fee" type="number" min="0" step="0.01" placeholder="e.g. 1500" class="w-full px-3 py-2.5 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white text-xs">
+          </div>
+          <div class="md:col-span-12">
+            <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-yellow-400 px-6 py-3 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500"><i data-lucide="plus" class="h-4 w-4"></i>Add zone</button>
+          </div>
+        </form>
+
+        <div class="mt-6 space-y-3">
+          {% for zone in delivery_zones %}
+            <article class="rounded-2xl border border-yellow-100 bg-yellow-50/30 p-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex min-w-0 items-start gap-3">
+                  <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-yellow-800 shadow-sm"><i data-lucide="map-pin" class="h-4 w-4"></i></div>
+                  <div class="min-w-0">
+                    <p class="break-words text-sm font-extrabold text-gray-950">{{ zone.location_name }}</p>
+                    <p class="break-words text-[11px] text-gray-500">{% if zone.country %}{{ zone.country }}{% endif %}{% if zone.state %}, {{ zone.state }}{% endif %}{% if zone.city %}, {{ zone.city }}{% endif %}</p>
+                    <p class="break-words text-[11px] text-gray-500">Est. {{ zone.delivery_days_estimate }} day{% if zone.delivery_days_estimate != 1 %}s{% endif %}{% if zone.delivery_fee != None %} · Fee: {{ zone.delivery_fee }}{% endif %}</p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <form method="post" action="{% url 'ai_delivery_zone_toggle' zone.pk %}">{% csrf_token %}
+                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-yellow-200 bg-yellow-50 px-3 py-2 text-xs font-bold text-yellow-900 transition-colors hover:bg-yellow-100"><i data-lucide="{% if zone.is_active %}toggle-right{% else %}toggle-left{% endif %}" class="h-3.5 w-3.5"></i>{% if zone.is_active %}Pause{% else %}Activate{% endif %}</button>
+                  </form>
+                  <form method="post" action="{% url 'ai_delivery_zone_delete' zone.pk %}">{% csrf_token %}
+                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-2 text-xs font-bold text-red-600 transition-colors hover:bg-red-100"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i>Remove</button>
+                  </form>
+                </div>
+              </div>
+            </article>
+          {% empty %}
+            <div class="rounded-2xl border border-dashed border-yellow-200 px-4 py-8 text-center">
+              <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-700"><i data-lucide="truck" class="h-5 w-5"></i></div>
+              <p class="text-sm font-bold text-gray-900">No delivery zones added</p>
+              <p class="text-xs text-gray-500 mt-1">Add zones so the assistant can estimate delivery time by buyer location.</p>
+            </div>
+          {% endfor %}
+        </div>
+      </details>
+
+      <!-- Question answers -->
+      <details open class="group rounded-3xl border border-yellow-200 bg-white p-5 shadow-sm sm:p-6">
+        <summary class="flex cursor-pointer list-none items-start justify-between gap-4 [&::-webkit-details-marker]:hidden">
+          <span class="flex items-start gap-3">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="messages-square" class="h-5 w-5"></i></div>
+            <div>
+              <h2 class="text-base font-extrabold text-gray-950">Question answers</h2>
+              <p class="mt-0.5 text-xs leading-relaxed text-gray-500">Open this section to manage saved answers for buyer questions.</p>
+            </div>
+          </span>
+          <i data-lucide="chevron-down" class="mt-2 h-4 w-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180"></i>
+        </summary>
+
+        <div class="mt-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <p class="max-w-2xl text-xs leading-relaxed text-gray-500">Open an individual question to write or edit its saved answer. Saved answers are used for matching questions before Gemini is called.</p>
+          <form id="bulk-question-answers" method="post" action="{% url 'ai_question_answers' %}" class="w-full sm:w-auto">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="bulk_ai">
+            <button type="submit" class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-yellow-400 px-4 py-2.5 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500 sm:w-auto"><i data-lucide="sparkles" class="h-3.5 w-3.5"></i>Generate and save AI answers for selected</button>
+          </form>
+        </div>
+
+        <div class="mt-5 flex items-center gap-2.5 rounded-xl bg-yellow-50/60 px-3.5 py-2.5 text-xs">
+          <input id="select-all-questions" type="checkbox" class="rounded border-yellow-300">
+          <label for="select-all-questions" class="cursor-pointer font-bold text-gray-700">Select all shown questions</label>
+        </div>
+
+        <div class="mt-3 space-y-2 lg:max-h-[36rem] lg:overflow-y-auto lg:pr-1">
+          {% for row in question_rows %}
+            <div class="rounded-2xl border border-yellow-100 p-3.5 transition-colors hover:border-yellow-300">
+              <div class="flex items-start gap-3">
+                <input type="checkbox" name="selected_questions" value="{{ row.key }}" form="bulk-question-answers" class="question-selection mt-1 rounded border-yellow-300" aria-label="Select question: {{ row.question }}">
+                <details class="group min-w-0 flex-1">
+                  <summary class="flex cursor-pointer items-start justify-between gap-3">
+                    <span class="break-words text-sm font-bold text-gray-900">{{ row.question|truncatechars:180 }}</span>
+                    <span class="flex shrink-0 items-center gap-1.5">
+                      <span class="rounded-full bg-yellow-100 px-2.5 py-1 text-[11px] font-bold text-yellow-900">{{ row.count }} asked</span>
+                      <i data-lucide="chevron-down" class="h-4 w-4 text-gray-400 transition-transform group-open:rotate-180"></i>
+                    </span>
+                  </summary>
+
+                  {% if row.saved_answer %}
+                    <p class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-bold text-green-800"><span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>Saved {{ row.saved_answer.get_answer_source_display|lower }} answer</p>
+                  {% else %}
+                    <p class="mt-3 text-xs text-gray-500">No answer saved yet. The assistant will use its regular grounded response until you save one.</p>
+                  {% endif %}
+
+                  <form method="post" action="{% url 'ai_question_answers' %}" class="mt-3 space-y-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save:{{ row.key }}">
+                    <div>
+                      <label class="mb-1.5 block text-xs font-bold text-gray-700" for="answer-{{ row.key }}">Manual answer</label>
+                      <textarea id="answer-{{ row.key }}" name="answer_{{ row.key }}" rows="3" maxlength="4000" required>{{ row.answer_text }}</textarea>
+                    </div>
+                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-yellow-300 bg-white px-3.5 py-2 text-xs font-bold text-yellow-900 transition-colors hover:bg-yellow-50"><i data-lucide="check" class="h-3.5 w-3.5"></i>Save answer</button>
+                  </form>
+                  <form method="post" action="{% url 'ai_question_answers' %}" class="mt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="ai:{{ row.key }}">
+                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 text-xs font-bold text-violet-900 transition-colors hover:bg-violet-100"><i data-lucide="sparkles" class="h-3.5 w-3.5"></i>Generate and save AI answer</button>
+                  </form>
+                </details>
+              </div>
+            </div>
+          {% empty %}
+            <div class="rounded-2xl border border-dashed border-yellow-200 px-4 py-10 text-center">
+              <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-700"><i data-lucide="messages-square" class="h-5 w-5"></i></div>
+              <p class="text-sm font-bold text-gray-900">No questions yet</p>
+              <p class="mt-0.5 text-xs text-gray-500">Buyer questions will appear here as customers use your chat.</p>
+            </div>
+          {% endfor %}
+        </div>
+        </div>
+      </details>
+
+    </div>
+    <!-- ───────── /RIGHT COLUMN ───────── -->
+
+  </div>
+</div>
+
+{{ delivery_location_data|json_script:"delivery-location-data" }}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const locationDataScript = document.getElementById("delivery-location-data");
+    const locationData = locationDataScript ? JSON.parse(locationDataScript.textContent) : {};
+    const countrySelect = document.getElementById("dz-country");
+    const stateSelect = document.getElementById("dz-state");
+    const citySelect = document.getElementById("dz-city");
+
+    function setOptions(select, values, placeholder) {
+      select.replaceChildren();
+      const defaultOption = document.createElement("option");
+      defaultOption.value = "";
+      defaultOption.textContent = placeholder;
+      select.appendChild(defaultOption);
+      values.forEach(function (value) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
+      });
+    }
+
+    function updateStates() {
+      const states = locationData[countrySelect.value] || {};
+      const stateNames = Object.keys(states);
+      setOptions(stateSelect, stateNames, "Any state / region");
+      stateSelect.disabled = stateNames.length === 0;
+      setOptions(citySelect, [], "Any city");
+      citySelect.disabled = true;
+    }
+
+    function updateCities() {
+      const states = locationData[countrySelect.value] || {};
+      const cities = states[stateSelect.value] || [];
+      setOptions(citySelect, cities, "Any city");
+      citySelect.disabled = !stateSelect.value || cities.length === 0;
+    }
+
+    countrySelect?.addEventListener("change", updateStates);
+    stateSelect?.addEventListener("change", updateCities);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".pdf-faq-select-all").forEach(function (selectAll) {
+      const sourceId = selectAll.dataset.sourceId;
+      const checkboxes = document.querySelectorAll(".pdf-faq-checkbox-" + sourceId);
+      selectAll.addEventListener("change", function () {
+        checkboxes.forEach(function (checkbox) {
+          checkbox.checked = selectAll.checked;
+        });
+      });
+      checkboxes.forEach(function (checkbox) {
+        checkbox.addEventListener("change", function () {
+          selectAll.checked = Array.from(checkboxes).every(function (item) {
+            return item.checked;
+          });
+        });
+      });
+    });
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const selectAll = document.getElementById("select-all-questions");
+    const questionCheckboxes = document.querySelectorAll(".question-selection");
+    if (!selectAll) return;
+    selectAll.addEventListener("change", function () {
+      questionCheckboxes.forEach(function (checkbox) {
+        checkbox.checked = selectAll.checked;
+      });
+    });
+    questionCheckboxes.forEach(function (checkbox) {
+      checkbox.addEventListener("change", function () {
+        selectAll.checked = Array.from(questionCheckboxes).every(function (item) {
+          return item.checked;
+        });
+      });
+    });
+  });
+</script>
+{% endblock %}

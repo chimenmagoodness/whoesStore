@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Notifications — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="flex min-h-[calc(100vh-4rem)] pb-16 lg:pb-0">
+  {% include "professional/_professional_nav.html" %}
+
+  <div class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 max-w-5xl">
+
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-extrabold text-gray-950">Notifications</h1>
+        <p class="text-sm text-gray-500 mt-1">Order confirmations, shipment updates, and seller replies.</p>
+      </div>
+      {% if email %}
+      <a href="{% url 'buyer_dashboard' %}"
+         class="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-gray-900">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Purchases
+      </a>
+      {% endif %}
+    </div>
+
+    {% if not email %}
+    <div class="max-w-md bg-white rounded-3xl border border-yellow-100 shadow-sm p-8 text-center">
+      <i data-lucide="bell" class="w-10 h-10 mx-auto mb-3 text-yellow-400"></i>
+      <p class="text-sm text-gray-600 mb-5">Enter your checkout email to view your notifications.</p>
+      <form method="get" action="">
+        <div class="flex gap-2">
+          <input type="email" name="email" required placeholder="name@example.com"
+                 class="flex-1 px-4 py-2.5 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 text-sm bg-white" />
+          <button type="submit"
+            class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-sm px-5 py-2.5 rounded-xl transition-colors shadow-sm">
+            Go
+          </button>
+        </div>
+      </form>
+    </div>
+
+    {% elif notifications %}
+    <div class="space-y-3">
+      {% for notif in notifications %}
+      <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm hover:border-yellow-200 transition-all overflow-hidden">
+        <div class="flex items-start gap-4 px-5 py-4">
+          {# Icon badge #}
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5
+            {% if notif.color == 'green' %}bg-green-100 text-green-700
+            {% elif notif.color == 'blue' %}bg-blue-100 text-blue-700
+            {% elif notif.color == 'yellow' %}bg-yellow-100 text-yellow-700
+            {% elif notif.color == 'orange' %}bg-orange-100 text-orange-700
+            {% else %}bg-gray-100 text-gray-600{% endif %}">
+            <i data-lucide="{{ notif.icon }}" class="w-5 h-5"></i>
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                {% if notif.url %}
+                  <a href="{{ notif.url }}" class="text-sm font-bold text-gray-900 hover:text-yellow-800">{{ notif.title }}</a>
+                {% else %}
+                  <p class="text-sm font-bold text-gray-900">{{ notif.title }}</p>
+                {% endif %}
+                <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">{{ notif.body }}</p>
+              </div>
+              <span class="text-xs text-gray-400 shrink-0 mt-0.5">{{ notif.date|date:"M d, Y" }}</span>
+            </div>
+          </div>
+        </div>
+
+        {# Accent bar by colour #}
+        <div class="h-0.5 w-full
+          {% if notif.color == 'green' %}bg-green-200
+          {% elif notif.color == 'blue' %}bg-blue-200
+          {% elif notif.color == 'yellow' %}bg-yellow-200
+          {% elif notif.color == 'orange' %}bg-orange-200
+          {% else %}bg-gray-200{% endif %}">
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {# Empty-state CTA at bottom #}
+    <div class="mt-8 bg-yellow-50 rounded-3xl border border-yellow-200 p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>
+        <p class="text-sm font-extrabold text-gray-900">Want real-time updates?</p>
+        <p class="text-xs text-gray-500 mt-0.5">Order confirmation emails are sent automatically to <strong>{{ email }}</strong>.</p>
+      </div>
+      <a href="{% url 'buyer_orders' %}"
+         class="inline-flex items-center gap-1.5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-5 py-2.5 rounded-xl transition-colors shadow-sm whitespace-nowrap">
+        <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i> View Orders
+      </a>
+    </div>
+
+    {% elif email %}
+    <div class="bg-white rounded-3xl border border-yellow-100 shadow-sm p-12 text-center max-w-lg mx-auto">
+      <div class="w-14 h-14 rounded-2xl bg-yellow-50 text-yellow-400 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="bell" class="w-7 h-7"></i>
+      </div>
+      <h3 class="text-sm font-bold text-gray-900 mb-1">You're all caught up!</h3>
+      <p class="text-xs text-gray-500">No notifications to show for <strong>{{ email }}</strong>. Check back after placing an order.</p>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

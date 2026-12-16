@@ -7,15 +7,27 @@
     {% if form.title.errors %}<p class="text-red-500 text-xs mt-1">{{ form.title.errors.0 }}</p>{% endif %}
   </div>
 
-  <!-- Product Type Selector (Physical vs Digital) -->
+  <div>
+    <label class="block text-xs font-bold text-gray-700 mb-1">Category</label>
+    {{ form.category }}
+    <p class="text-[10px] text-gray-400 mt-0.5">Choose a category so the store assistant can suggest similar products.</p>
+    {% if form.category.errors %}<p class="text-red-500 text-xs mt-1">{{ form.category.errors.0 }}</p>{% endif %}
+  </div>
+
+  <!-- Product Type Selector -->
+  <div>
+    <label class="block text-xs font-bold text-gray-700 mb-1">Product Type <span class="text-yellow-600">*</span></label>
+    {{ form.product_type }}
+    <p class="text-[10px] text-gray-400 mt-0.5">Physical products ship to buyers. Digital downloads and courses are delivered as secure file downloads after payment.</p>
+  </div>
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
-      <label class="block text-xs font-bold text-gray-700 mb-1">Product Type <span class="text-yellow-600">*</span></label>
-      {{ form.product_type }}
-      <p class="text-[10px] text-gray-400 mt-0.5">Physical items require shipping address; digital items provide instant file downloads.</p>
+      <label class="block text-xs font-bold text-gray-700 mb-1">Price currency</label>
+      {{ form.currency }}
+      {% if form.currency.errors %}<p class="text-red-500 text-xs mt-1">{{ form.currency.errors.0 }}</p>{% endif %}
     </div>
     <div>
-      <label class="block text-xs font-bold text-gray-700 mb-1">Price (USD) <span class="text-gray-400 font-normal">— 0 for free</span></label>
+      <label class="block text-xs font-bold text-gray-700 mb-1">Price <span class="text-gray-400 font-normal">— 0 for free</span></label>
       {{ form.price }}
       {% if form.price.errors %}<p class="text-red-500 text-xs mt-1">{{ form.price.errors.0 }}</p>{% endif %}
     </div>
@@ -24,7 +36,7 @@
   <!-- Physical specific fields: Shipping Fee & Stock -->
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-yellow-50/60 rounded-2xl border border-yellow-200">
     <div>
-      <label class="block text-xs font-bold text-gray-700 mb-1">Shipping Fee (USD) <span class="text-gray-400 font-normal">— for physical items</span></label>
+      <label class="block text-xs font-bold text-gray-700 mb-1">Shipping Fee <span class="text-gray-400 font-normal">— same currency as price</span></label>
       {{ form.shipping_fee }}
       {% if form.shipping_fee.errors %}<p class="text-red-500 text-xs mt-1">{{ form.shipping_fee.errors.0 }}</p>{% endif %}
     </div>
@@ -35,31 +47,32 @@
     </div>
   </div>
 
-  <!-- Description -->
+    <!-- Inventory is validated server-side and cannot be below zero. -->
+    <p class="text-[10px] text-gray-500">Set stock to 0 to pause physical-product sales, or leave blank for unlimited stock.</p>
+
+    <!-- Description -->
   <div>
     <label class="block text-xs font-bold text-gray-700 mb-1">Description <span class="text-yellow-600">*</span></label>
     {{ form.description }}
     {% if form.description.errors %}<p class="text-red-500 text-xs mt-1">{{ form.description.errors.0 }}</p>{% endif %}
   </div>
 
-  <!-- File (For Digital Products) -->
+  <!-- File (For Digital Products and Courses) -->
   <div>
     <label class="block text-xs font-bold text-gray-700 mb-1">
-      Digital File <span class="text-gray-400 font-normal">(PDF, ZIP, MP3, etc. — required for digital downloads)</span>
+      Digital File or Course Materials <span class="text-gray-400 font-normal">(PDF, ZIP, MP3, etc. — required for courses)</span>
     </label>
     {{ form.file }}
     {% if form.file.errors %}<p class="text-red-500 text-xs mt-1">{{ form.file.errors.0 }}</p>{% endif %}
   </div>
 
-  <!-- Thumbnail -->
-  <div>
-    <label class="block text-xs font-bold text-gray-700 mb-1">Cover Image <span class="text-gray-400 font-normal">(optional)</span></label>
-    {{ form.thumbnail }}
+  <div class="rounded-xl border border-yellow-200 bg-yellow-50/60 p-4">
+    <label for="{{ form.is_active.id_for_label }}" class="flex items-start gap-2.5 text-xs font-bold text-gray-800">
+      {{ form.is_active }}
+      <span>Show this product on my storefront</span>
+    </label>
+    <p class="ml-7 mt-1 text-[10px] text-gray-500">When enabled, customers can view and purchase this product. Turn it off to hide it without deleting it.</p>
+    {% if form.is_active.errors %}<p class="ml-7 mt-1 text-xs text-red-600">{{ form.is_active.errors.0 }}</p>{% endif %}
   </div>
 
-  <!-- Active toggle -->
-  <div class="flex items-center gap-2 pt-1">
-    {{ form.is_active }}
-    <label class="text-xs font-bold text-gray-700 cursor-pointer">Visible on public profile page</label>
-  </div>
 </div>

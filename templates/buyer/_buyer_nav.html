@@ -1,0 +1,59 @@
+{# Shared buyer dashboard sidebar/nav partial #}
+{% load static %}
+{% with current=request.resolver_match.url_name %}
+<div data-sidebar-backdrop="buyer-sidebar" class="fixed inset-0 z-40 bg-slate-950/45 opacity-0 pointer-events-none transition-opacity lg:hidden" aria-hidden="true"></div>
+<aside id="buyer-sidebar" class="fixed inset-y-0 left-0 z-50 flex w-[280px] -translate-x-full flex-col border-r border-yellow-200 bg-white px-4 py-6 shadow-xl transition-transform duration-200 ease-out lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-64 lg:shrink-0 lg:translate-x-0 lg:shadow-none">
+  <div class="mb-4 flex items-center justify-between px-3 lg:hidden"><span class="text-sm font-extrabold text-gray-950">My Account</span><button type="button" data-sidebar-close="buyer-sidebar" aria-label="Close account navigation" class="flex h-9 w-9 items-center justify-center rounded-xl text-gray-600 hover:bg-yellow-50"><i data-lucide="x" class="h-5 w-5"></i></button></div>
+  <div class="mb-5 px-3 text-[10px] font-bold uppercase tracking-wider text-gray-400">My Account</div>
+  {% if email %}
+    <div class="mb-4 px-3 py-3 bg-yellow-50 rounded-2xl border border-yellow-200">
+      <p class="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-0.5">Signed in as</p>
+      <p class="text-xs font-bold text-gray-900 truncate">{{ email }}</p>
+    </div>
+  {% endif %}
+  <nav class="space-y-1">
+    <a href="{% url 'buyer_dashboard' %}"
+       {% if current == 'buyer_dashboard' %}aria-current="page"{% endif %}
+       class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors {% if current == 'buyer_dashboard' %}bg-yellow-300 text-gray-950 shadow-sm{% else %}text-gray-700 hover:bg-yellow-50{% endif %}">
+      <i data-lucide="layout-dashboard" class="h-4 w-4"></i>Overview
+    </a>
+    <a href="{% url 'explore_products' %}"
+       {% if current == 'explore_products' %}aria-current="page"{% endif %}
+       class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors {% if current == 'explore_products' %}bg-yellow-300 text-gray-950 shadow-sm{% else %}text-gray-700 hover:bg-yellow-50{% endif %}">
+      <i data-lucide="search" class="h-4 w-4"></i>Browse Products
+    </a>
+    <a href="{% url 'explore_stores' %}"
+       {% if current == 'explore_stores' %}aria-current="page"{% endif %}
+       class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors {% if current == 'explore_stores' %}bg-yellow-300 text-gray-950 shadow-sm{% else %}text-gray-700 hover:bg-yellow-50{% endif %}">
+      <i data-lucide="store" class="h-4 w-4"></i>Explore Stores
+    </a>
+    <a href="{% url 'buyer_orders' %}"
+       {% if current == 'buyer_orders' %}aria-current="page"{% endif %}
+       class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors {% if current == 'buyer_orders' %}bg-yellow-300 text-gray-950 shadow-sm{% else %}text-gray-700 hover:bg-yellow-50{% endif %}">
+      <i data-lucide="shopping-bag" class="h-4 w-4"></i>Order History
+    </a>
+    <a href="{% url 'buyer_payments' %}"
+       {% if current == 'buyer_payments' %}aria-current="page"{% endif %}
+       class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors {% if current == 'buyer_payments' %}bg-yellow-300 text-gray-950 shadow-sm{% else %}text-gray-700 hover:bg-yellow-50{% endif %}">
+      <i data-lucide="credit-card" class="h-4 w-4"></i>Payments
+    </a>
+    <a href="{% url 'buyer_conversations' %}"
+       {% if current == 'buyer_conversations' %}aria-current="page"{% endif %}
+       class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors {% if current == 'buyer_conversations' %}bg-yellow-300 text-gray-950 shadow-sm{% else %}text-gray-700 hover:bg-yellow-50{% endif %}">
+      <i data-lucide="message-square" class="h-4 w-4"></i>Messages
+    </a>
+    <a href="{% url 'buyer_invoices' %}"
+       {% if current == 'buyer_invoices' %}aria-current="page"{% endif %}
+       class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors {% if current == 'buyer_invoices' %}bg-yellow-300 text-gray-950 shadow-sm{% else %}text-gray-700 hover:bg-yellow-50{% endif %}">
+      <i data-lucide="file-text" class="h-4 w-4"></i>Invoices &amp; Receipts
+    </a>
+    <a href="{% url 'buyer_notifications' %}"
+       {% if current == 'buyer_notifications' %}aria-current="page"{% endif %}
+       class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors {% if current == 'buyer_notifications' %}bg-yellow-300 text-gray-950 shadow-sm{% else %}text-gray-700 hover:bg-yellow-50{% endif %}">
+       <i data-lucide="bell" class="h-4 w-4"></i>Notifications<span data-sidebar-notification-badge class="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white {% if not unread_notification_count %}hidden{% endif %}">{{ unread_notification_count }}</span>
+    </a>
+  </nav>
+</aside>
+
+<button type="button" data-sidebar-toggle="buyer-sidebar" aria-controls="buyer-sidebar" aria-expanded="false" class="fixed bottom-4 left-4 z-30 inline-flex items-center gap-2 rounded-full bg-gray-950 px-4 py-3 text-xs font-bold text-white shadow-lg ring-1 ring-white/20 lg:hidden"><i data-lucide="menu" class="h-4 w-4"></i>Account menu</button>
+{% endwith %}

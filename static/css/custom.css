@@ -1,4 +1,4 @@
-/* Linkhive — Custom CSS */
+/* Whosestore — Custom CSS */
 
 /* Smooth transitions globally */
 * {
@@ -28,6 +28,11 @@ select:focus {
 /* Smooth link transitions */
 a {
   transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+[data-section-nav].is-active {
+  color: #111827;
+  background-color: #fcd34d;
 }
 
 /* Yellow scrollbar (optional, Webkit) */
@@ -74,3 +79,10 @@ body.modal-open {
 .bee-bounce {
   animation: bounce-slow 1.5s infinite;
 }
+
+
+/* Medal rings for rank #1 / #2 / #3 */
+.lh-icon{display:inline-flex;flex:none;border-radius:9999px}
+.lh-medal-gold{box-shadow:0 0 0 1.5px #fff,0 0 0 3px #f59e0b}
+.lh-medal-silver{box-shadow:0 0 0 1.5px #fff,0 0 0 3px #94a3b8}
+.lh-medal-bronze{box-shadow:0 0 0 1.5px #fff,0 0 0 3px #b45309}

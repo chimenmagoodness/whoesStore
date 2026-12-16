@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% load static badge_extras %}
+{% block title %}Creator Stores &amp; Pages — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+{% if user.is_authenticated and user.profile.account_type == 'buyer' %}
+<div class="flex min-h-[calc(100vh-4rem)] pb-16 lg:pb-0">
+  {% with email=user.email %}{% include "buyer/_buyer_nav.html" %}{% endwith %}
+  <div class="min-w-0 flex-1">
+{% endif %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+
+  <!-- Header -->
+  <div class="mb-10 text-center max-w-2xl mx-auto">
+    <div class="w-12 h-12 rounded-2xl bg-yellow-400 text-gray-950 flex items-center justify-center mx-auto mb-3 shadow-sm">
+      <i data-lucide="store" class="w-6 h-6"></i>
+    </div>
+    <h1 class="text-3xl font-extrabold text-gray-950 tracking-tight sm:text-4xl">Creator Stores &amp; Pages</h1>
+    <p class="mt-2 text-sm text-gray-500">Explore up to 100 active stores ranked by recent confirmed orders, distinct buyers, approved ratings, fulfillment and activity. Sponsored stores are labeled and limited to 10 positions.</p>
+  </div>
+
+  <!-- Search -->
+  <div class="mb-10 bg-white rounded-3xl border border-yellow-200 p-5 sm:p-6 shadow-sm max-w-2xl mx-auto">
+    <form method="get" action="" class="flex gap-2" data-live-search data-live-target="#stores-results">
+      <div class="relative flex-1">
+        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search creators by name, handle, or bio..."
+               class="w-full pl-11 pr-4 py-3 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 text-sm bg-white" />
+      </div>
+      <button type="submit"
+              class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-sm px-6 py-3 rounded-xl transition-colors shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="search" class="w-4 h-4"></i> Search
+      </button>
+    </form>
+  </div>
+
+  {% include 'payments/_search_ad_campaigns.html' %}
+
+  <!-- Stores Grid -->
+  {% if page_obj %}
+    <div id="stores-results" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" data-live-results>
+      {% for store in page_obj %}
+      {% with icons=store.badges|badge_icons:3 rank_summary=store.badges|badge_rank_summary %}
+      <a href="{% url 'public_profile' username_slug=store.username_slug %}" data-live-item data-live-text="{{ store.display_name }} @{{ store.username_slug }} {{ store.bio }}" class="group flex flex-col overflow-hidden rounded-3xl border border-yellow-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-yellow-300 hover:shadow-xl">
+        <div class="relative h-36 shrink-0 overflow-hidden bg-gradient-to-r from-yellow-200 via-yellow-100 to-amber-100">
+          {% if store.cover_image %}
+            <img src="{{ store.cover_image.url }}" alt="{{ store.display_name }} store" loading="lazy"
+                 class="h-full w-full object-cover transition duration-300 group-hover:scale-105">
+          {% endif %}
+          {% if store.is_promoted %}
+            <span class="absolute left-4 top-4 rounded-full bg-purple-100 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide text-purple-800 shadow-xs">
+              Sponsored Store
+            </span>
+          {% else %}
+            <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-700 shadow-xs">
+              Top {{ forloop.counter|add:page_obj.start_index|add:"-1" }}
+            </span>
+          {% endif %}
+        </div>
+
+        <div class="flex flex-1 items-start gap-3 px-4 pb-3 pt-4">
+          {% if store.avatar %}
+            <img src="{{ store.avatar.url }}" alt="{{ store.display_name }}" loading="lazy"
+                 class="h-12 w-12 shrink-0 rounded-2xl object-cover border-2 border-white shadow-xs">
+          {% else %}
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-yellow-200 font-extrabold text-yellow-900 border-2 border-white shadow-xs text-base">
+              {{ store.display_name|first|upper }}
+            </div>
+          {% endif %}
+          <div class="min-w-0 flex-1">
+            <h3 class="truncate font-bold text-slate-950 text-sm">{{ store.display_name }}</h3>
+            <p class="truncate text-xs text-yellow-700 font-semibold">@{{ store.username_slug }}</p>
+
+            <!-- Achievement emblems (each badge type / scope has its own emblem) -->
+            {% if icons %}
+              <div class="mt-2 flex items-center -space-x-2.5 py-0.5" role="list" aria-label="Achievements">
+                {% for i in icons %}
+                  {% if i.overflow %}
+                    <span role="listitem" title="{{ i.tip }}" aria-label="{{ i.tip }}" class="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-slate-700 text-[9px] font-extrabold text-white">+{{ i.overflow }}</span>
+                  {% else %}
+                    <span role="listitem" title="{{ i.tip }}" aria-label="{{ i.tip }}" class="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white {% if i.medal == 'gold' %}ring-2 ring-amber-400{% elif i.medal == 'silver' %}ring-2 ring-slate-400{% elif i.medal == 'bronze' %}ring-2 ring-orange-700{% endif %}">
+                      <svg class="h-full w-full" width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><use href="#lh-b-{{ i.symbol }}"/></svg>
+                    </span>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <!-- Rank write-ups -->
+            {% if rank_summary.ranks %}
+              <div class="mt-1.5 min-w-0 rounded-lg bg-yellow-50/70 px-2 py-1.5" title="{{ rank_summary.tip }}" aria-label="Store rankings">
+                <p class="truncate text-[10px] font-extrabold leading-tight">
+                  {% for r in rank_summary.ranks %}{% if not forloop.first %}{% if forloop.last %}, and {% else %}, {% endif %}{% endif %}<span class="{% if r.hot %}text-amber-700{% else %}text-slate-900{% endif %}">#{{ r.rank }}</span>{% endfor %}{% if rank_summary.remaining_ranks %}<span class="text-slate-700"> +{{ rank_summary.remaining_ranks }} other</span>{% endif %} in Top 100
+                </p>
+                <p class="truncate text-[9px] font-medium leading-tight text-slate-500">
+                  in {% for scope in rank_summary.scopes %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ scope }}{% endfor %}{% if rank_summary.remaining_scopes %} +{{ rank_summary.remaining_scopes }} categories{% endif %}
+                </p>
+              </div>
+            {% endif %}
+
+            {% if store.bio %}
+              <p class="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600">{{ store.bio }}</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="mt-auto flex items-center justify-between border-t border-yellow-50 px-4 pb-4 pt-3 text-xs text-gray-500">
+          <span>{{ store.active_product_count }} product{{ store.active_product_count|pluralize }}{% if store.top_store_order_count %} · {{ store.top_store_order_count }} recent orders{% endif %}{% if store.top_store_rating %} · ★ {{ store.top_store_rating }}{% endif %}</span>
+          <span class="font-bold text-yellow-800 group-hover:underline flex items-center gap-1">
+            Visit Store <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </span>
+        </div>
+      </a>
+      {% endwith %}
+      {% endfor %}
+      <div data-live-empty class="hidden col-span-full rounded-3xl border border-dashed border-yellow-200 bg-yellow-50/50 p-12 text-center text-sm text-gray-500">No matching stores. Try a different search.</div>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="mt-12 flex items-center justify-center gap-2">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}"
+           class="px-4 py-2 rounded-xl bg-white border border-yellow-200 text-xs font-bold text-gray-700 hover:bg-yellow-50">
+          &larr; Previous
+        </a>
+      {% endif %}
+      <span class="px-4 py-2 text-xs font-semibold text-gray-500">
+        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+      </span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}"
+           class="px-4 py-2 rounded-xl bg-white border border-yellow-200 text-xs font-bold text-gray-700 hover:bg-yellow-50">
+          Next &rarr;
+        </a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  {% else %}
+    <div class="bg-white rounded-3xl border border-yellow-100 shadow-sm p-12 text-center max-w-lg mx-auto">
+      <div class="w-14 h-14 rounded-2xl bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="store" class="w-7 h-7"></i>
+      </div>
+      <h3 class="text-sm font-bold text-gray-900 mb-1">No stores found</h3>
+      <p class="text-xs text-gray-500">No stores matched your search query. Try searching by creator name or bio.</p>
+    </div>
+  {% endif %}
+
+</div>
+{% if user.is_authenticated and user.profile.account_type == 'buyer' %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

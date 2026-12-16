@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+{% comment %} rankings.html {% endcomment %}
+
+{% load static %}
+{% block title %}Whosestore Rankings — Top Stores & Products{% endblock %}
+
+{% block content %}
+<style>
+  /* Slim horizontal scrollbar for the category row */
+  .thin-scroll::-webkit-scrollbar { height: 3px; }
+  .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+  .thin-scroll::-webkit-scrollbar-thumb { background: #fcd34d; border-radius: 9999px; }
+  .thin-scroll::-webkit-scrollbar-thumb:hover { background: #facc15; }
+  /* Firefox (and any browser without ::-webkit-scrollbar) */
+  @supports not selector(::-webkit-scrollbar) {
+    .thin-scroll { scrollbar-width: thin; scrollbar-color: #fcd34d transparent; }
+  }
+
+  .back {
+    border-radius: 8px;
+  }
+</style>
+<div class="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+
+  {# ───────── Back ───────── #}
+  <a href="/" data-back
+     class="back mb-4 inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-2 text-sm font-bold text-gray-700 shadow-sm transition hover:border-yellow-300 hover:text-gray-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500">
+    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+    Back
+  </a>
+
+  {# ───────── Header ───────── #}
+  <header class="mb-8 text-center sm:mb-10">
+    <h1 class="text-3xl font-extrabold tracking-tight text-gray-950 sm:text-5xl">Whosestore Rankings</h1>
+    <p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-gray-600 sm:text-base">
+      Rankings are earned through real customer activity. Advertising never changes where you appear.
+    </p>
+  </header>
+
+  {# Everything inside #rankings-root is swapped in place by the script at the bottom #}
+  <div id="rankings-root" class="transition-opacity duration-150" aria-live="polite">
+
+  {# ───────── Controls ───────── #}
+  <div class="mb-6 space-y-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
+
+    {# Type switch #}
+    <div class="grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1" role="tablist" aria-label="Ranking type">
+      <a href="?type=product&scope={{ scope }}&period={{ period }}&category={{ category|urlencode }}"
+         role="tab" {% if entity_type == 'product' %}aria-selected="true"{% endif %}
+         class="rounded-lg px-4 py-2.5 text-center text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500
+                {% if entity_type == 'product' %}bg-white text-gray-950 shadow-sm{% else %}text-gray-600 hover:text-gray-900{% endif %}">
+        Top products
+      </a>
+      <a href="?type=store&scope={{ scope }}&period={{ period }}&category={{ category|urlencode }}"
+         role="tab" {% if entity_type == 'store' %}aria-selected="true"{% endif %}
+         class="rounded-lg px-4 py-2.5 text-center text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500
+                {% if entity_type == 'store' %}bg-white text-gray-950 shadow-sm{% else %}text-gray-600 hover:text-gray-900{% endif %}">
+        Top stores
+      </a>
+    </div>
+
+    {# Region + period (scrolls sideways on narrow screens instead of wrapping messily) #}
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+      <nav aria-label="Region" class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:pb-0">
+        <a href="?type={{ entity_type }}&scope=global&period={{ period }}&category={{ category|urlencode }}"
+           class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500
+                  {% if scope == 'global' %}bg-gray-900 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">Global</a>
+        <a href="?type={{ entity_type }}&scope=nigeria&period={{ period }}&category={{ category|urlencode }}"
+           class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500
+                  {% if scope == 'nigeria' %}bg-gray-900 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">Nigeria</a>
+        <a href="?type={{ entity_type }}&scope=africa&period={{ period }}&category={{ category|urlencode }}"
+           class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500
+                  {% if scope == 'africa' %}bg-gray-900 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">Africa</a>
+      </nav>
+
+      <nav aria-label="Time period" class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:pb-0">
+        <a href="?type={{ entity_type }}&scope={{ scope }}&period=all&category={{ category|urlencode }}"
+           class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500
+                  {% if period == 'all' %}bg-yellow-400 text-gray-950{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">All time</a>
+        <a href="?type={{ entity_type }}&scope={{ scope }}&period=30d&category={{ category|urlencode }}"
+           class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500
+                  {% if period == '30d' %}bg-yellow-400 text-gray-950{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">30 days</a>
+        <a href="?type={{ entity_type }}&scope={{ scope }}&period=90d&category={{ category|urlencode }}"
+           class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500
+                  {% if period == '90d' %}bg-yellow-400 text-gray-950{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">90 days</a>
+        <a href="?type={{ entity_type }}&scope={{ scope }}&period=trending&category={{ category|urlencode }}"
+           class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500
+                  {% if period == 'trending' %}bg-yellow-400 text-gray-950{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">Trending</a>
+      </nav>
+    </div>
+
+    {# Categories #}
+    {% if entity_type == 'product' and categories %}
+    <nav aria-label="Product category" class="thin-scroll -mx-1 flex gap-1.5 overflow-x-auto border-t border-gray-100 px-1 pb-1.5 pt-3">
+      <a href="?type={{ entity_type }}&scope={{ scope }}&period={{ period }}&category="
+         class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500
+                {% if not category %}border-yellow-400 bg-yellow-100 text-gray-950{% else %}border-gray-200 bg-white text-gray-600 hover:border-yellow-300{% endif %}">All categories</a>
+      {% for c in categories %}
+      <a href="?type={{ entity_type }}&scope={{ scope }}&period={{ period }}&category={{ c.value|urlencode }}"
+         class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500
+                {% if category == c.value %}border-yellow-400 bg-yellow-100 text-gray-950{% else %}border-gray-200 bg-white text-gray-600 hover:border-yellow-300{% endif %}">{{ c.label }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+
+  {# ───────── Leaderboard ───────── #}
+  {% if objects %}
+  <ol class="space-y-2.5">
+    {% for obj in objects %}
+    <li class="flex items-center gap-3 rounded-2xl border bg-white p-3 shadow-sm transition hover:border-yellow-300 hover:shadow-md sm:gap-4 sm:p-4
+               {% if obj.rank_position == 1 %}border-yellow-300 ring-1 ring-yellow-200{% else %}border-gray-200{% endif %}">
+
+      {# Rank #}
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold sm:h-10 sm:w-10 sm:text-base
+                   {% if obj.rank_position == 1 %}bg-yellow-400 text-gray-950
+                   {% elif obj.rank_position == 2 %}bg-gray-200 text-gray-800
+                   {% elif obj.rank_position == 3 %}bg-orange-200 text-orange-900
+                   {% else %}bg-gray-100 text-gray-600{% endif %}">
+        {{ obj.rank_position }}
+      </span>
+
+      {# Identity #}
+      {% if entity_type == 'product' %}
+        <a href="{% url 'product_detail' obj.pk %}" class="flex min-w-0 flex-1 items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500 rounded-xl">
+          {% include "products/_product_image.html" with product=obj image_class="h-12 w-12 shrink-0 rounded-xl object-cover sm:h-14 sm:w-14" placeholder_class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-yellow-100 text-yellow-800 sm:h-14 sm:w-14" %}
+          <span class="min-w-0">
+            <span class="block truncate text-sm font-bold text-gray-900 sm:text-base">{{ obj.title }}</span>
+            <span class="block truncate text-xs text-gray-500">@{{ obj.profile.username_slug }} &middot; {{ obj.get_category_display }}</span>
+            {% if obj.badges %}<span class="mt-1.5 flex flex-wrap gap-1">{% for b in obj.badges %}{% include "discovery/_badge.html" with badge=b %}{% endfor %}</span>{% endif %}
+          </span>
+        </a>
+      {% else %}
+        <a href="{% url 'public_profile' username_slug=obj.username_slug %}" class="flex min-w-0 flex-1 items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500 rounded-xl">
+          {% if obj.store_logo %}<img src="{{ obj.store_logo.url }}" alt="" loading="lazy" class="h-12 w-12 shrink-0 rounded-xl object-cover sm:h-14 sm:w-14">
+          {% elif obj.avatar %}<img src="{{ obj.avatar.url }}" alt="" loading="lazy" class="h-12 w-12 shrink-0 rounded-xl object-cover sm:h-14 sm:w-14">
+          {% else %}<span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-yellow-200 font-extrabold text-yellow-900 sm:h-14 sm:w-14">{{ obj.display_name|first|upper }}</span>{% endif %}
+          <span class="min-w-0">
+            <span class="block truncate text-sm font-bold text-gray-900 sm:text-base">{{ obj.store_name|default:obj.display_name }}</span>
+            <span class="block truncate text-xs text-gray-500">@{{ obj.username_slug }}</span>
+            {% if obj.badges %}<span class="mt-1.5 flex flex-wrap gap-1">{% for b in obj.badges %}{% include "discovery/_badge.html" with badge=b %}{% endfor %}</span>{% endif %}
+          </span>
+        </a>
+      {% endif %}
+
+      {# Score + movement #}
+      <div class="flex shrink-0 flex-col items-end gap-0.5 text-right">
+        <span class="text-base font-extrabold tabular-nums text-gray-900 sm:text-lg">{{ obj.rank_score|floatformat:1 }}</span>
+        <span class="text-[11px] font-medium text-gray-400">points</span>
+        {% if obj.previous_position %}
+          {% if obj.previous_position > obj.rank_position %}<span class="text-xs font-bold text-emerald-600">▲ Up</span>
+          {% elif obj.previous_position < obj.rank_position %}<span class="text-xs font-bold text-red-500">▼ Down</span>
+          {% else %}<span class="text-xs text-gray-400">No change</span>{% endif %}
+        {% else %}<span class="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-600">New</span>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <div class="rounded-3xl border border-dashed border-yellow-300 bg-yellow-50/60 px-6 py-14 text-center">
+    <p class="text-base font-bold text-gray-900">No {{ entity_type }}s ranked here yet</p>
+    <p class="mx-auto mt-1 max-w-sm text-sm text-gray-600">Try a different region, period or category. This board fills up as customers buy and engage.</p>
+  </div>
+  {% endif %}
+
+  {# ───────── Trending ───────── #}
+  {% if trending_objects %}
+  <section class="mt-12" aria-labelledby="trending-heading">
+    <div class="mb-3 flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between">
+      <h2 id="trending-heading" class="text-xl font-extrabold text-gray-950">Trending now</h2>
+      <p class="text-sm text-gray-500">Strongest recent verified activity</p>
+    </div>
+    <ol class="grid gap-2.5 sm:grid-cols-2">
+      {% for obj in trending_objects %}
+      <li class="rounded-2xl border border-rose-100 bg-rose-50/50 p-3 transition hover:border-rose-200 hover:bg-rose-50">
+        {% if entity_type == 'product' %}
+          <a href="{% url 'product_detail' obj.pk %}" class="flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">
+            {% include "products/_product_image.html" with product=obj image_class="h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl object-cover" placeholder_class="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-800" %}
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-bold text-gray-900">{{ obj.title }}</span>
+              <span class="block truncate text-xs text-gray-500">@{{ obj.profile.username_slug }}</span>
+              {% if obj.badges %}<span class="mt-1.5 flex flex-wrap gap-1">{% for b in obj.badges %}{% include "discovery/_badge.html" with badge=b %}{% endfor %}</span>{% endif %}
+            </span>
+            <span aria-hidden="true" class="text-lg">🔥</span>
+          </a>
+        {% else %}
+          <a href="{% url 'public_profile' username_slug=obj.username_slug %}" class="flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">
+            {% if obj.store_logo %}<img src="{{ obj.store_logo.url }}" alt="" loading="lazy" class="h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl object-cover">
+            {% elif obj.avatar %}<img src="{{ obj.avatar.url }}" alt="" loading="lazy" class="h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl object-cover">
+            {% else %}<span class="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-xl bg-rose-200 font-extrabold text-rose-900">{{ obj.display_name|first|upper }}</span>{% endif %}
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-bold text-gray-900">{{ obj.store_name|default:obj.display_name }}</span>
+              <span class="block truncate text-xs text-gray-500">@{{ obj.username_slug }}</span>
+              {% if obj.badges %}<span class="mt-1.5 flex flex-wrap gap-1">{% for b in obj.badges %}{% include "discovery/_badge.html" with badge=b %}{% endfor %}</span>{% endif %}
+            </span>
+            <span aria-hidden="true" class="text-lg">🔥</span>
+          </a>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {# ───────── Rising stars ───────── #}
+  {% if rising_objects %}
+  <section class="mt-12" aria-labelledby="rising-heading">
+    <div class="mb-3 flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between">
+      <h2 id="rising-heading" class="text-xl font-extrabold text-gray-950">Rising stars</h2>
+      <p class="text-sm text-gray-500">Newer performers with strong early growth</p>
+    </div>
+    <ol class="grid gap-2.5 sm:grid-cols-2">
+      {% for obj in rising_objects %}
+      <li class="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3 transition hover:border-emerald-200 hover:bg-emerald-50">
+        {% if entity_type == 'product' %}
+          <a href="{% url 'product_detail' obj.pk %}" class="flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+            {% include "products/_product_image.html" with product=obj image_class="h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl object-cover" placeholder_class="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800" %}
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-bold text-gray-900">{{ obj.title }}</span>
+              <span class="block truncate text-xs text-gray-500">@{{ obj.profile.username_slug }}</span>
+              {% if obj.badges %}<span class="mt-1.5 flex flex-wrap gap-1">{% for b in obj.badges %}{% include "discovery/_badge.html" with badge=b %}{% endfor %}</span>{% endif %}
+            </span>
+            <span aria-hidden="true" class="text-lg">🚀</span>
+          </a>
+        {% else %}
+          <a href="{% url 'public_profile' username_slug=obj.username_slug %}" class="flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+            {% if obj.store_logo %}<img src="{{ obj.store_logo.url }}" alt="" loading="lazy" class="h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl object-cover">
+            {% elif obj.avatar %}<img src="{{ obj.avatar.url }}" alt="" loading="lazy" class="h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl object-cover">
+            {% else %}<span class="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-xl bg-emerald-200 font-extrabold text-emerald-900">{{ obj.display_name|first|upper }}</span>{% endif %}
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-bold text-gray-900">{{ obj.store_name|default:obj.display_name }}</span>
+              <span class="block truncate text-xs text-gray-500">@{{ obj.username_slug }}</span>
+              {% if obj.badges %}<span class="mt-1.5 flex flex-wrap gap-1">{% for b in obj.badges %}{% include "discovery/_badge.html" with badge=b %}{% endfor %}</span>{% endif %}
+            </span>
+            <span aria-hidden="true" class="text-lg">🚀</span>
+          </a>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  </div>{# /#rankings-root #}
+
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('rankings-root');
+  if (!root || !window.fetch || !window.DOMParser || !window.AbortController) return;
+
+  var controller = null;
+
+  // Count of filter changes made on this page, so Back can skip past them
+  // and return to the page the visitor came from.
+  var depth = (history.state && history.state.depth) || 0;
+  history.replaceState({ rankings: true, depth: depth }, '');
+
+  function load(url, push, refocusHref) {
+    if (controller) controller.abort();
+    var mine = controller = new AbortController();
+    root.setAttribute('aria-busy', 'true');
+    root.classList.add('opacity-60');
+
+    fetch(url, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'same-origin',
+      signal: mine.signal
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var next = doc.getElementById('rankings-root');
+        if (!next) throw new Error('Missing #rankings-root');
+        root.innerHTML = next.innerHTML;
+        if (push) { depth += 1; history.pushState({ rankings: true, depth: depth }, '', url); }
+
+        // Keyboard users: put focus back on the control they just used.
+        if (refocusHref) {
+          var links = root.querySelectorAll('a[href]');
+          for (var i = 0; i < links.length; i++) {
+            if (links[i].getAttribute('href') === refocusHref) { links[i].focus(); break; }
+          }
+        }
+      })
+      .catch(function (err) {
+        if (err.name === 'AbortError') return;
+        window.location.href = url; // fall back to a normal page load
+      })
+      .then(function () {
+        if (mine !== controller) return; // a newer request is still running
+        root.removeAttribute('aria-busy');
+        root.classList.remove('opacity-60');
+      });
+  }
+
+  // One delegated listener, so links keep working after each swap.
+  root.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href]');
+    if (!a || !root.contains(a)) return;
+    var href = a.getAttribute('href');
+    if (!href || href.charAt(0) !== '?') return;                 // only filter links
+    if (e.defaultPrevented || e.button !== 0) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // let "open in new tab" work
+    if (a.target && a.target !== '_self') return;
+
+    e.preventDefault();
+    var url = new URL(href, window.location.href);
+    var full = url.pathname + url.search;
+    if (full === window.location.pathname + window.location.search) return;
+    load(full, true, e.detail === 0 ? href : null);
+  });
+
+  // "Back" button: return to the previous page on this site, skipping the
+  // filter changes. With no earlier page on this site, the link's own href (/) is used.
+  var backBtn = document.querySelector('[data-back]');
+  if (backBtn) {
+    backBtn.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var fromThisSite = document.referrer && document.referrer.indexOf(window.location.origin) === 0;
+      if (!fromThisSite) return;
+      e.preventDefault();
+      history.go(-(depth + 1));
+    });
+  }
+
+  // Browser back / forward buttons.
+  window.addEventListener('popstate', function (e) {
+    depth = (e.state && e.state.depth) || 0;
+    load(window.location.pathname + window.location.search, false, null);
+  });
+})();
+</script>
+{% endblock %}

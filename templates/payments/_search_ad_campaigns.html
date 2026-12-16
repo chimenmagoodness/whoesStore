@@ -1,0 +1,41 @@
+{% load currency %}
+{% if search_ad_campaigns %}
+  <section class="mb-8" aria-label="Sponsored search results">
+    <div class="mb-3 flex items-end justify-between">
+      <div>
+        <p class="text-[10px] font-bold uppercase tracking-widest text-yellow-700">Sponsored</p>
+        <h2 class="mt-1 text-lg font-extrabold text-gray-950">Sponsored search results</h2>
+      </div>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {% for campaign in search_ad_campaigns %}
+        <article class="overflow-hidden rounded-2xl border border-yellow-200 bg-white shadow-sm">
+          <a href="{% url 'ad_click' campaign.pk %}" class="block">
+            {% if campaign.product and campaign.product.thumbnail_url %}
+              <img src="{{ campaign.product.thumbnail_url }}" alt="{{ campaign.product.title }}" loading="lazy" class="h-36 w-full object-cover">
+            {% elif not campaign.product and campaign.seller.store_logo %}
+              <img src="{{ campaign.seller.store_logo.url }}" alt="{{ campaign.seller.store_name }}" loading="lazy" class="h-36 w-full object-cover">
+            {% else %}
+              <div class="flex h-36 items-center justify-center bg-yellow-50 text-yellow-700"><i data-lucide="{% if campaign.product %}package{% else %}store{% endif %}" class="h-8 w-8"></i></div>
+            {% endif %}
+            <div class="p-4">
+              <span class="rounded-full bg-purple-100 px-2 py-1 text-[9px] font-extrabold uppercase text-purple-800">Sponsored</span>
+              <h3 class="mt-2 font-bold text-gray-950">{% if campaign.product %}{{ campaign.product.title }}{% else %}{{ campaign.seller.store_name|default:campaign.seller.display_name }}{% endif %}</h3>
+              <p class="mt-1 text-xs text-gray-500">by {{ campaign.seller.display_name|default:campaign.seller.username_slug }}</p>
+              {% if campaign.product %}<p class="mt-3 text-xs font-extrabold text-gray-900">{{ campaign.product.price|local_price:campaign.product.currency }}</p>{% endif %}
+            </div>
+          </a>
+          {% if user.is_authenticated and campaign.product %}
+            <form method="post" action="{% url 'toggle_product_bookmark' campaign.product.pk %}" class="border-t border-yellow-50 px-4 py-3" data-bookmark-toggle data-product-id="{{ campaign.product.pk }}">
+              {% csrf_token %}
+              <button type="submit" aria-label="{% if campaign.product.pk in bookmarked_product_ids %}Remove {{ campaign.product.title }} from saved products{% else %}Save {{ campaign.product.title }}{% endif %}" aria-pressed="{% if campaign.product.pk in bookmarked_product_ids %}true{% else %}false{% endif %}" data-bookmark-aria-saved="Remove {{ campaign.product.title }} from saved products" data-bookmark-aria-unsaved="Save {{ campaign.product.title }}" data-bookmark-label-saved="Saved" data-bookmark-label-unsaved="Save product" data-bookmark-icon-saved="bookmark-check" data-bookmark-icon-unsaved="bookmark" data-bookmark-saved-classes="bg-red-100 border-red-300 text-red-700" data-bookmark-unsaved-classes="bg-transparent border-yellow-200 text-gray-800" class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold {% if campaign.product.pk in bookmarked_product_ids %}bg-red-100 border-red-300 text-red-700{% else %}bg-transparent border-yellow-200 text-gray-800{% endif %}">
+                <i data-bookmark-icon data-lucide="{% if campaign.product.pk in bookmarked_product_ids %}bookmark-check{% else %}bookmark{% endif %}" class="h-4 w-4"></i><span data-bookmark-label>{% if campaign.product.pk in bookmarked_product_ids %}Saved{% else %}Save product{% endif %}</span>
+              </button>
+            </form>
+          {% endif %}
+          <img src="{% url 'ad_impression' campaign.pk %}" alt="" width="1" height="1" class="absolute h-px w-px opacity-0">
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}

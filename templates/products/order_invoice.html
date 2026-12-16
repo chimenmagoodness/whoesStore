@@ -1,8 +1,9 @@
+{% load currency %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Invoice {{ order.invoice_number }} — Linkhive</title>
+  <title>Invoice {{ order.invoice_number }} — Whosestore</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -33,7 +34,7 @@
           <div class="w-7 h-7 rounded-lg bg-yellow-400 flex items-center justify-center text-gray-950">
             <i data-lucide="layers" class="w-4 h-4"></i>
           </div>
-          <span>Linkhive</span>
+          <span>Whosestore</span>
         </div>
         <p class="text-xs text-gray-400">Order & Payment Receipt</p>
       </div>
@@ -84,15 +85,15 @@
           <tr>
             <td class="py-3 font-semibold text-gray-900">{{ product.title }}</td>
             <td class="py-3 text-gray-500">{{ product.get_product_type_display }}</td>
-            <td class="py-3 text-right font-mono">${{ product.price }}</td>
-            <td class="py-3 text-right font-mono font-bold">${{ product.price }}</td>
+            <td class="py-3 text-right font-mono">{{ product.price|local_price:product.currency }}</td>
+            <td class="py-3 text-right font-mono font-bold">{{ product.price|local_price:product.currency }}</td>
           </tr>
           {% if order.is_physical and product.shipping_fee > 0 %}
             <tr>
               <td class="py-3 font-medium text-gray-700">Shipping & Handling</td>
               <td class="py-3 text-gray-500">Standard Delivery</td>
-              <td class="py-3 text-right font-mono">${{ product.shipping_fee }}</td>
-              <td class="py-3 text-right font-mono font-bold">${{ product.shipping_fee }}</td>
+              <td class="py-3 text-right font-mono">{{ product.shipping_fee|local_price:product.currency }}</td>
+              <td class="py-3 text-right font-mono font-bold">{{ product.shipping_fee|local_price:product.currency }}</td>
             </tr>
           {% endif %}
         </tbody>
@@ -104,23 +105,35 @@
       <div class="w-64 space-y-2 text-xs">
         <div class="flex justify-between text-gray-600">
           <span>Subtotal:</span>
-          <span class="font-mono font-bold">${{ order.amount_paid }}</span>
+          <span class="font-mono font-bold">{{ order.amount_paid|local_price:order.display_currency }}</span>
         </div>
         <div class="flex justify-between text-gray-600">
           <span>Tax (0%):</span>
-          <span class="font-mono">$0.00</span>
+          <span class="font-mono">{{ 0|local_price:order.display_currency }}</span>
         </div>
         <div class="pt-2 border-t border-gray-100 flex justify-between text-base font-extrabold text-gray-950">
           <span>Total Paid:</span>
-          <span class="font-mono">${{ order.amount_paid }} USD</span>
+          <span class="font-mono">{{ order.amount_paid|local_price:order.display_currency }}</span>
         </div>
       </div>
     </div>
 
+    {% if payment_details %}
+      <section class="mb-6 rounded-2xl border border-green-200 bg-green-50/60 p-5 text-xs text-gray-700">
+        <h2 class="mb-3 text-sm font-extrabold text-gray-950">Payment record</h2>
+        <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+          <div><dt class="text-[10px] font-bold uppercase text-gray-500">Payment provider</dt><dd class="font-semibold">{{ payment_details.provider }}</dd></div>
+          {% if payment_details.paid_at %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">Paid on</dt><dd class="font-semibold">{{ payment_details.paid_at|date:"M j, Y · H:i" }}</dd></div>{% endif %}
+          {% if payment_details.reference %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">Payment reference</dt><dd class="font-mono font-semibold">{{ payment_details.reference }}</dd></div>{% endif %}
+          {% if payment_details.transaction_id %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">Provider transaction ID</dt><dd class="break-all font-mono font-semibold">{{ payment_details.transaction_id }}</dd></div>{% endif %}
+        </dl>
+      </section>
+    {% endif %}
+
     <!-- Footer notes -->
     <div class="pt-8 border-t border-gray-100 text-center text-[11px] text-gray-400">
-      <p>Thank you for your business! This official receipt was generated automatically by Linkhive.</p>
-      <p class="mt-1">For support or inquiries, please contact @{{ seller.username_slug }} through Linkhive customer messaging.</p>
+      <p>Thank you for your business! This official receipt was generated automatically by Whosestore.</p>
+      <p class="mt-1">For support or inquiries, please contact @{{ seller.username_slug }} through Whosestore customer messaging.</p>
     </div>
 
   </div>

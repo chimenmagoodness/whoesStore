@@ -19,6 +19,7 @@ class Link(models.Model):
         ('mic', 'Podcast / Audio'),
         ('newspaper', 'Newsletter'),
         ('message-circle', 'Community / WhatsApp'),
+        ('credit-card', 'Payment Link'),
     ]
 
     EMOJI_TO_LUCIDE = {
@@ -53,6 +54,14 @@ class Link(models.Model):
         verbose_name = 'Link'
         verbose_name_plural = 'Links'
 
+    def get_absolute_url(self):
+        return f"{self.url}"
+
+    def clean(self):
+        if self.icon == 'credit-card' and not self.url.startswith(('https://', 'http://')):
+            from django.core.exceptions import ValidationError
+            raise ValidationError({'url': 'Payment links must use a valid secure URL.'})
+
     def __str__(self):
         return f"{self.title} ({self.icon}) → @{self.profile.username_slug}"
 
@@ -60,3 +69,11 @@ class Link(models.Model):
         if self.icon in self.EMOJI_TO_LUCIDE:
             return self.EMOJI_TO_LUCIDE[self.icon]
         return self.icon or 'link'
+
+
+class LinkClick(models.Model):
+    link = models.ForeignKey('links.Link', on_delete=models.CASCADE, related_name='click_events')
+    clicked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-clicked_at']

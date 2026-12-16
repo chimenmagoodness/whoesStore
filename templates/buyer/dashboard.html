@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% load static %}
+{% load currency %}
+{% block title %}My Buyer Dashboard — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="flex min-h-[calc(100vh-4rem)] pb-16 lg:pb-0">
+
+  {# Left sidebar nav #}
+  {% with email=email %}{% include "buyer/_buyer_nav.html" %}{% endwith %}
+
+  {# Main content #}
+  <div class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 max-w-5xl">
+
+    {# ── Page header ── #}
+    <div class="mb-8">
+      <h1 class="text-2xl font-extrabold text-gray-950">My Dashboard</h1>
+      <p class="text-sm text-gray-500 mt-1">Track your orders, payments, and conversations in one place.</p>
+    </div>
+
+    {# ── Email gate ── #}
+    {% if not email %}
+    <div class="max-w-lg">
+      <div class="bg-white rounded-3xl border border-yellow-200 shadow-sm p-8">
+        <div class="w-12 h-12 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center mb-4">
+          <i data-lucide="user" class="w-6 h-6"></i>
+        </div>
+        <h2 class="text-lg font-extrabold text-gray-900 mb-1">Look up your account</h2>
+        <p class="text-sm text-gray-500 mb-6">Enter the email address you used at checkout to access your buyer dashboard.</p>
+        <form method="get" action="{% url 'buyer_dashboard' %}">
+          <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-2">Your checkout email</label>
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="mail" class="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="email" name="email" required placeholder="name@example.com"
+                     class="w-full pl-10 pr-4 py-3 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white text-sm" />
+            </div>
+            <button type="submit"
+              class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-sm px-5 py-3 rounded-xl transition-colors shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+              <i data-lucide="arrow-right" class="w-4 h-4"></i> Go
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {% else %}
+
+    {# ── Stats row ── #}
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-4 mb-8">
+      <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm p-5">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-9 h-9 rounded-xl bg-yellow-100 text-yellow-700 flex items-center justify-center">
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+          </div>
+          <span class="text-xs font-bold text-gray-500 uppercase tracking-wide">Orders</span>
+        </div>
+        <p class="text-2xl font-extrabold text-gray-900">{{ order_count }}</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm p-5">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-9 h-9 rounded-xl bg-green-100 text-green-700 flex items-center justify-center">
+            <i data-lucide="credit-card" class="w-5 h-5"></i>
+          </div>
+          <span class="text-xs font-bold text-gray-500 uppercase tracking-wide">Total Spent</span>
+        </div>
+        <p class="text-2xl font-extrabold text-gray-900">{{ total_spent|money }}</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm p-5">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+            <i data-lucide="message-square" class="w-5 h-5"></i>
+          </div>
+          <span class="text-xs font-bold text-gray-500 uppercase tracking-wide">Conversations</span>
+        </div>
+        <p class="text-2xl font-extrabold text-gray-900">{{ conversation_count }}</p>
+      </div>
+    </div>
+
+    {# ── Recent Orders ── #}
+    <div class="mb-8">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-extrabold text-gray-900">Recent Orders</h2>
+        <a href="{% url 'buyer_orders' %}" class="text-xs font-bold text-yellow-700 hover:text-yellow-900">View all →</a>
+      </div>
+      {% if orders %}
+        <div class="space-y-3">
+          {% for order in orders|slice:":4" %}
+          <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm p-4 flex items-center gap-4 hover:border-yellow-300 transition-all">
+            {% if order.product.thumbnail_url %}
+              <img src="{{ order.product.thumbnail_url }}" alt="{{ order.product.title }}" loading="lazy"
+                   class="w-14 h-14 rounded-xl object-cover flex-shrink-0" />
+            {% else %}
+              <div class="w-14 h-14 rounded-xl bg-yellow-100 text-yellow-700 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="package" class="w-6 h-6"></i>
+              </div>
+            {% endif %}
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-bold text-gray-900 truncate">{{ order.product.title }}</p>
+              <p class="text-xs text-gray-500">Order #{{ order.pk }} · {{ order.created_at|date:"M d, Y" }}</p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-sm font-extrabold text-gray-900">{{ order.amount_paid|local_price:order.display_currency }}</span>
+              {% include "products/_order_status.html" with status=order.status label=order.get_status_display %}
+              <a href="{% url 'buyer_order_detail' token=order.download_token %}"
+                 class="text-xs font-bold text-yellow-700 hover:text-yellow-900">Details →</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm p-8 text-center text-gray-500 text-sm">
+          <i data-lucide="shopping-bag" class="w-8 h-8 mx-auto mb-2 text-gray-300"></i>
+          No orders found for this email.
+        </div>
+      {% endif %}
+    </div>
+
+    {# ── Recent Conversations ── #}
+    <div class="mb-8">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-extrabold text-gray-900">Recent Messages</h2>
+        <a href="{% url 'buyer_conversations' %}" class="text-xs font-bold text-yellow-700 hover:text-yellow-900">View all →</a>
+      </div>
+      {% if conversations %}
+        <div class="space-y-3">
+          {% for conv in conversations|slice:":3" %}
+          <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm p-4 flex items-center gap-4 hover:border-yellow-300 transition-all">
+            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+              <i data-lucide="message-square" class="w-5 h-5"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-bold text-gray-900">{{ conv.subject|truncatechars:60 }}</p>
+              <p class="text-xs text-gray-500">With @{{ conv.seller.username_slug }} · {{ conv.updated_at|date:"M d, Y" }}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              {% if conv.is_resolved %}
+                <span class="text-xs font-bold text-green-700 bg-green-100 px-2.5 py-1 rounded-full">Resolved</span>
+              {% else %}
+                <span class="text-xs font-bold text-yellow-800 bg-yellow-100 px-2.5 py-1 rounded-full">Active</span>
+              {% endif %}
+              <a href="{% url 'buyer_chat' conv.buyer_token %}"
+                 class="text-xs font-bold text-yellow-700 hover:text-yellow-900">Open →</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm p-8 text-center text-gray-500 text-sm">
+          <i data-lucide="message-square" class="w-8 h-8 mx-auto mb-2 text-gray-300"></i>
+          No conversations found.
+        </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

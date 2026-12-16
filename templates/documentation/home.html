@@ -1,0 +1,139 @@
+{% extends "documentation/base.html" %}
+{% block docs_title %}Documentation{% endblock %}
+
+{% block docs_content %}
+<section class="rounded-3xl border border-yellow-100 bg-white p-6 shadow-sm sm:p-8">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-950 sm:text-3xl">How can we help you?</h1>
+      <p class="mt-2 max-w-2xl text-sm text-gray-600">Explore Whosestore guides, troubleshooting and community knowledge to build, manage and grow your online presence.</p>
+    </div>
+    {% if user.is_authenticated %}
+      <a href="{% url 'docs_contribute' %}" class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-extrabold text-gray-950 hover:bg-yellow-500">
+        <i data-lucide="pen-line" class="h-4 w-4"></i> Write an article
+      </a>
+    {% else %}
+      <a href="{% url 'login' %}?next={% url 'docs_contribute' %}" class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-extrabold text-gray-950 hover:bg-yellow-500">
+        <i data-lucide="log-in" class="h-4 w-4"></i> Sign in to contribute
+      </a>
+    {% endif %}
+  </div>
+  <form action="{% url 'docs_search' %}" method="get" class="mt-5 flex gap-2" data-live-search>
+    <input type="search" name="q" placeholder="Search guides, problems, solutions..."
+           class="w-full rounded-xl border border-yellow-200 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400">
+    <button class="rounded-xl bg-yellow-400 px-5 py-3 font-bold text-gray-950 hover:bg-yellow-500">Search</button>
+  </form>
+</section>
+
+{% if pinned %}
+<section class="mt-8">
+  <h2 class="mb-3 flex items-center gap-2 text-lg font-extrabold text-gray-950"><i data-lucide="pin" class="h-4 w-4 text-yellow-700"></i> Pinned</h2>
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for art in pinned %}
+      <a href="{% url 'docs_article' art.category.slug art.slug %}" class="rounded-2xl border border-yellow-300 bg-yellow-50/70 p-4 shadow-sm transition-colors hover:border-yellow-400">
+        <p class="text-sm font-bold text-gray-900">{{ art.title }}</p>
+        <p class="mt-1 text-xs text-gray-500">{{ art.short_description|truncatechars:90 }}</p>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if popular %}
+<section class="mt-8">
+  <h2 class="mb-3 text-lg font-extrabold text-gray-950">Popular articles</h2>
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for art in popular %}
+      <a href="{% url 'docs_article' art.category.slug art.slug %}" class="rounded-2xl border border-yellow-100 bg-white p-4 shadow-sm transition-colors hover:border-yellow-300">
+        <div class="flex items-center gap-2">
+          <span class="rounded-full bg-yellow-100 px-2 py-0.5 text-[10px] font-bold text-yellow-900">{{ art.type_label }}</span>
+          {% if art.is_official %}<span class="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-800">Official</span>{% endif %}
+        </div>
+        <p class="mt-2 text-sm font-bold text-gray-900">{{ art.title }}</p>
+        <p class="mt-1 text-xs text-gray-500">{{ art.short_description|truncatechars:90 }}</p>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="mt-8">
+  <h2 class="mb-3 text-lg font-extrabold text-gray-950">Browse by category</h2>
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for cat in categories %}
+      <a href="{% url 'docs_category' cat.slug %}" class="rounded-2xl border border-yellow-100 bg-white p-4 shadow-sm transition-colors hover:border-yellow-300">
+        <div class="flex items-center gap-2">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-yellow-200 text-yellow-800"><i data-lucide="{{ cat.icon }}" class="h-4 w-4"></i></span>
+          <p class="font-bold text-gray-900">{{ cat.name }}</p>
+        </div>
+        <p class="mt-2 text-xs text-gray-500">{{ cat.description|truncatechars:100 }}</p>
+        <p class="mt-2 text-[11px] font-semibold text-yellow-800">{{ cat.article_count }} article{{ cat.article_count|pluralize }}</p>
+      </a>
+    {% empty %}
+      <p class="text-sm text-gray-500">Documentation is being prepared. Please check back soon.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="mt-8 grid gap-6 lg:grid-cols-2">
+  {% if recent %}
+  <section>
+    <h2 class="mb-3 text-lg font-extrabold text-gray-950">Recently updated</h2>
+    <div class="space-y-2">
+      {% for art in recent %}
+        <a href="{% url 'docs_article' art.category.slug art.slug %}" class="block rounded-xl border border-yellow-100 bg-white p-3 hover:border-yellow-300">
+          <p class="text-sm font-semibold text-gray-900">{{ art.title }}</p>
+          <p class="text-[11px] text-gray-400">{{ art.category.name }} · {{ art.published_at|date:"M j, Y" }}</p>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if helpful %}
+  <section>
+    <h2 class="mb-3 text-lg font-extrabold text-gray-950">Most helpful</h2>
+    <div class="space-y-2">
+      {% for art in helpful %}
+        <a href="{% url 'docs_article' art.category.slug art.slug %}" class="block rounded-xl border border-yellow-100 bg-white p-3 hover:border-yellow-300">
+          <p class="text-sm font-semibold text-gray-900">{{ art.title }}</p>
+          <p class="text-[11px] text-gray-400">{{ art.helpful_total }} found this helpful</p>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+{% if community %}
+<section class="mt-8">
+  <div class="mb-3 flex items-center justify-between">
+    <h2 class="text-lg font-extrabold text-gray-950">From the community</h2>
+    <a href="{% url 'docs_search' %}?official=community" class="text-xs font-bold text-yellow-800 hover:underline">View all</a>
+  </div>
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for art in community %}
+      <a href="{% url 'docs_article' art.category.slug art.slug %}" class="rounded-2xl border border-yellow-100 bg-white p-4 shadow-sm transition-colors hover:border-yellow-300">
+        <span class="rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800">{{ art.type_label }}</span>
+        <p class="mt-2 text-sm font-bold text-gray-900">{{ art.title }}</p>
+        <p class="mt-1 text-xs text-gray-500">{{ art.short_description|truncatechars:90 }}</p>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if featured %}
+<section class="mt-8">
+  <h2 class="mb-3 text-lg font-extrabold text-gray-950">Featured guides</h2>
+  <div class="grid gap-3 sm:grid-cols-2">
+    {% for art in featured %}
+      <a href="{% url 'docs_article' art.category.slug art.slug %}" class="rounded-2xl border border-yellow-200 bg-yellow-50/60 p-4">
+        <p class="text-sm font-bold text-gray-900">{{ art.title }}</p>
+        <p class="mt-1 text-xs text-gray-600">{{ art.short_description|truncatechars:110 }}</p>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Whosestore — Your link, your store, your brand.{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero ── -->
+<section class="relative overflow-hidden py-20 md:py-28">
+ <div class="absolute inset-0 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white pointer-events-none"></div>
+ <div class="absolute top-10 right-10 w-64 h-64 rounded-full bg-yellow-200 opacity-30 blur-3xl pointer-events-none"></div>
+ <div class="absolute bottom-10 left-10 w-48 h-48 rounded-full bg-yellow-300 opacity-20 blur-2xl pointer-events-none"></div>
+
+ <div class="relative w-full mx-auto px-4 sm:px-6 lg:px-8">
+ <div class="flex flex-wrap justify-center items-center gap-6 mb-6">
+ <span class="inline-flex items-center gap-1.5 bg-yellow-200 text-yellow-900 text-xs font-bold px-3.5 py-1.5 rounded-full shadow-sm">
+ <i data-lucide="sparkles" class="w-3.5 h-3.5 text-yellow-700"></i>
+ <span>Free to start · Instant digital & physical store · AI messaging</span>
+ </span>
+ </div>
+
+ <div class="flex flex-wrap justify-center gap-4">
+ <a href="{% url 'register' %}"
+ class="inline-flex items-center justify-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-base px-8 py-4 rounded-2xl transition-all shadow-md hover:shadow-lg flex-shrink-0">
+ <span>Create your free page</span>
+ <i data-lucide="arrow-right" class="w-4 h-4"></i>
+ </a>
+ <a href="{% url 'buyer_purchases' %}"
+ class="inline-flex items-center justify-center gap-2 bg-white border border-yellow-200 text-gray-800 font-bold text-base px-8 py-4 rounded-2xl hover:bg-yellow-50 transition-all shadow-sm flex-shrink-0">
+ <i data-lucide="shopping-bag" class="w-4 h-4 text-yellow-700"></i>
+ <span>Track a Purchase</span>
+ </a>
+ </div>
+ </div>
+
+ <!-- Mini preview card -->
+ <div class="relative mx-auto max-w-xs w-full">
+ <div class="bg-white rounded-3xl shadow-xl border border-yellow-200 p-6 text-left">
+ <div class="flex flex-col items-center text-center mb-4">
+ <div class="w-16 h-16 rounded-2xl bg-yellow-200 text-yellow-800 flex items-center justify-center text-xl font-bold mb-3 shadow-sm">
+ AC
+ </div>
+ <p class="font-extrabold text-gray-950">@alexcreates</p>
+ <p class="text-xs text-gray-500 mt-0.5">Designer, author & coach</p>
+ </div>
+
+ <div class="space-y-2.5">
+ <!-- Digital item -->
+ <div class="flex items-center gap-2.5 bg-yellow-50 border border-yellow-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-800">
+ <i data-lucide="download" class="w-3.5 h-3.5 text-blue-600"></i>
+ <span class="truncate flex-1">Figma UI Kit</span>
+ <span class="font-bold text-gray-950">$19.00</span>
+ </div>
+
+ <!-- Physical item -->
+ <div class="flex items-center gap-2.5 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-800">
+ <i data-lucide="truck" class="w-3.5 h-3.5 text-amber-700"></i>
+ <span class="truncate flex-1">Hardcover Guide Book</span>
+ <span class="font-bold text-gray-950">$35.00</span>
+ </div>
+
+ <!-- Social link -->
+ <div class="flex items-center gap-2.5 bg-white border border-gray-100 rounded-xl px-3 py-2 text-xs text-gray-700">
+ <i data-lucide="youtube" class="w-3.5 h-3.5 text-red-500"></i>
+ <span>YouTube Masterclasses</span>
+ </div>
+
+ <!-- AI Chat button -->
+ <div class="flex items-center justify-center gap-1.5 bg-yellow-400/90 text-gray-950 font-bold rounded-xl px-3 py-2 text-[11px]">
+ <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+ <span>Ask Alex's AI Assistant</span>
+ </div>
+ </div>
+ </div>
+ </div>
+</section>
+
+{% if sponsored_products or sponsored_stores %}
+<section class="border-y border-yellow-100 bg-gradient-to-b from-white to-yellow-50/60 py-14 md:py-16">
+ <div class="mx-auto max-w-6xl space-y-14 px-4 sm:px-6 lg:px-8">
+ {% if sponsored_products %}
+ <div>
+ <div class="mb-6 flex flex-row items-stretch gap-4 sm:flex-row-reverse sm:items-end justify-between">
+ <div class="flex-1">
+ <p class="text-xs font-bold uppercase tracking-widest text-purple-700">Featured products</p>
+ < h2 class="mt-1 text-2xl font-extrabold text-gray-950 md:text-3xl">Sponsored products</h2>
+ </div>
+ <div class="flex-1 text-right">
+ <p class="text-xs text-gray-500">Hand-picked products from Whosestore creators</p>
+ </div>
+ </div>
+ <<div class="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
+ {% for product in sponsored_products %}
+ <a href="{% url 'product_detail' product.pk %}" class="group flex h-full flex-col overflow-hidden rounded-3xl border border-yellow-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-yellow-300 hover:shadow-lg">
+ <div class="relative h-48 shrink-0 overflow-hidden bg-yellow-50">
+ {% if product.thumbnail %}
+ <img src="{{ product.thumbnail.url }}" alt="{{ product.title }}" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/product-placeholder.svg' %}';" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+ {% else %}
+ <div class="flex h-full items-center justify-center"><i data-lucide="package" class="h-10 w-10 text-yellow-700"></i></div>
+ {% endif %}
+ <span class="absolute left-3 top-3 rounded-full bg-purple-100 px-2.5 py-1 text-[10px] font-bold uppercase text-purple-800">Sponsored</span>
+ </div>
+ <div class="flex flex-1 flex-col p-5">
+ <h3 class="line-clamp-2 font-bold text-gray-950">{{ product.title }}</h3>
+ <p class="mt-1 text-xs text-gray-500">by {{ product.profile.display_name }} · @{{ product.profile.username_slug }}</p>
+ <div class="mt-auto flex items-end justify-between gap-3 pt-5">
+ <span class="text-lg font-extrabold text-gray-950">{% if product.is_free %}Free{% else %}${{ product.price }}{% endif %}</span>
+ <span class="inline-flex items-center gap-1 rounded-xl bg-yellow-400 px-3 py-2 text-xs font-bold text-gray-950">View product <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i></span>
+ </div>
+ </div>
+ </a>
+ {% endfor %}
+ </div>
+ </div>
+ {% endif %}
+
+ {% if sponsored_stores %}
+ <div>
+ <div class="mb-6 flex flex-row items-stretch gap-4 sm:flex-row-reverse sm:items-end justify-between">
+ <div class="flex-1">
+ <p class="text-xs font-bold uppercase tracking-widest text-purple-700">Featured creators</p>
+ < h2 class="mt-1 text-2xl font-extrabold text-gray-950 md:text-3xl">Sponsored stores</h2>
+ </div>
+ <div class="flex-1 text-right">
+ <p class="text-xs text-gray-500">Hand-picked products from Whosestore creators</p>
+ </div>
+ </div>
+ < <div class="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
+ {% for store in sponsored_stores %}
+ <a href="{% url 'public_profile' username_slug=store.username_slug %}" class="group flex h-full flex-col overflow-hidden rounded-3xl border border-yellow-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-yellow-300 hover:shadow-lg">
+ <div class="relative h-36 shrink-0 overflow-hidden bg-gradient-to-r from-yellow-200 to-amber-100">
+ {% if store.cover_image %}<img src="{{ store.cover_image.url }}" alt="{{ store.display_name }} store" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />{% endif %}
+ <span class="absolute left-3 top-3 rounded-full bg-purple-100 px-2.5 py-1 text-[10px] font-bold uppercase text-purple-800">Sponsored store</span>
+ </div>
+ <div class="flex flex-1 items-center gap-3 p-5">
+ {% if store.avatar %}<img src="{{ store.avatar.url }}" alt="{{ store.display_name }}" loading="lazy" class="h-12 w-12 shrink-0 rounded-2xl object-cover" />{% else %}<div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-yellow-100 font-bold text-yellow-900">{{ store.display_name|first|upper }}</div>{% endif %}
+ <div class="min-w-0"><h3 class="truncate font-bold text-gray-950">{{ store.display_name }}</h3><p class="truncate text-xs text-gray-500">@{{ store.username_slug }}</p>{% if store.bio %}<p class="mt-1 line-clamp-2 text-xs text-gray-600">{{ store.bio }}</p>{% endif %}</div>
+ </div>
+ </a>
+ {% endfor %}
+ </div>
+ </div>
+ {% endif %}
+</section>
+
+<!-- ── Features Grid ── -->
+<section class="bg-white py-16 md:py-20">
+ <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+ <div class="text-center mb-14">
+ <h2 class="text-3xl font-extrabold text-gray-950 mb-3">Complete Toolkit to Monetize Your Audience</h2>
+ <p class="text-gray-500 text-sm max-w-xl mx-auto">Built for creators, freelancers, consultants, and makers.</p>
+ </div>
+
+ <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+ <!-- Feature 1 -->
+ <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
+ <div class="flex flex-col items-center mb-4">
+ <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center">
+ <i data-lucide="link-2" class="w-5 h-5"></i>
+ </div>
+ </div>
+ <h3 class="text-base font-bold text-gray-950 mb-1">Custom Link-in-Bio</h3>
+ <p class="text-gray-600 text-xs leading-relaxed">Share all your social channels, blogs, videos, and portfolio links from one high-converting profile page.</p>
+ </div>
+
+ <!-- Feature 2 -->
+ <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
+ <div class="flex flex-col items-center mb-4">
+ <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center">
+ <i data-lucide="package" class="w-5 h-5"></i>
+ </div>
+ </div>
+ <h3 class="text-base font-bold text-gray-950 mb-1">Digital & Physical Store</h3>
+ <p class="text-gray-600 text-xs leading-relaxed">Sell instant digital downloads (PDFs, templates, presets) or physical merchandise with built-in shipping address collection.</p>
+ </div>
+
+ <!-- Feature 3 -->
+ <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
+ <div class="flex flex-col items-center mb-4">
+ <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center">
+ <i data-lucide="bot" class="w-5 h-5"></i>
+ </div>
+ </div>
+ <h3 class="text-base font-bold text-gray-950 mb-1">24/7 AI Customer Assistant</h3>
+ <p class="text-gray-600 text-xs leading-relaxed">Buyers can chat directly with your AI assistant to answer questions about shipping, product details, orders, and downloads instantly.</p>
+ </div>
+
+ <!-- Feature 4 -->
+ <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
+ <div class="flex flex-col items-center mb-4">
+ <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center">
+ <i data-lucide="file-text" class="w-5 h-5"></i>
+ </div>
+ </div>
+ <h3 class="text-base font-bold text-gray-950 mb-1">Invoices & Generator</h3>
+ <p class="text-gray-600 text-xs leading-relaxed">Automated tax invoices for every sale, plus a dedicated interactive invoice generator tool to bill external clients with PDF export.</p>
+ </div>
+
+ <!-- Feature 5 -->
+ <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
+ <div class="flex flex-col items-center mb-4">
+ <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center">
+ <i data-lucide="star" class="w-5 h-5"></i>
+ </div>
+ </div>
+ <h3 class="text-base font-bold text-gray-950 mb-1">Ratings & Verified Reviews</h3>
+ <p class="text-gray-600 text-xs leading-relaxed">Build trust with customer star ratings, verified purchase tags, and transparent reviews directly on your product pages.</p>
+ </div>
+
+ <!-- Feature 6 -->
+ <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
+ <div class="flex flex-col items-center mb-4">
+ <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center">
+ <i data-lucide="truck" class="w-5 h-5"></i>
+ </div>
+ </div>
+ <h3 class="text-base font-bold text-gray-950 mb-1">Buyer Purchase Portal</h3>
+ <p class="text-gray-600 text-xs leading-relaxed">Buyers get a dedicated tracking dashboard to monitor shipment status, view carrier tracking codes, and re-download files anytime.</p>
+ </div>
+</div>
+</section>
+
+<!-- ── CTA ── -->
+<section class="py-20 bg-yellow-400">
+ <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+ <h2 class="text-3xl md:text-4xl font-extrabold text-gray-950 mb-3">Ready to launch your page?</h2>
+ <p class="text-gray-800 text-sm mb-8">Create your free Whosestore page and start selling products today.</p>
+ <a href="{% url 'register' %}"
+ class="inline-flex items-center gap-2 bg-gray-950 hover:bg-gray-800 text-white font-bold text-base px-8 py-4 rounded-2xl transition-all shadow-lg hover:-translate-y-0.5">
+ <span>Get started free</span>
+ <i data-lucide="arrow-right" class="w-4 h-4"></i>
+ </a>
+ </div>
+</section>
+
+{% endblock %}
+
+
+
+
+
+Store name
+
+Your business or storefront name.
+
+Gee Digital Store
+
+
+Store contact email
+
+Email customers can use for enquiries, orders and support.
+
+gee.digitalstore@gmail.com
+
+
+Store phone
+
+A WhatsApp-enabled business number is useful.
+
++234 800 000 0000
+
+
+Store location
+
+City, state and country. You don't need to publish your full home address.
+
+Abuja, FCT, Nigeria
+
+
+Store currency
+
+The primary currency used to display product prices.
+NGN — ₦
+GHS — GH₵
+KES — KSh
+ZAR — R
+
+
+
+Store hours
+
+When customers can expect a response to enquiries.
+Day	Hours
+Monday–Friday	9:00 AM – 6:00 PM
+Saturday	10:00 AM – 4:00 PM
+Sunday	Closed
+
+For digital downloads, clarify that purchases can still be completed outside business hours.
+
+
+Store logo
+
+No logo yet
+
+Upload PNG, JPG or WebP. A square image works best.
+
+
+Recommended: square image, 512 × 512 px or larger. Show a preview before saving.
+
+
+Store description
+
+A short introduction displayed on your public storefront.
+
+Gee Digital Store provides practical digital resources, templates, guides and creative tools designed to help individuals, creators and businesses work smarter. Browse our collection, purchase securely and receive your digital products conveniently.
+
+
+Store policies
+
+Explain your rules for purchases, delivery, refunds and customer support.
+
+Digital Delivery: Digital products are delivered electronically after successful payment.
+
+Refund Policy: Due to the nature of downloadable products, refunds are considered on a case-by-case basis where a product is defective, inaccessible or significantly different from its description, subject to applicable consumer protection laws.
+
+Product Usage: Purchased products are for the buyer's permitted use and must not be redistributed or resold without authorization.
+
+Support: Contact us through our listed email or WhatsApp for assistance.
+
+
+Store announcement
+
+A short promotional or informational message displayed prominently on your storefront.
+
+Welcome to Gee Digital Store! Explore our latest digital products and discover resources designed to make your work easier. Thank you for shopping with us!

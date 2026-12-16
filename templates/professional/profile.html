@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}{{ profile.display_name }} — Professional Portfolio{% endblock %}
+{% block meta_description %}{{ profile.bio|default:"Professional portfolio" }}{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+  const widget = document.getElementById('profile-ai-widget');
+  if (!widget) return;
+  const input = widget.querySelector('input[type="text"]');
+  const send = widget.querySelector('button[data-send]');
+  const messages = widget.querySelector('[data-messages]');
+  const typing = widget.querySelector('[data-typing]');
+  const context = {profile_id: widget.dataset.profileId, slug: widget.dataset.slug};
+  let conversationId = widget.dataset.conversationId || '';
+
+  function append(message, role) {
+    const div = document.createElement('div');
+    div.className = 'mb-2 px-3 py-2 rounded-2xl text-sm ' + (role === 'user' ? 'bg-gray-900 text-white ml-6' : 'bg-amber-100 text-gray-900 mr-6');
+    div.textContent = message;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function setTyping(show) {
+    typing.classList.toggle('hidden', !show);
+  }
+
+  async function sendMessage() {
+    const text = input.value.trim();
+    console.log('DEBUG sendMessage: text=', text, 'input.value=', input.value);
+    if (!text) return;
+    input.value = '';
+    append(text, 'user');
+    setTyping(true);
+    try {
+      const body = JSON.stringify({message: text, context: {...context, conversation_id: conversationId}});
+      console.log('DEBUG sendMessage: body=', body);
+      const res = await fetch('{% url "chat:start_profile_ai_chat" %}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''},
+        body: body,
+      });
+      const data = await res.json();
+      console.log('DEBUG sendMessage: response=', data);
+      if (data.message) append(data.message, 'assistant');
+      if (data.conversation_id) conversationId = data.conversation_id;
+    } catch (e) {
+      append('Sorry, something went wrong. Please try again.', 'assistant');
+    } finally {
+      setTyping(false);
+    }
+  }
+
+  send.addEventListener('click', sendMessage);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+});
+</script>
+{% endblock %}
+{% block content %}
+<main class="min-h-screen bg-slate-50 px-4 py-10 sm:px-6">
+  <div class="mx-auto max-w-4xl">
+    <a href="{% url 'explore_stores' %}" class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900"><i data-lucide="arrow-left" class="h-4 w-4"></i>Discover creators</a>
+
+    <header class="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+      <div class="h-28 bg-gradient-to-r from-slate-900 via-slate-800 to-amber-500 sm:h-40"></div>
+      <div class="px-6 pb-7 sm:px-9">
+        <div class="-mt-12 flex flex-wrap items-end gap-4 sm:-mt-14">
+          {% if profile.avatar %}
+            <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}" class="h-24 w-24 rounded-2xl border-4 border-white bg-white object-cover shadow-sm sm:h-28 sm:w-28">
+          {% else %}
+            <div class="flex h-24 w-24 items-center justify-center rounded-2xl border-4 border-white bg-amber-100 text-3xl font-bold text-amber-900 shadow-sm sm:h-28 sm:w-28">{{ profile.display_name|first|upper }}</div>
+          {% endif %}
+          {% if profile.is_hiring %}<span class="mb-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"><i data-lucide="briefcase" class="h-3.5 w-3.5"></i>Open to opportunities</span>{% endif %}
+        </div>
+        <h1 class="mt-4 text-3xl font-bold tracking-tight text-slate-950">{{ profile.display_name }}</h1>
+        <p class="mt-1 text-sm text-slate-500">@{{ profile.username_slug }}</p>
+        {% if profile.bio %}<p class="mt-4 max-w-2xl whitespace-pre-line text-base leading-7 text-slate-700">{{ profile.bio }}</p>{% endif %}
+
+        <nav aria-label="Professional contact links" class="mt-5 flex flex-wrap gap-2">
+          {% if profile.user.email %}<a href="mailto:{{ profile.user.email }}" class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white hover:bg-slate-700"><i data-lucide="mail" class="h-4 w-4"></i>Email</a>{% endif %}
+          {% if profile.website %}<a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><i data-lucide="globe" class="h-4 w-4"></i>Website</a>{% endif %}
+          {% if profile.twitter %}<a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><i data-lucide="twitter" class="h-4 w-4"></i>Twitter</a>{% endif %}
+          {% if profile.instagram %}<a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><i data-lucide="instagram" class="h-4 w-4"></i>Instagram</a>{% endif %}
+          {% for link in links %}<a href="{% url 'track_link' link.pk %}" class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><i data-lucide="{{ link.lucide_icon }}" class="h-4 w-4"></i>{{ link.title }}</a>{% endfor %}
+        </nav>
+      </div>
+    </header>
+
+    <div class="mt-5 grid gap-5 md:grid-cols-[minmax(0,1.3fr)_minmax(220px,.7fr)]">
+      <div class="space-y-5">
+        {% if projects %}
+          <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-bold text-slate-950">Selected projects</h2>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              {% for project in projects %}
+                <article class="rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-4 shadow-sm">
+                  <p class="mb-2 text-[10px] font-bold uppercase tracking-[.14em] text-amber-700">Project {{ forloop.counter|stringformat:"02d" }}</p>
+                  <a href="{{ project.url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 hover:text-amber-700">{{ project.title }}<i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i></a>
+                  {% if project.description %}<p class="mt-1.5 whitespace-pre-line text-sm leading-6 text-slate-600">{{ project.description }}</p>{% endif %}
+                </article>
+              {% endfor %}
+            </div>
+          </section>
+        {% endif %}
+        {% if experience_items %}
+          <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-bold text-slate-950">Experience</h2>
+            <div class="mt-4 space-y-3">
+              {% for item in experience_items %}
+                <article class="relative rounded-xl border border-slate-200 bg-white p-4 pl-10">
+                  <span class="absolute left-4 top-4 flex h-5 w-5 items-center justify-center rounded-full bg-amber-100 text-[10px] font-bold text-amber-900">{{ forloop.counter }}</span>
+                  <p class="whitespace-pre-line text-sm leading-6 text-slate-700">{{ item }}</p>
+                </article>
+              {% endfor %}
+            </div>
+          </section>
+        {% endif %}
+      </div>
+      {% if profile.skills %}
+        <aside class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 class="text-lg font-bold text-slate-950">Skills</h2>
+          <div class="mt-4 space-y-2">
+            {% for skill in skills %}
+              <div class="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700">
+                <i data-lucide="check" class="h-4 w-4 shrink-0 text-amber-700"></i>{{ skill }}
+              </div>
+            {% endfor %}
+          </div>
+        </aside>
+      {% endif %}
+    </div>
+
+    {% if profile.account_type == 'professional' %}
+    <section class="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-label="AI Assistant">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="flex items-center gap-2 text-lg font-bold text-slate-950"><i data-lucide="bot" class="h-5 w-5 text-amber-700"></i>Ask my AI Assistant</h2>
+        <span class="text-xs text-slate-500">Powered by my resume & portfolio</span>
+      </div>
+      <div id="profile-ai-widget" data-profile-id="{{ profile.pk }}" data-slug="{{ profile.username_slug }}" data-conversation-id="" class="rounded-xl border border-slate-200 bg-slate-50 p-4 max-h-96 overflow-y-auto">
+        <div data-messages class="space-y-2">
+          <div class="bg-amber-100 text-gray-900 px-3 py-2 rounded-2xl text-sm mr-6">
+            Hi! I'm {{ profile.professional_ai_config.assistant_name|default:"Career Assistant" }}. Ask me anything about {{ profile.display_name }}'s experience, skills, or projects.
+          </div>
+        </div>
+        <div data-typing class="hidden text-sm text-slate-500 italic">AI is typing…</div>
+        <form class="mt-4 flex gap-2" onsubmit="return false;">
+          {% csrf_token %}
+          <input type="text" placeholder="Ask about experience, skills, projects…" class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+          <button type="button" data-send class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-2 text-sm font-bold text-white hover:bg-amber-700"><i data-lucide="send" class="h-4 w-4"></i>Ask</button>
+        </form>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if not projects and not experience_items and not skills %}
+      <section class="mt-5 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600 shadow-sm">This portfolio is being updated. Please check back soon.</section>
+    {% endif %}
+    <p class="mt-8 text-center text-xs text-slate-400">Portfolio powered by Whosestore</p>
+  </div>
+</main>
+{% endblock %}

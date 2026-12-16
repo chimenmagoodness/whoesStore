@@ -1,0 +1,48 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h2 class="text-lg font-extrabold text-gray-950">Custom domains</h2>
+    <p class="text-xs text-gray-500">Verified storefront domains connected by Pro sellers.</p>
+  </div>
+</div>
+
+<div class="mt-4 overflow-x-auto rounded-2xl border border-yellow-100 bg-white">
+  <table class="w-full text-left text-xs">
+    <thead class="bg-yellow-50 text-[11px] uppercase tracking-wide text-gray-500">
+      <tr>
+        <th class="px-3 py-2">Domain</th>
+        <th class="px-3 py-2">Seller</th>
+        <th class="px-3 py-2">Status</th>
+        <th class="px-3 py-2">SSL</th>
+        <th class="px-3 py-2">DNS verified</th>
+        <th class="px-3 py-2">Last error</th>
+        <th class="px-3 py-2">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-yellow-50">
+      {% for d in domains %}
+        <tr>
+          <td class="px-3 py-2 font-semibold text-gray-900">{{ d.domain }}</td>
+          <td class="px-3 py-2 text-gray-600">@{{ d.profile.username_slug }}</td>
+          <td class="px-3 py-2">
+            <span class="rounded-full px-2 py-0.5 font-bold {% if d.status == 'active' %}bg-green-100 text-green-800{% elif d.status == 'failed' %}bg-red-100 text-red-700{% elif d.status == 'suspended' %}bg-gray-200 text-gray-700{% else %}bg-yellow-100 text-yellow-800{% endif %}">{{ d.get_status_display }}</span>
+          </td>
+          <td class="px-3 py-2 text-gray-600">{{ d.get_ssl_status_display }}</td>
+          <td class="px-3 py-2 text-gray-600">{% if d.is_verified %}Yes{% else %}No{% endif %}</td>
+          <td class="px-3 py-2 text-gray-500">{{ d.last_error|default:"—" }}</td>
+          <td class="px-3 py-2">
+            <div class="flex flex-wrap gap-1">
+              {% if d.status == 'suspended' %}
+                <form method="post">{% csrf_token %}<input type="hidden" name="action" value="reactivate_domain"><input type="hidden" name="domain_id" value="{{ d.pk }}"><button class="rounded-lg border border-green-300 px-2 py-1 text-green-700">Reactivate</button></form>
+              {% else %}
+                <form method="post">{% csrf_token %}<input type="hidden" name="action" value="suspend_domain"><input type="hidden" name="domain_id" value="{{ d.pk }}"><button class="rounded-lg border border-yellow-300 px-2 py-1 text-gray-700">Suspend</button></form>
+              {% endif %}
+              <form method="post" onsubmit="return confirm('Remove {{ d.domain }}?');">{% csrf_token %}<input type="hidden" name="action" value="remove_domain"><input type="hidden" name="domain_id" value="{{ d.pk }}"><button class="rounded-lg border border-red-200 px-2 py-1 text-red-700">Remove</button></form>
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="px-3 py-6 text-center text-gray-400">No custom domains connected yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

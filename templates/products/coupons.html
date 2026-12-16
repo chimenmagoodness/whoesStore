@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% load currency %}
+{% block title %}Coupons — Whosestore{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+
+  <!-- Header -->
+  <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-950">Coupons</h1>
+      <p class="mt-0.5 text-xs text-gray-500">Create discount codes and track how they're being used</p>
+    </div>
+    <div class="flex items-center gap-2 rounded-2xl border border-yellow-200 bg-white px-4 py-2.5 shadow-sm">
+      <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-yellow-100 text-yellow-800">
+        <i data-lucide="ticket" class="h-4 w-4"></i>
+      </div>
+      <div>
+        <p class="text-lg font-extrabold leading-none text-gray-950">{{ usage_count }}</p>
+        <p class="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-500">Confirmed uses</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form card -->
+  <div class="rounded-3xl border {% if edit_coupon %}border-2 border-yellow-400{% else %}border-yellow-200{% endif %} bg-white p-6 shadow-sm">
+    <h2 class="mb-5 flex items-center gap-2 text-base font-extrabold text-gray-950">
+      <i data-lucide="{% if edit_coupon %}edit-3{% else %}plus-circle{% endif %}" class="h-4 w-4 text-yellow-700"></i>
+      <span>{% if edit_coupon %}Edit coupon: {{ edit_coupon.code }}{% else %}Create a coupon{% endif %}</span>
+    </h2>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if edit_coupon %}<input type="hidden" name="coupon_id" value="{{ edit_coupon.pk }}" />{% endif %}
+
+      {% if form.non_field_errors %}
+        <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="grid gap-4 sm:grid-cols-2
+                  [&_label]:mb-1.5 [&_label]:block [&_label]:text-xs [&_label]:font-bold [&_label]:text-gray-700
+                  [&_input:not([type=checkbox])]:w-full [&_input:not([type=checkbox])]:rounded-xl [&_input:not([type=checkbox])]:border [&_input:not([type=checkbox])]:border-yellow-200 [&_input:not([type=checkbox])]:bg-yellow-50/40 [&_input:not([type=checkbox])]:px-3.5 [&_input:not([type=checkbox])]:py-2.5 [&_input:not([type=checkbox])]:text-sm [&_input:not([type=checkbox])]:text-gray-900 [&_input:not([type=checkbox])]:outline-none [&_input:not([type=checkbox])]:transition [&_input:not([type=checkbox])]:focus:border-yellow-400 [&_input:not([type=checkbox])]:focus:bg-white [&_input:not([type=checkbox])]:focus:ring-2 [&_input:not([type=checkbox])]:focus:ring-yellow-200
+                  [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-yellow-200 [&_select]:bg-yellow-50/40 [&_select]:px-3.5 [&_select]:py-2.5 [&_select]:text-sm [&_select]:outline-none [&_select]:focus:border-yellow-400 [&_select]:focus:ring-2 [&_select]:focus:ring-yellow-200
+                  [&_textarea]:w-full [&_textarea]:rounded-xl [&_textarea]:border [&_textarea]:border-yellow-200 [&_textarea]:bg-yellow-50/40 [&_textarea]:px-3.5 [&_textarea]:py-2.5 [&_textarea]:text-sm [&_textarea]:outline-none [&_textarea]:focus:border-yellow-400 [&_textarea]:focus:ring-2 [&_textarea]:focus:ring-yellow-200
+                  [&_input[type=checkbox]]:h-4 [&_input[type=checkbox]]:w-4 [&_input[type=checkbox]]:rounded [&_input[type=checkbox]]:accent-yellow-500">
+        {% for field in form %}
+          {% if field.is_hidden %}
+            {{ field }}
+          {% else %}
+            <div>
+              {% if field.field.widget.input_type == 'checkbox' %}
+                <label for="{{ field.id_for_label }}" class="!mb-0 flex cursor-pointer items-center gap-2.5 rounded-xl border border-yellow-200 bg-yellow-50/40 px-3.5 py-2.5 !text-sm">
+                  {{ field }}
+                  <span>{{ field.label }}</span>
+                </label>
+              {% else %}
+                {{ field.label_tag }}
+                {{ field }}
+              {% endif %}
+
+              {% if field.help_text %}
+                <p class="mt-1 text-[11px] text-gray-500">{{ field.help_text|safe }}</p>
+              {% endif %}
+              {% for error in field.errors %}
+                <p class="mt-1 text-[11px] font-semibold text-red-600">{{ error }}</p>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <div class="mt-6 flex flex-wrap gap-2">
+        <button type="submit"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-yellow-400 px-5 py-2.5 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500">
+          <i data-lucide="check" class="h-4 w-4"></i>
+          <span>Save coupon</span>
+        </button>
+        {% if edit_coupon %}
+          <a href="?"
+             class="rounded-xl border border-yellow-200 bg-white px-4 py-2.5 text-xs font-semibold text-gray-700 transition-colors hover:bg-yellow-50">
+            Cancel
+          </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Coupons table -->
+  <div class="mt-8 overflow-hidden rounded-3xl border border-yellow-200 bg-white shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[640px] text-left text-sm">
+        <thead>
+          <tr class="bg-yellow-50 text-[11px] font-extrabold uppercase tracking-wide text-gray-600">
+            <th class="px-5 py-3.5">Code</th>
+            <th class="px-5 py-3.5">Discount</th>
+            <th class="px-5 py-3.5">Usage</th>
+            <th class="px-5 py-3.5">Discounts total</th>
+            <th class="px-5 py-3.5">Status</th>
+            <th class="px-5 py-3.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-yellow-100">
+          {% for coupon in coupons %}
+            <tr class="transition-colors hover:bg-yellow-50/50">
+              <td class="px-5 py-4">
+                <span class="inline-block rounded-lg border border-dashed border-yellow-400 bg-yellow-50 px-2.5 py-1 font-mono text-xs font-extrabold tracking-wide text-yellow-900">{{ coupon.code }}</span>
+              </td>
+              <td class="px-5 py-4 font-semibold text-gray-900">
+                {% if coupon.discount_type == 'fixed' %}{{ coupon.discount_value|local_price:coupon.currency }}{% else %}{{ coupon.discount_value }}%{% endif %} <span class="text-xs font-medium text-gray-500">{{ coupon.get_discount_type_display }}</span>
+              </td>
+              <td class="px-5 py-4 text-gray-700">
+                <span class="font-bold text-gray-950">{{ coupon.usage_count }}</span>
+                <span class="text-gray-400">/ {{ coupon.max_uses|default:'∞' }}</span>
+              </td>
+              <td class="px-5 py-4 font-mono font-bold text-gray-950">{{ coupon.total_discount|default:'0.00'|local_price:coupon.currency }}</td>
+              <td class="px-5 py-4">
+                {% if coupon.is_active %}
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-bold text-green-800">
+                    <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>{{ coupon.is_active|yesno:"Active,Inactive" }}
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-bold text-gray-500">
+                    <span class="h-1.5 w-1.5 rounded-full bg-gray-400"></span>{{ coupon.is_active|yesno:"Active,Inactive" }}
+                  </span>
+                {% endif %}
+              </td>
+              <td class="px-5 py-4">
+                <div class="flex items-center justify-end gap-2">
+                  <a href="?edit={{ coupon.pk }}"
+                     class="inline-flex items-center gap-1 rounded-xl bg-gray-100 px-3 py-2 text-xs font-bold text-gray-800 transition-colors hover:bg-gray-200">
+                    <i data-lucide="edit-3" class="h-3.5 w-3.5"></i> Edit
+                  </a>
+                  <form method="post" action="{% url 'delete_coupon' coupon.pk %}"
+                        onsubmit="return confirm('Delete coupon {{ coupon.code|escapejs }}? This cannot be undone.')">
+                    {% csrf_token %}
+                    <button type="submit"
+                      class="inline-flex items-center gap-1 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-600 transition-colors hover:bg-red-100">
+                      <i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Delete
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="px-5 py-12 text-center">
+                <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-700">
+                  <i data-lucide="ticket" class="h-6 w-6"></i>
+                </div>
+                <p class="text-base font-bold text-gray-900">No coupons created</p>
+                <p class="mx-auto mt-1 max-w-sm text-xs text-gray-500">Use the form above to create your first discount code.</p>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+<!-- ── Date picker (Flatpickr) ── -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css" />
+<style>
+  /* Match the yellow Whosestore theme */
+  .flatpickr-calendar { border-radius: 1.25rem; border: 1px solid #fde68a; box-shadow: 0 10px 30px rgba(0,0,0,.12); font-family: inherit; }
+  .flatpickr-day.selected, .flatpickr-day.selected:hover { background: #facc15; border-color: #facc15; color: #111827; font-weight: 700; }
+  .flatpickr-day.today:not(.selected) { border-color: #facc15; }
+  .flatpickr-day:hover { background: #fef9c3; border-color: #fef9c3; }
+  .flatpickr-day.flatpickr-disabled { color: #d1d5db; }
+  .flatpickr-months .flatpickr-month, .flatpickr-current-month .flatpickr-monthDropdown-months { font-weight: 800; }
+  span.flatpickr-weekday { color: #854d0e; font-weight: 700; }
+  .flatpickr-months .flatpickr-prev-month:hover svg,
+  .flatpickr-months .flatpickr-next-month:hover svg { fill: #ca8a04; }
+  .flatpickr-time input:hover, .flatpickr-time .flatpickr-am-pm:hover,
+  .flatpickr-time input:focus, .flatpickr-time .flatpickr-am-pm:focus { background: #fef9c3; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // ── Config: adjust if your field names differ ──
+    const START_MATCH = /(start|from)/i;
+    const END_MATCH   = /(end|until|expir)/i;
+
+    const form = document.querySelector("form[method='post']:not([action])");
+    if (!form) return;
+
+    const inputs = Array.from(form.querySelectorAll("input"))
+      .filter(i => ["text", "date", "datetime-local"].includes(i.type));
+
+    const startEl = inputs.find(i => START_MATCH.test(i.name));
+    const endEl   = inputs.find(i => END_MATCH.test(i.name));
+
+    function build(el, extra) {
+      if (!el) return null;
+      // Time is enabled automatically if the field already holds a time (DateTimeField).
+      // For a DateTimeField on an empty form, set FORCE_TIME = true below.
+      const FORCE_TIME = false;
+      const withTime = FORCE_TIME || /\d{1,2}:\d{2}/.test(el.value);
+      el.type = "text"; // swap native picker for Flatpickr
+      return flatpickr(el, Object.assign({
+        enableTime: withTime,
+        time_24hr: true,
+        dateFormat: withTime ? "Y-m-d H:i" : "Y-m-d",   // value submitted to Django
+        altInput: true,                                  // friendlier text shown to the user
+        altFormat: withTime ? "M j, Y · H:i" : "M j, Y",
+        allowInput: false,
+        disableMobile: true,                             // use the same styled picker on phones
+        monthSelectorType: "dropdown"
+      }, extra));
+    }
+
+    let endPicker = null;
+    const startPicker = build(startEl, {
+      onChange: function (dates) {
+        if (endPicker && dates[0]) endPicker.set("minDate", dates[0]); // end can't be before start
+      }
+    });
+    endPicker = build(endEl, {
+      onChange: function (dates) {
+        if (startPicker && dates[0]) startPicker.set("maxDate", dates[0]); // start can't be after end
+      }
+    });
+
+    // Apply limits for values already filled in (edit mode)
+    if (startPicker && endPicker) {
+      if (startPicker.selectedDates[0]) endPicker.set("minDate", startPicker.selectedDates[0]);
+      if (endPicker.selectedDates[0])   startPicker.set("maxDate", endPicker.selectedDates[0]);
+    }
+
+    // Make the picker inputs match the other fields (they inherit the form's input styles).
+    // Add a calendar cursor hint:
+    document.querySelectorAll(".flatpickr-input.input, input.flatpickr-input[readonly]")
+      .forEach(i => i.classList.add("cursor-pointer"));
+  });
+</script>
+{% endblock %}

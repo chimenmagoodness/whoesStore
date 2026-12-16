@@ -1,0 +1,26 @@
+{% extends "documentation/base.html" %}
+{% block docs_title %}{% if article %}Edit article{% else %}Write an article{% endif %}{% endblock %}
+
+{% block docs_content %}
+<div class="mx-auto max-w-3xl">
+  <h1 class="text-2xl font-extrabold text-gray-950">{% if article %}Edit your article{% else %}Write a community article{% endif %}</h1>
+  <p class="mt-2 text-sm text-gray-600">Share a problem, solution, guide, Q&amp;A or tip. Submitted articles are reviewed by a moderator before they appear publicly.</p>
+
+  <form method="post" enctype="multipart/form-data" class="mt-6 space-y-4 rounded-2xl border border-yellow-100 bg-white p-5 shadow-sm">
+    {% csrf_token %}
+    {% for field in form %}
+      <div>
+        <label class="mb-1 block text-xs font-bold text-gray-700">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<p class="mt-1 text-[11px] text-gray-400">{{ field.help_text }}</p>{% endif %}
+        {% for error in field.errors %}<p class="mt-1 text-[11px] text-red-600">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="flex flex-wrap gap-2 border-t border-yellow-100 pt-4">
+      <button name="submit" value="0" class="rounded-xl border border-yellow-300 bg-white px-4 py-2 text-sm font-bold text-gray-800 hover:bg-yellow-50">Save draft</button>
+      <button name="submit" value="1" class="rounded-xl bg-yellow-400 px-4 py-2 text-sm font-extrabold text-gray-950 hover:bg-yellow-500">Submit for review</button>
+      <a href="{% url 'docs_my_articles' %}" class="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

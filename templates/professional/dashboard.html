@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Professional Portfolio — Whosestore{% endblock %}
+{% block content %}
+<div class="flex min-h-[calc(100vh-4rem)] pb-16 lg:pb-0">
+  {% include "professional/_professional_nav.html" %}
+  <main class="flex-1 min-w-0 px-4 py-8 sm:px-6 lg:px-8 max-w-5xl">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.16em] text-yellow-700">Professional workspace</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-gray-950">Your career portfolio</h1>
+      <p class="mt-1.5 max-w-xl text-sm text-gray-600">Showcase your experience, skills, projects, and ways to contact you — without setting up a store.</p>
+    </div>
+    <a href="{% url 'public_profile' username_slug=profile.username_slug %}" target="_blank" rel="noopener" class="rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50">Preview portfolio</a>
+  </header>
+
+  <section class="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <div class="flex flex-wrap items-center gap-4">
+      {% if profile.avatar %}
+        <img src="{{ profile.avatar.url }}" alt="" class="h-16 w-16 rounded-full object-cover">
+      {% else %}
+        <div class="flex h-16 w-16 items-center justify-center rounded-full bg-yellow-100 text-xl font-bold text-yellow-900">{{ profile.display_name|first|upper }}</div>
+      {% endif %}
+      <div class="min-w-0 flex-1">
+        <h2 class="text-lg font-bold text-gray-950">{{ profile.display_name }}</h2>
+        <p class="text-sm text-gray-500">@{{ profile.username_slug }} · {{ project_count }} project{{ project_count|pluralize }} · {{ links|length }} contact link{{ links|length|pluralize }}</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="{% url 'edit_profile' %}" class="rounded-lg bg-yellow-300 px-3.5 py-2 text-sm font-semibold text-gray-950 hover:bg-yellow-400">Edit portfolio</a>
+        <a href="{% url 'manage_links' %}" class="rounded-lg border border-gray-200 px-3.5 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50">Manage links</a>
+        <a href="{% url 'professional_ai_settings' %}" class="rounded-lg border border-yellow-200 bg-yellow-50/60 px-3.5 py-2 text-sm font-semibold text-yellow-900 hover:bg-yellow-100">AI Assistant</a>
+      </div>
+    </div>
+    {% if profile.bio %}<p class="mt-5 max-w-3xl whitespace-pre-line text-sm leading-6 text-gray-700">{{ profile.bio }}</p>{% endif %}
+    {% if not profile.bio or not project_count or not profile.skills %}
+      <div class="mt-5 rounded-xl bg-gray-50 p-4 text-sm text-gray-600">
+        <p class="font-semibold text-gray-800">Complete your portfolio</p>
+        <p class="mt-1">Add a short bio, skills, experience, and project links so visitors can understand your work.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="mt-4 grid gap-3 sm:grid-cols-2">
+    <a href="{% url 'edit_profile' %}" class="rounded-xl border border-gray-200 bg-white p-4 hover:border-yellow-300">
+      <h2 class="text-sm font-bold text-gray-900">Experience &amp; skills</h2>
+      <p class="mt-1 text-xs text-gray-500">Keep your career highlights and skills up to date.</p>
+    </a>
+    <a href="{% url 'manage_links' %}" class="rounded-xl border border-gray-200 bg-white p-4 hover:border-yellow-300">
+      <h2 class="text-sm font-bold text-gray-900">Contact links</h2>
+      <p class="mt-1 text-xs text-gray-500">Add LinkedIn, GitHub, website, and other professional links.</p>
+    </a>
+  </section>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" class="min-h-full bg-slate-50">
+<head>
+  {% load static %}
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ page_title }} · Whosestore Admin{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','ui-sans-serif','system-ui']},colors:{honey:{400:'#fbbf24',500:'#f59e0b',700:'#b45309'}}}}}</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body{font-family:Inter,ui-sans-serif,system-ui}.admin-card{background:#fff;border:1px solid #e8eaed;border-radius:18px;box-shadow:0 3px 12px #17203308}
+    .admin-label{font-size:.67rem;letter-spacing:.11em;text-transform:uppercase;font-weight:800;color:#747b87}
+    .admin-input,.control-input{width:100%;border:1px solid #dfe3e8;background:#fff;border-radius:11px;padding:.7rem .85rem;font-size:.875rem;color:#171a20;outline:none}
+    .admin-input:focus,.control-input:focus{border-color:#d89400;box-shadow:0 0 0 3px #f5c94b35}
+    .admin-table{width:100%;border-collapse:collapse;min-width:640px}.admin-table th{font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:#858b95;text-align:left;font-weight:800;padding:.7rem .8rem;border-bottom:1px solid #eceef0}
+    .admin-table td{font-size:.8rem;color:#343942;padding:.85rem .8rem;border-bottom:1px solid #f0f1f3;vertical-align:middle}.admin-table tr:last-child td{border-bottom:0}.admin-scroll{overflow-x:auto}
+    .admin-pill{border-radius:99px;padding:.25rem .55rem;font-size:.67rem;font-weight:800;white-space:nowrap}.admin-btn{border-radius:9px;padding:.45rem .7rem;font-size:.7rem;font-weight:800;white-space:nowrap}
+    .admin-nav a{display:flex;align-items:center;gap:.7rem;border-radius:11px;padding:.7rem .8rem;font-size:.8rem;font-weight:700;color:#626975;transition:background .15s,color .15s}
+    .admin-nav a:hover,.admin-nav a.active{background:#fff6d8;color:#765000}.admin-nav a.active{box-shadow:inset 3px 0 #e7a800}
+  </style>
+</head>
+<body class="min-h-screen bg-[#f6f7f8] text-slate-900 antialiased">
+  <div class="min-h-screen lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
+    <div id="admin-sidebar-backdrop" class="fixed inset-0 z-40 bg-slate-950/45 opacity-0 pointer-events-none transition-opacity lg:hidden" aria-hidden="true"></div>
+    <aside id="admin-sidebar" class="fixed inset-y-0 left-0 z-50 flex w-[280px] -translate-x-full flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:h-screen lg:w-[250px] lg:translate-x-0">
+      <div class="flex items-center justify-between border-b border-slate-100 px-5 py-5">
+        <a href="{% url 'custom_platform_admin' %}" class="flex items-center gap-3">
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-300 text-xl">🛍️</span><span><strong class="block text-sm">Whosestore</strong><small class="text-xs text-slate-500">Platform administration</small></span>
+        </a>
+        <button id="admin-sidebar-close" type="button" aria-label="Close admin navigation" class="flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <nav class="admin-nav flex-1 space-y-1 overflow-y-auto p-3">
+        {% for item in nav_items %}<a href="{% url item.2 %}" class="{% if section == item.0 %}active{% endif %} shrink-0"><i data-lucide="{{ item.3 }}" class="h-4 w-4"></i><span>{{ item.1 }}</span></a>{% endfor %}
+      </nav>
+      <div class="border-t border-slate-100 p-4"><p class="admin-label">Signed in</p><p class="mt-1 truncate text-sm font-bold">{{ request.user.get_username }}</p><div class="mt-3 flex items-center justify-between"><span class="text-xs text-slate-500">Superuser</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-xs font-bold text-slate-600 hover:text-red-700">Log out</button></form></div></div>
+    </aside>
+    <div class="min-w-0 lg:col-start-2">
+      <header class="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-7">
+        <div class="flex min-w-0 items-center gap-3"><button id="admin-sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false" aria-label="Open admin navigation" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden"><i data-lucide="menu" class="h-5 w-5"></i></button><div class="min-w-0"><p class="admin-label">Whosestore / Administration</p><h1 class="truncate text-base font-extrabold">{{ page_title }}</h1></div></div>
+        <div class="flex items-center gap-3"><span class="hidden rounded-full px-2.5 py-1 text-[11px] font-extrabold sm:inline {% if platform_settings.maintenance_mode %}bg-red-50 text-red-700{% else %}bg-emerald-50 text-emerald-700{% endif %}">{% if platform_settings.maintenance_mode %}Maintenance on{% else %}Platform live{% endif %}</span><a href="{% url 'admin:index' %}" class="text-xs font-bold text-slate-600 hover:text-slate-950">Django admin ↗</a></div>
+      </header>
+      <main class="mx-auto max-w-[1450px] space-y-5 p-4 sm:p-6 lg:p-8">
+        {% if messages %}<div class="space-y-2">{% for message in messages %}<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{{ message }}</div>{% endfor %}</div>{% endif %}
+        {% block admin_content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const sidebar = document.getElementById('admin-sidebar');
+      const backdrop = document.getElementById('admin-sidebar-backdrop');
+      const toggle = document.getElementById('admin-sidebar-toggle');
+      const closeButton = document.getElementById('admin-sidebar-close');
+      if (!sidebar || !backdrop || !toggle) return;
+      function closeSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Open admin navigation');
+        document.body.classList.remove('overflow-hidden');
+      }
+      function openSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('opacity-0', 'pointer-events-none');
+        toggle.setAttribute('aria-expanded', 'true');
+        toggle.setAttribute('aria-label', 'Close admin navigation');
+        document.body.classList.add('overflow-hidden');
+      }
+      toggle.addEventListener('click', function () {
+        if (toggle.getAttribute('aria-expanded') === 'true') closeSidebar(); else openSidebar();
+      });
+      backdrop.addEventListener('click', closeSidebar);
+      if (closeButton) closeButton.addEventListener('click', closeSidebar);
+      sidebar.querySelectorAll('a').forEach(function (link) { link.addEventListener('click', closeSidebar); });
+      document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeSidebar(); });
+      window.addEventListener('resize', function () { if (window.innerWidth >= 1024) closeSidebar(); });
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>

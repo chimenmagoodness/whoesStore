@@ -1,0 +1,516 @@
+{% extends "base.html" %}
+{% load static badge_extras %}
+{% block title %}Achievements — Whosestore{% endblock %}
+
+{% block content %}
+<style>
+  @keyframes lh-achievement-pop {
+    0% { transform: scale(.92) translateY(12px); opacity: 0; }
+    55% { transform: scale(1.03) translateY(-2px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  @keyframes lh-achievement-glow {
+    0%, 100% { box-shadow: 0 14px 36px rgba(245, 158, 11, .12); }
+    50% { box-shadow: 0 18px 48px rgba(245, 158, 11, .30); }
+  }
+  @keyframes lh-bounce { 0%,100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-8px) rotate(-6deg); } 75% { transform: translateY(-3px) rotate(6deg); } }
+  @keyframes lh-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes lh-shine { 0% { transform: translateX(-130%) rotate(25deg); } 60%,100% { transform: translateX(130%) rotate(25deg); } }
+  @keyframes lh-confetti-fall {
+    0% { transform: translateY(0) rotate(0); opacity: 0; }
+    10% { opacity: 1; }
+    100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+  }
+
+  .lh-achievement-banner { animation: lh-achievement-pop .65s ease-out both, lh-achievement-glow 2.4s ease-in-out 3; }
+  .lh-achievement-card { animation: lh-achievement-pop .55s ease-out both; }
+  .lh-bounce { animation: lh-bounce 1.6s ease-in-out 3; }
+  .lh-float svg { animation: lh-float 3s ease-in-out infinite; }
+  .lh-shine { position: relative; overflow: hidden; }
+  .lh-shine::after {
+    content: ""; position: absolute; inset: -20% auto -20% 0; width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent);
+    animation: lh-shine 2.4s ease-in-out infinite;
+  }
+  .lh-confetti { position: absolute; top: -16px; border-radius: 2px; opacity: 0; animation: lh-confetti-fall linear 2 both; }
+  .lh-confetti.is-dot { border-radius: 9999px; }
+  .lh-confetti.is-star { border-radius: 0; clip-path: polygon(50% 0,61% 35%,98% 35%,68% 56%,79% 91%,50% 69%,21% 91%,32% 56%,2% 35%,39% 35%); }
+  .lh-confetti.is-sparkle { border-radius: 0; clip-path: polygon(50% 0,58% 40%,100% 50%,58% 60%,50% 100%,42% 60%,0 50%,42% 40%); }
+  .lh-confetti.is-burst { border-radius: 9999px; box-shadow: 8px 0 0 currentColor, -8px 0 0 currentColor, 0 8px 0 currentColor, 0 -8px 0 currentColor; background: transparent !important; }
+  @keyframes lh-confetti-sway {
+    0% { transform: translate(0, 0) rotate(-12deg); opacity: 0; }
+    10% { opacity: 1; }
+    25% { transform: translate(26px, 26vh) rotate(14deg); }
+    50% { transform: translate(-26px, 52vh) rotate(-10deg); }
+    75% { transform: translate(22px, 78vh) rotate(12deg); }
+    100% { transform: translate(-14px, 105vh) rotate(-6deg); opacity: 0; }
+  }
+  .lh-confetti.is-emoji { background: transparent !important; line-height: 1; animation-name: lh-confetti-sway; text-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  @keyframes lh-card-confetti {
+    0% { transform: translateY(-12px) rotate(0deg) scale(.7); opacity: 0; }
+    12% { opacity: 1; }
+    68% { opacity: .95; }
+    100% { transform: translateY(72px) rotate(420deg) scale(1); opacity: 0; }
+  }
+  @keyframes lh-card-sparkle {
+    0%, 100% { transform: scale(.7) rotate(0deg); opacity: .35; }
+    50% { transform: scale(1.2) rotate(45deg); opacity: 1; }
+  }
+  .lh-card-confetti { position: relative; }
+  .lh-card-confetti .lh-card-particle {
+    position: absolute; z-index: 8; pointer-events: none;
+    width: 7px; height: 11px; border-radius: 2px;
+    animation: lh-card-confetti 2.8s ease-out infinite;
+  }
+  .lh-card-confetti .lh-card-particle.dot { width: 8px; height: 8px; border-radius: 9999px; }
+  .lh-card-confetti .lh-card-particle.star,
+  .lh-card-confetti .lh-card-particle.sparkle {
+    width: 11px; height: 11px; border-radius: 0;
+    clip-path: polygon(50% 0,61% 35%,98% 35%,68% 56%,79% 91%,50% 69%,21% 91%,32% 56%,2% 35%,39% 35%);
+  }
+  .lh-card-confetti .lh-card-particle.sparkle {
+    clip-path: polygon(50% 0,58% 40%,100% 50%,58% 60%,50% 100%,42% 60%,0 50%,42% 40%);
+  }
+  .lh-card-spark { position: absolute; z-index: 7; width: 15px; height: 15px; pointer-events: none; filter: drop-shadow(0 0 5px currentColor); animation: lh-card-sparkle 1.35s ease-in-out infinite; }
+  .lh-card-spark::before, .lh-card-spark::after { content: ''; position: absolute; inset: 45% 0 auto; height: 1.5px; background: currentColor; }
+  .lh-card-spark::after { transform: rotate(90deg); }
+  #achievement-share-backdrop { transition: opacity .18s ease; }
+  #achievement-share-modal { transition: transform .22s ease, opacity .18s ease; }
+  #achievement-share-backdrop.is-open { opacity: 1; }
+  #achievement-share-backdrop.is-open #achievement-share-modal { transform: translateY(0) scale(1); opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lh-achievement-banner, .lh-achievement-card, .lh-bounce, .lh-float svg, .lh-shine::after,
+    .lh-card-confetti .lh-card-particle, .lh-card-spark { animation: none; }
+    #confetti-layer, .lh-card-particles { display: none; }
+  }
+</style>
+
+{% if has_new_achievements %}
+<div id="confetti-layer" class="pointer-events-none fixed inset-0 z-[120] overflow-hidden" aria-hidden="true"></div>
+{% endif %}
+
+<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <!-- Header -->
+  <div class="mb-6 flex items-start gap-3">
+    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-yellow-400 text-gray-950 shadow-sm"><i data-lucide="trophy" class="h-5 w-5"></i></div>
+    <div>
+      <p class="text-[11px] font-extrabold uppercase tracking-wide text-yellow-700">Seller achievements</p>
+      <h1 class="text-2xl font-extrabold text-gray-950">Your store and product badges</h1>
+      <p class="mt-1 text-xs text-gray-500">Organic rankings, published positions, and verified performance milestones.</p>
+    </div>
+  </div>
+
+  <!-- Congratulations (new achievements) -->
+  {% if has_new_achievements %}
+  <section class="lh-achievement-banner relative mb-6 overflow-hidden rounded-3xl border border-yellow-300 bg-gradient-to-br from-yellow-100 via-amber-50 to-yellow-100 p-5 sm:p-7" aria-label="New achievements">
+    <div class="relative">
+      <div class="flex items-center gap-4">
+        <div class="lh-bounce flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-yellow-400 text-gray-950 shadow-md"><i data-lucide="trophy" class="h-7 w-7"></i></div>
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-widest text-yellow-800">Congratulations!</p>
+          <h2 class="mt-1 text-lg font-extrabold text-gray-950 sm:text-xl">You earned {{ celebrations|length }} new achievement{{ celebrations|length|pluralize }} 🎉</h2>
+          <p class="mt-1 text-xs text-gray-600">Your hard work is showing. Here's what's new:</p>
+        </div>
+      </div>
+
+      <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {% for c in celebrations %}
+        <article class="lh-achievement-card flex items-center gap-3 rounded-2xl border border-yellow-200 bg-white/90 p-3 shadow-sm" style="animation-delay: {{ forloop.counter0|add:'1' }}00ms">
+          <span class="lh-shine inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white {% if c.medal == 'gold' %}ring-2 ring-amber-400{% elif c.medal == 'silver' %}ring-2 ring-slate-400{% elif c.medal == 'bronze' %}ring-2 ring-orange-700{% else %}ring-1 ring-yellow-200{% endif %}">
+            <svg class="h-full w-full p-1" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="{{ c.title }}"><use href="#lh-b-{{ c.symbol }}"/></svg>
+          </span>
+          <div class="min-w-0">
+            <span class="inline-flex rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white">New</span>
+            <h3 class="mt-0.5 truncate text-sm font-extrabold text-gray-950">{{ c.title }}</h3>
+            <p class="truncate text-xs text-gray-700">
+              {% if c.rank %}<span class="font-extrabold {% if c.hot %}text-amber-700{% else %}text-gray-900{% endif %}">#{{ c.rank }}</span>{% if c.scope %} in {{ c.scope }}{% endif %}{% elif c.scope %}{{ c.scope }}{% else %}Whosestore verified{% endif %}
+            </p>
+            <p class="truncate text-[10px] text-gray-500">{{ c.entity }} · {{ c.label }}</p>
+          </div>
+          <button type="button" data-share-badge data-share-title="{{ c.title }} — {{ c.entity }}" data-share-url="{{ c.share_url }}" data-share-text="{{ c.entity }} earned the {{ c.title }} achievement on Whosestore." class="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-yellow-200 bg-white text-gray-700 transition-colors hover:border-yellow-400 hover:text-yellow-800" aria-label="Share {{ c.title }} achievement"><i data-lucide="share-2" class="h-4 w-4"></i></button>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% elif total_achievements %}
+  <section class="lh-achievement-card mb-6 flex items-center gap-3 rounded-2xl border border-yellow-200 bg-yellow-50/60 px-4 py-3" aria-label="Achievement summary">
+    <span class="lh-bounce inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-yellow-200 text-yellow-800"><i data-lucide="medal" class="h-5 w-5"></i></span>
+    <p class="text-xs text-gray-700"><strong class="text-gray-950">Well done!</strong> You hold {{ total_achievements }} achievement{{ total_achievements|pluralize }}. Keep growing to earn more.</p>
+  </section>
+  {% endif %}
+
+  <div id="achievement-share-backdrop" class="fixed inset-0 z-[140] flex items-end justify-center bg-slate-950/55 p-4 opacity-0 pointer-events-none sm:items-center" aria-hidden="true">
+    <section id="achievement-share-modal" role="dialog" aria-modal="true" aria-labelledby="achievement-share-title" class="w-full max-w-md translate-y-6 scale-[.98] rounded-[1.75rem] border border-yellow-200 bg-white p-5 opacity-0 shadow-2xl sm:p-6">
+      <div class="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-widest text-yellow-700">Share achievement</p>
+          <h2 id="achievement-share-title" class="mt-1 text-lg font-extrabold text-gray-950">Share your badge</h2>
+          <p id="achievement-share-summary" class="mt-1 text-xs text-gray-500">Choose a platform to share this achievement.</p>
+        </div>
+        <button type="button" id="achievement-share-close" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-yellow-200 text-gray-600 hover:bg-yellow-50" aria-label="Close share options"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <button type="button" data-share-platform="native" class="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-yellow-100 bg-yellow-50/50 px-2 text-[11px] font-bold text-gray-800 hover:border-yellow-300"><i data-lucide="share-2" class="h-5 w-5 text-yellow-700"></i>More</button>
+        <button type="button" data-share-platform="whatsapp" class="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-yellow-100 bg-white px-2 text-[11px] font-bold text-gray-800 hover:border-yellow-300"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>WhatsApp</button>
+        <button type="button" data-share-platform="facebook" class="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-yellow-100 bg-white px-2 text-[11px] font-bold text-gray-800 hover:border-yellow-300"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>Facebook</button>
+        <button type="button" data-share-platform="x" class="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-yellow-100 bg-white px-2 text-[11px] font-bold text-gray-800 hover:border-yellow-300"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>X</button>
+        <button type="button" data-share-platform="linkedin" class="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-yellow-100 bg-white px-2 text-[11px] font-bold text-gray-800 hover:border-yellow-300"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="#0A66C2"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</button>
+        <button type="button" data-share-platform="telegram" class="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-yellow-100 bg-white px-2 text-[11px] font-bold text-gray-800 hover:border-yellow-300"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="#0088cc"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>Telegram</button>
+        <button type="button" data-share-platform="email" class="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-yellow-100 bg-white px-2 text-[11px] font-bold text-gray-800 hover:border-yellow-300"><i data-lucide="mail" class="h-5 w-5 text-red-500"></i>Email</button>
+        <button type="button" data-share-platform="instagram" class="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-yellow-100 bg-white px-2 text-[11px] font-bold text-gray-800 hover:border-yellow-300"><i data-lucide="instagram" class="h-5 w-5 text-pink-600"></i>Instagram</button>
+        <button type="button" data-share-platform="copy" class="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-yellow-100 bg-white px-2 text-[11px] font-bold text-gray-800 hover:border-yellow-300"><i data-lucide="link" class="h-5 w-5 text-gray-600"></i>Copy link</button>
+      </div>
+      <p id="achievement-share-status" role="status" aria-live="polite" class="mt-4 min-h-4 text-center text-xs font-semibold text-gray-600"></p>
+    </section>
+  </div>
+
+  <!-- Store -->
+  <section class="mb-6 rounded-3xl border border-yellow-200 bg-white p-5 shadow-sm sm:p-6">
+    <div class="mb-5 flex items-center justify-between gap-3">
+      <div>
+        <p class="text-[10px] font-bold uppercase tracking-widest text-yellow-700">Store</p>
+        <h2 class="mt-1 text-base font-extrabold text-gray-950">{{ profile.store_name|default:profile.display_name }}</h2>
+      </div>
+      <span class="rounded-full bg-yellow-100 px-3 py-1 text-[11px] font-bold text-yellow-900">{{ store_badges|length }} achievement{{ store_badges|length|pluralize }}</span>
+    </div>
+
+    {% if store_badges %}
+      {% with rank_summary=store_badges|badge_rank_summary %}
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {% for badge in store_icons %}
+          {% if not badge.overflow %}
+          <article class="lh-achievement-card lh-card-confetti relative overflow-hidden rounded-3xl border {% if badge.key in new_store_keys %}border-yellow-300{% else %}border-yellow-100{% endif %} bg-gradient-to-b from-yellow-50 via-white to-white p-4 text-center shadow-sm" style="animation-delay: {{ forloop.counter0|add:'1' }}00ms">
+            {% if badge.key in new_store_keys %}<span class="absolute right-3 top-3 z-10 rounded-full bg-red-600 px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-white">New</span>{% endif %}
+            <div class="absolute left-1/2 top-3 h-32 w-32 -translate-x-1/2 rounded-full {% if badge.medal == 'gold' %}bg-amber-200/60{% elif badge.medal == 'silver' %}bg-slate-200/70{% elif badge.medal == 'bronze' %}bg-orange-200/60{% else %}bg-yellow-200/60{% endif %} blur-2xl" aria-hidden="true"></div>
+            <div class="lh-card-particles absolute left-5 top-10 z-9" aria-hidden="true"><span class="lh-card-spark text-yellow-500"></span></div>
+            <div class="lh-card-particles absolute right-6 top-16 z-9" aria-hidden="true"><span class="lh-card-spark text-amber-500"></span></div>
+            <div class="lh-card-particles" aria-hidden="true">
+              <span class="lh-card-particle" style="left:11%; top:18%; background:#fbbf24; animation-delay:.05s"></span>
+              <span class="lh-card-particle dot" style="left:20%; top:28%; background:#3b82f6; animation-delay:.28s"></span>
+              <span class="lh-card-particle star" style="right:17%; top:20%; background:#ec4899; animation-delay:.12s"></span>
+              <span class="lh-card-particle sparkle" style="right:9%; top:34%; background:#10b981; animation-delay:.38s"></span>
+              <span class="lh-card-particle dot" style="left:82%; top:48%; background:#8b5cf6; animation-delay:.55s"></span>
+            </div>
+            <div class="relative flex flex-col items-center pt-3">
+              <span class="lh-float {% if badge.key in new_store_keys %}lh-shine{% endif %} inline-flex h-28 w-28 shrink-0 items-center justify-center rounded-[2rem] bg-white/95 {% if badge.medal == 'gold' %}ring-4 ring-amber-300{% elif badge.medal == 'silver' %}ring-4 ring-slate-300{% elif badge.medal == 'bronze' %}ring-4 ring-orange-300{% else %}ring-4 ring-yellow-200{% endif %} shadow-xl">
+                <svg class="h-full w-full p-2" width="112" height="112" viewBox="0 0 64 64" role="img" aria-label="{{ badge.title }}"><use href="#lh-b-{{ badge.symbol }}"/></svg>
+              </span>
+              <div class="mt-4 min-w-0">
+                <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-yellow-700">Whosestore store badge</p>
+                <h3 class="mt-1 text-base font-extrabold text-gray-950">{{ badge.title }}</h3>
+                <p class="mt-1 text-xs text-gray-600">
+                  {% if badge.rank %}<span class="font-extrabold {% if badge.hot %}text-amber-700{% else %}text-gray-900{% endif %}">#{{ badge.rank }}</span>{% if badge.scope %} in {{ badge.scope }}{% endif %}{% elif badge.scope %}{{ badge.scope }}{% else %}Whosestore verified{% endif %}
+                </p>
+              </div>
+              <dl class="mt-4 grid w-full grid-cols-2 gap-2 text-left">
+                <div class="rounded-xl border border-yellow-100 bg-white/80 px-3 py-2">
+                  <dt class="text-[9px] font-extrabold uppercase tracking-wide text-gray-400">Achievement</dt>
+                  <dd class="mt-0.5 truncate text-[11px] font-extrabold text-gray-900">{{ badge.title }}</dd>
+                </div>
+                <div class="rounded-xl border border-yellow-100 bg-white/80 px-3 py-2">
+                  <dt class="text-[9px] font-extrabold uppercase tracking-wide text-gray-400">Entity</dt>
+                  <dd class="mt-0.5 truncate text-[11px] font-extrabold text-gray-900">{{ profile.store_name|default:profile.display_name }}</dd>
+                </div>
+                <div class="rounded-xl border border-yellow-100 bg-white/80 px-3 py-2">
+                  <dt class="text-[9px] font-extrabold uppercase tracking-wide text-gray-400">Ranking</dt>
+                  <dd class="mt-0.5 truncate text-[11px] font-extrabold text-gray-900">{% if badge.rank %}Position #{{ badge.rank }}{% elif badge.scope %}{{ badge.scope }}{% else %}Organic ranking{% endif %}</dd>
+                </div>
+                <div class="rounded-xl border border-yellow-100 bg-white/80 px-3 py-2">
+                  <dt class="text-[9px] font-extrabold uppercase tracking-wide text-gray-400">Status</dt>
+                  <dd class="mt-0.5 truncate text-[11px] font-extrabold {% if badge.key in new_store_keys %}text-red-600{% else %}text-green-700{% endif %}">{% if badge.key in new_store_keys %}New achievement{% else %}Currently earned{% endif %}</dd>
+                </div>
+              </dl>
+              <button type="button" data-share-badge data-share-title="{{ badge.title }} — {{ profile.store_name|default:profile.display_name }}" data-share-url="{{ badge.share_url }}" data-share-text="My {{ profile.store_name|default:profile.display_name }} store earned the {{ badge.title }} achievement on Whosestore." class="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-yellow-300 bg-white text-xs font-extrabold text-gray-800 transition-colors hover:border-yellow-400 hover:bg-yellow-50" aria-label="Share {{ badge.title }} badge"><i data-lucide="share-2" class="h-4 w-4"></i>Share badge</button>
+            </div>
+          </article>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% if rank_summary.ranks %}
+      <div class="mt-4 rounded-2xl border border-yellow-200 bg-yellow-50 px-4 py-3">
+        <p class="text-xs font-extrabold text-gray-950">Current Top 100 positions</p>
+        <p class="mt-1 text-xs leading-relaxed text-gray-600">
+          {% for rank in rank_summary.ranks %}{% if not forloop.first %}{% if forloop.last %}, and {% else %}, {% endif %}{% endif %}<strong>#{{ rank.rank }}</strong> in {{ rank.caption }}{% endfor %}
+        </p>
+      </div>
+      {% endif %}
+      {% endwith %}
+    {% else %}
+      <div class="rounded-2xl border border-dashed border-yellow-200 bg-yellow-50/40 px-4 py-8 text-center">
+        <p class="text-sm font-bold text-gray-900">No store achievements yet</p>
+        <p class="mt-1 text-xs text-gray-500">Earn your first badge by improving verified sales, ratings, and recent activity.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Products -->
+  <section class="rounded-3xl border border-yellow-200 bg-white p-5 shadow-sm sm:p-6">
+    <div class="mb-5">
+      <p class="text-[10px] font-bold uppercase tracking-widest text-yellow-700">Products</p>
+      <h2 class="mt-1 text-base font-extrabold text-gray-950">Product achievements</h2>
+    </div>
+
+    {% if products %}
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {% for product in products %}
+          {% for badge in product.icons %}
+            {% if not badge.overflow %}
+            <article class="lh-achievement-card lh-card-confetti relative overflow-hidden rounded-3xl border {% if badge.key in product.new_keys %}border-yellow-300{% else %}border-yellow-100{% endif %} bg-gradient-to-b from-yellow-50 via-white to-white text-center shadow-sm" style="animation-delay: {{ forloop.counter0|add:'1' }}00ms">
+              {% if product.thumbnail_url %}
+                <img src="{{ product.thumbnail_url }}" alt="{{ product.title }}" loading="lazy" class="h-24 w-full object-cover opacity-95">
+              {% else %}
+                <div class="flex h-24 items-center justify-center bg-yellow-50 text-yellow-700"><i data-lucide="package" class="h-8 w-8"></i></div>
+              {% endif %}
+              <div class="lh-card-particles absolute left-5 top-32 z-9" aria-hidden="true"><span class="lh-card-spark text-yellow-500"></span></div>
+              <div class="lh-card-particles absolute right-6 top-40 z-9" aria-hidden="true"><span class="lh-card-spark text-pink-500"></span></div>
+              <div class="lh-card-particles" aria-hidden="true">
+                <span class="lh-card-particle dot" style="left:10%; top:34%; background:#fbbf24; animation-delay:.08s"></span>
+                <span class="lh-card-particle star" style="right:12%; top:38%; background:#3b82f6; animation-delay:.32s"></span>
+                <span class="lh-card-particle sparkle" style="left:82%; top:54%; background:#ec4899; animation-delay:.46s"></span>
+                <span class="lh-card-particle dot" style="left:18%; top:58%; background:#10b981; animation-delay:.62s"></span>
+              </div>
+              <div class="relative p-4">
+                <p class="mb-3 text-[10px] font-bold uppercase tracking-widest text-yellow-700">{{ product.title }}</p>
+                <div class="flex flex-col items-center">
+                  <span class="lh-float {% if badge.key in product.new_keys %}lh-shine{% endif %} inline-flex h-28 w-28 shrink-0 items-center justify-center rounded-[2rem] bg-white {% if badge.medal == 'gold' %}ring-2 ring-amber-400{% elif badge.medal == 'silver' %}ring-2 ring-slate-400{% elif badge.medal == 'bronze' %}ring-2 ring-orange-700{% endif %}">
+                    <svg class="h-full w-full p-0.5" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="{{ badge.title }}"><use href="#lh-b-{{ badge.symbol }}"/></svg>
+                  </span>
+                  <div class="mt-4 min-w-0">
+                    <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-yellow-700">Whosestore product badge</p>
+                    <h3 class="mt-1 text-base font-extrabold text-gray-950">{{ badge.title }}</h3>
+                    <p class="mt-1 text-xs text-gray-600">
+                      {% if badge.rank %}<span class="font-extrabold {% if badge.hot %}text-amber-700{% else %}text-gray-900{% endif %}">#{{ badge.rank }}</span>{% if badge.scope %} in {{ badge.scope }}{% endif %}{% elif badge.scope %}{{ badge.scope }}{% else %}Whosestore verified{% endif %}
+                    </p>
+                  </div>
+                  <dl class="mt-4 grid w-full grid-cols-2 gap-2 text-left">
+                    <div class="rounded-xl border border-yellow-100 bg-white/80 px-3 py-2">
+                      <dt class="text-[9px] font-extrabold uppercase tracking-wide text-gray-400">Achievement</dt>
+                      <dd class="mt-0.5 truncate text-[11px] font-extrabold text-gray-900">{{ badge.title }}</dd>
+                    </div>
+                    <div class="rounded-xl border border-yellow-100 bg-white/80 px-3 py-2">
+                      <dt class="text-[9px] font-extrabold uppercase tracking-wide text-gray-400">Entity</dt>
+                      <dd class="mt-0.5 truncate text-[11px] font-extrabold text-gray-900">{{ product.title }}</dd>
+                    </div>
+                    <div class="rounded-xl border border-yellow-100 bg-white/80 px-3 py-2">
+                      <dt class="text-[9px] font-extrabold uppercase tracking-wide text-gray-400">Ranking</dt>
+                      <dd class="mt-0.5 truncate text-[11px] font-extrabold text-gray-900">{% if badge.rank %}Position #{{ badge.rank }}{% elif badge.scope %}{{ badge.scope }}{% else %}Organic ranking{% endif %}</dd>
+                    </div>
+                    <div class="rounded-xl border border-yellow-100 bg-white/80 px-3 py-2">
+                      <dt class="text-[9px] font-extrabold uppercase tracking-wide text-gray-400">Status</dt>
+                      <dd class="mt-0.5 truncate text-[11px] font-extrabold {% if badge.key in product.new_keys %}text-red-600{% else %}text-green-700{% endif %}">{% if badge.key in product.new_keys %}New achievement{% else %}Currently earned{% endif %}</dd>
+                    </div>
+                  </dl>
+                  {% if badge.key in product.new_keys %}<span class="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white">New</span>{% endif %}
+                </div>
+                <button type="button" data-share-badge data-share-title="{{ badge.title }} — {{ product.title }}" data-share-url="{{ badge.share_url }}" data-share-text="{{ product.title }} earned the {{ badge.title }} achievement on Whosestore." class="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-yellow-300 bg-white text-xs font-extrabold text-gray-800 transition-colors hover:border-yellow-400 hover:bg-yellow-50" aria-label="Share {{ badge.title }} badge for {{ product.title }}"><i data-lucide="share-2" class="h-4 w-4"></i>Share badge</button>
+              </div>
+            </article>
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="rounded-2xl border border-dashed border-yellow-200 px-4 py-8 text-center">
+        <p class="text-sm font-bold text-gray-900">No product achievements yet</p>
+        <p class="mt-1 text-xs text-gray-500">Products that earn a badge will appear here.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+  (function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var cards = document.querySelectorAll('.lh-card-confetti');
+    var colors = ['#f59e0b', '#fbbf24', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#f97316'];
+    cards.forEach(function (card, cardIndex) {
+      var existing = card.querySelector('.lh-card-particles-generated');
+      if (existing) existing.remove();
+      var layer = document.createElement('div');
+      layer.className = 'lh-card-particles lh-card-particles-generated';
+      layer.setAttribute('aria-hidden', 'true');
+      for (var i = 0; i < 18; i++) {
+        var particle = document.createElement('span');
+        var type = i % 5 === 0 ? ' dot' : (i % 5 === 1 ? ' star' : (i % 5 === 2 ? ' sparkle' : ''));
+        particle.className = 'lh-card-particle' + type;
+        particle.style.left = (8 + ((i * 29 + cardIndex * 11) % 84)) + '%';
+        particle.style.top = (10 + ((i * 17 + cardIndex * 7) % 46)) + '%';
+        particle.style.background = colors[(i + cardIndex) % colors.length];
+        particle.style.animationDelay = ((i % 9) * 0.16) + 's';
+        particle.style.animationDuration = (2.2 + (i % 4) * 0.35) + 's';
+        layer.appendChild(particle);
+      }
+      card.insertBefore(layer, card.firstChild);
+    });
+  })();
+</script>
+
+<script>
+  (function () {
+    var layer = document.getElementById('confetti-layer');
+    if (!layer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var colors = ['#f59e0b', '#fbbf24', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#f97316'];
+    var types = ['', ' is-dot', ' is-star', ' is-sparkle', ' is-burst'];
+    var emojiReel = ['🎉', '🎀', '🎊', '🎉', '✨', '🏆', '🎉', '🎀'];
+    var DURATION_MS = 10000;
+    var startedAt = Date.now();
+    var spawned = 0;
+    function spawnConfetti(count) {
+      var remaining = DURATION_MS - (Date.now() - startedAt);
+      if (remaining <= 0) return;
+      for (var n = 0; n < count; n++) {
+        var i = spawned++;
+        var s = document.createElement('span');
+        s.style.left = (Math.random() * 100) + '%';
+        if (i % 4 === 3) {
+          s.className = 'lh-confetti is-emoji';
+          s.textContent = emojiReel[Math.floor(Math.random() * emojiReel.length)];
+          s.style.fontSize = (17 + Math.random() * 13) + 'px';
+        } else {
+          var shape = types[i % types.length];
+          s.className = 'lh-confetti' + shape;
+          s.style.color = colors[i % colors.length];
+          s.style.background = shape.indexOf('burst') === -1 ? colors[i % colors.length] : 'transparent';
+          s.style.width = (5 + Math.random() * 7) + 'px';
+          s.style.height = (5 + Math.random() * 9) + 'px';
+        }
+        s.style.animationDelay = (Math.random() * 0.25) + 's';
+        s.style.animationDuration = (Math.min(2400 + Math.random() * 1800, remaining) / 1000) + 's';
+        layer.appendChild(s);
+      }
+    }
+    spawnConfetti(70);
+    var spawner = setInterval(function () {
+      spawnConfetti(5);
+      if (Date.now() - startedAt >= DURATION_MS) clearInterval(spawner);
+    }, 160);
+    setTimeout(function () { layer.remove(); }, DURATION_MS + 400);
+
+    document.querySelectorAll('[data-share-badge]').forEach(function (button) {
+      button.addEventListener('click', async function () {
+        var url = new URL(button.dataset.shareUrl, window.location.origin).href;
+        var data = { title: button.dataset.shareTitle, text: button.dataset.shareText, url: url };
+        if (navigator.share) {
+          try { await navigator.share(data); return; } catch (error) { if (error.name === 'AbortError') return; }
+        }
+        try {
+          await navigator.clipboard.writeText(url);
+          button.dataset.originalLabel = button.innerHTML;
+          button.innerHTML = '<i data-lucide="check" class="h-4 w-4"></i> Link copied';
+          if (window.lucide) window.lucide.createIcons();
+          setTimeout(function () { button.innerHTML = button.dataset.originalLabel; if (window.lucide) window.lucide.createIcons(); }, 1800);
+        } catch (error) {
+          window.prompt('Copy this badge link:', url);
+        }
+      });
+    });
+  })();
+</script>
+{% block extra_js %}
+<script>
+  (function () {
+    var backdrop = document.getElementById('achievement-share-backdrop');
+    var modal = document.getElementById('achievement-share-modal');
+    var closeButton = document.getElementById('achievement-share-close');
+    var status = document.getElementById('achievement-share-status');
+    var summary = document.getElementById('achievement-share-summary');
+    var current = null;
+    if (!backdrop || !modal) return;
+
+    function openModal(button) {
+      current = {
+        url: new URL(button.dataset.shareUrl, window.location.origin).href,
+        title: button.dataset.shareTitle || 'Whosestore achievement',
+        text: button.dataset.shareText || 'Whosestore achievement',
+      };
+      if (summary) summary.textContent = current.title;
+      if (status) status.textContent = '';
+      backdrop.classList.add('is-open');
+      backdrop.classList.remove('pointer-events-none');
+      backdrop.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      if (closeButton) closeButton.focus();
+    }
+
+    function closeModal() {
+      backdrop.classList.remove('is-open');
+      backdrop.classList.add('pointer-events-none');
+      backdrop.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    async function copyLink() {
+      if (!current) return false;
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(current.url);
+        return true;
+      }
+      var input = document.createElement('textarea');
+      input.value = current.url;
+      input.setAttribute('readonly', '');
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      document.body.appendChild(input);
+      input.select();
+      var copied = document.execCommand('copy');
+      document.body.removeChild(input);
+      if (!copied) window.prompt('Copy this badge link:', current.url);
+      return copied;
+    }
+
+    document.querySelectorAll('[data-share-badge]').forEach(function (button) {
+      button.addEventListener('click', function () { openModal(button); });
+    });
+
+    if (closeButton) closeButton.addEventListener('click', closeModal);
+    backdrop.addEventListener('click', function (event) { if (event.target === backdrop) closeModal(); });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeModal(); });
+
+    document.querySelectorAll('[data-share-platform]').forEach(function (button) {
+      button.addEventListener('click', async function () {
+        if (!current) return;
+        var platform = button.dataset.sharePlatform;
+        var encodedUrl = encodeURIComponent(current.url);
+        var encodedText = encodeURIComponent(current.text);
+        var shareUrl = '';
+
+        if (platform === 'native') {
+          if (navigator.share) {
+            try { await navigator.share({ title: current.title, text: current.text, url: current.url }); if (status) status.textContent = 'Shared successfully.'; return; }
+            catch (error) { if (error.name === 'AbortError') return; }
+          }
+          platform = 'copy';
+        }
+
+        if (platform === 'copy') {
+          try {
+            var copied = await copyLink();
+            if (copied && status) status.textContent = 'Badge link copied.';
+          } catch (error) {
+            if (status) status.textContent = 'Could not copy the link.';
+          }
+          return;
+        }
+        if (platform === 'whatsapp') shareUrl = 'https://wa.me/?text=' + encodedText + '%20' + encodedUrl;
+        if (platform === 'facebook') shareUrl = 'https://www.facebook.com/sharer/sharer.php?u=' + encodedUrl;
+        if (platform === 'x') shareUrl = 'https://twitter.com/intent/tweet?text=' + encodedText + '&url=' + encodedUrl;
+        if (platform === 'linkedin') shareUrl = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodedUrl;
+        if (platform === 'telegram') shareUrl = 'https://t.me/share/url?url=' + encodedUrl + '&text=' + encodedText;
+        if (platform === 'email') shareUrl = 'mailto:?subject=' + encodeURIComponent(current.title) + '&body=' + encodedText + '%0A%0A' + encodedUrl;
+        if (platform === 'instagram') {
+          var instagramCopied = await copyLink();
+          if (status) status.textContent = instagramCopied ? 'Link copied. Paste it into Instagram.' : 'Copy the link to share on Instagram.';
+          window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
+          return;
+        }
+        if (shareUrl) window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      });
+    });
+  })();
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,158 @@
+{# Include ONCE, right after <body> in base.html #}
+<style>
+  .lh-emblem{display:block;flex:none;overflow:visible}
+  .lh-badge{--b-bg:#fffbeb;--b-border:#fde68a;--b-text:#78350f;display:inline-flex;align-items:center;gap:.4rem;max-width:100%;background:var(--b-bg);border:1px solid var(--b-border);color:var(--b-text);line-height:1;vertical-align:middle}
+  .lh-badge__text{display:flex;min-width:0;overflow:hidden;white-space:nowrap}
+  .lh-badge__label{font-weight:800}
+  .lh-badge__scope{font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.85;overflow:hidden;text-overflow:ellipsis}
+
+  .lh-badge--top100{--b-bg:#fffbeb;--b-border:#fde68a;--b-text:#78350f}
+  .lh-badge--top_rated{--b-bg:#eff6ff;--b-border:#bfdbfe;--b-text:#1e3a8a}
+  .lh-badge--trending{--b-bg:#fff7ed;--b-border:#fed7aa;--b-text:#9a3412}
+  .lh-badge--rising{--b-bg:#f5f3ff;--b-border:#ddd6fe;--b-text:#5b21b6}
+  .lh-badge--best_seller{--b-bg:#ecfdf5;--b-border:#a7f3d0;--b-text:#065f46}
+  .lh-badge--most_loved{--b-bg:#fff1f2;--b-border:#fecdd3;--b-text:#9f1239}
+  .lh-badge--customer_choice{--b-bg:#f0fdfa;--b-border:#99f6e4;--b-text:#115e59}
+
+  .lh-badge--sm{padding:2px 9px 2px 3px;border-radius:9999px;box-shadow:0 1px 2px rgb(0 0 0 / .06)}
+  .lh-badge--sm .lh-emblem{width:22px;height:22px}
+  .lh-badge--sm .lh-badge__text{align-items:baseline;gap:.4em}
+  .lh-badge--sm .lh-badge__label{font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+  .lh-badge--sm .lh-badge__scope{font-size:9px}
+
+  .lh-badge--md{padding:6px 14px 6px 6px;border-radius:16px;gap:.65rem}
+  .lh-badge--md .lh-emblem{width:40px;height:40px}
+  .lh-badge--md .lh-badge__text{flex-direction:column;align-items:flex-start;gap:4px}
+  .lh-badge--md .lh-badge__label{font-size:13px}
+  .lh-badge--md .lh-badge__scope{font-size:9px;max-width:100%}
+
+  .lh-badge--lg{flex-direction:column;text-align:center;padding:16px 22px;border-radius:22px;gap:.5rem}
+  .lh-badge--lg .lh-emblem{width:72px;height:72px}
+  .lh-badge--lg .lh-badge__overline{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+  .lh-badge--lg .lh-badge__label{font-size:16px}
+  .lh-badge--lg .lh-badge__verified{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:9999px;background:#fff;border:1px solid var(--b-border);font-size:10px;font-weight:800}
+
+  @media (max-width:480px){
+    .lh-badge--md .lh-emblem{width:36px;height:36px}
+    .lh-badge--lg .lh-emblem{width:64px;height:64px}
+  }
+  @media (min-width:1024px){ .lh-badge--lg .lh-emblem{width:88px;height:88px} }
+
+  .lh-level--country .lh-emblem{filter:drop-shadow(0 0 2px #10b981)}
+  .lh-level--continent .lh-emblem{filter:drop-shadow(0 0 2px #d97706)}
+  .lh-level--global .lh-emblem{filter:drop-shadow(0 0 2px #94a3b8)}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="lhGold"     x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDE68A"/><stop offset="1" stop-color="#D97706"/></linearGradient>
+    <linearGradient id="lhSapphire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60A5FA"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient>
+    <linearGradient id="lhCoral"    x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient>
+    <linearGradient id="lhViolet"   x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+    <linearGradient id="lhJade"     x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient>
+    <linearGradient id="lhRose"     x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient>
+    <linearGradient id="lhTeal"     x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0D9488"/></linearGradient>
+    <linearGradient id="lhPlatinum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F5F9"/><stop offset="1" stop-color="#64748B"/></linearGradient>
+    <linearGradient id="lhBronze"   x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9B872"/><stop offset="1" stop-color="#8A4B1C"/></linearGradient>
+    <linearGradient id="lhForest"   x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ADE80"/><stop offset="1" stop-color="#166534"/></linearGradient>
+    <linearGradient id="lhIndigo"   x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4338CA"/></linearGradient>
+  </defs>
+
+  <!-- TOP 100 (generic): gold decagon shield, crown, laurels -->
+  <symbol id="lh-b-top100" viewBox="0 0 64 64">
+    <polygon points="32,3 49,8.5 59.6,23 59.6,41 49,55.5 32,61 15,55.5 4.4,41 4.4,23 15,8.5" fill="url(#lhGold)" stroke="#92400E" stroke-width="1.2" stroke-linejoin="round"/>
+    <polygon points="32,8 46.1,12.6 54.8,24.6 54.8,39.4 46.1,51.4 32,56 17.9,51.4 9.2,39.4 9.2,24.6 17.9,12.6" fill="#111827"/>
+    <path d="M24 21 L26 15 L29 18.5 L32 13.5 L35 18.5 L38 15 L40 21 Z" fill="url(#lhGold)"/>
+    <path d="M17 45 C11 39 11 29 16 23" fill="none" stroke="url(#lhGold)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M47 45 C53 39 53 29 48 23" fill="none" stroke="url(#lhGold)" stroke-width="2" stroke-linecap="round"/>
+    <text x="32" y="39" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="800" font-size="16" fill="url(#lhGold)">100</text>
+    <text x="32" y="48" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="5" letter-spacing=".6" fill="#FDE68A">TOP TIER</text>
+  </symbol>
+
+  <!-- TOP 100 · GLOBAL: platinum planet + gold orbit -->
+  <symbol id="lh-b-top100_global" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="21" fill="url(#lhPlatinum)" stroke="#475569" stroke-width="1.5"/>
+    <circle cx="32" cy="32" r="16.5" fill="#0F172A"/>
+    <g fill="none" stroke="#7DD3FC" stroke-width="1.6" stroke-linecap="round">
+      <ellipse cx="32" cy="32" rx="7" ry="16.5"/>
+      <path d="M15.5 32 H48.5"/>
+      <path d="M18.5 23 Q32 27 45.5 23"/>
+      <path d="M18.5 41 Q32 37 45.5 41"/>
+    </g>
+    <ellipse cx="32" cy="32" rx="29" ry="9" transform="rotate(-24 32 32)" fill="none" stroke="url(#lhGold)" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+
+  <!-- TOP 100 · CONTINENT: bronze squircle + compass star -->
+  <symbol id="lh-b-top100_continent" viewBox="0 0 64 64">
+    <rect x="4" y="4" width="56" height="56" rx="17" fill="url(#lhBronze)" stroke="#78350F" stroke-width="1.5"/>
+    <rect x="10" y="10" width="44" height="44" rx="12" fill="#2A1608"/>
+    <circle cx="32" cy="32" r="14" fill="none" stroke="#FCD34D" stroke-width="1.5" opacity=".7"/>
+    <path d="M32 15 L36 28 L49 32 L36 36 L32 49 L28 36 L15 32 L28 28 Z" fill="#FDE68A"/>
+    <circle cx="32" cy="32" r="3" fill="#2A1608"/>
+  </symbol>
+
+  <!-- TOP 100 · COUNTRY: forest shield + map pin -->
+  <symbol id="lh-b-top100_country" viewBox="0 0 64 64">
+    <path d="M32 3 L57 11 V31 C57 46 47 55 32 61 C17 55 7 46 7 31 V11 Z" fill="url(#lhForest)" stroke="#14532D" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M32 9 L51 15 V31 C51 42 44 49 32 54.5 C20 49 13 42 13 31 V15 Z" fill="#052E16"/>
+    <path d="M32 46 C24 37 21 32.5 21 27.5 C21 22 25.8 18 32 18 C38.2 18 43 22 43 27.5 C43 32.5 40 37 32 46 Z" fill="#BBF7D0"/>
+    <circle cx="32" cy="27.5" r="5" fill="#052E16"/>
+  </symbol>
+
+  <!-- TOP 100 · CATEGORY: indigo diamond + grid -->
+  <symbol id="lh-b-top100_category" viewBox="0 0 64 64">
+    <polygon points="32,2 62,32 32,62 2,32" fill="url(#lhIndigo)" stroke="#312E81" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="32,10 54,32 32,54 10,32" fill="#1E1B4B"/>
+    <rect x="23" y="23" width="8" height="8" rx="2" fill="#C7D2FE"/>
+    <rect x="33" y="23" width="8" height="8" rx="2" fill="#A5B4FC"/>
+    <rect x="23" y="33" width="8" height="8" rx="2" fill="#A5B4FC"/>
+    <rect x="33" y="33" width="8" height="8" rx="2" fill="#818CF8"/>
+  </symbol>
+
+  <!-- TOP RATED: 8-point star burst, sapphire -->
+  <symbol id="lh-b-top_rated" viewBox="0 0 64 64">
+    <polygon points="32,4 38.5,16.3 51.8,12.2 47.7,25.5 60,32 47.7,38.5 51.8,51.8 38.5,47.7 32,60 25.5,47.7 12.2,51.8 16.3,38.5 4,32 16.3,25.5 12.2,12.2 25.5,16.3" fill="url(#lhSapphire)" stroke="#1E3A8A" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="32" cy="32" r="14" fill="#0B1B4D" stroke="#93C5FD" stroke-width="1.5"/>
+    <polygon points="32,24 33.9,29.3 39.6,29.5 35.1,33 36.7,38.5 32,35.3 27.3,38.5 28.9,33 24.4,29.5 30.1,29.3" fill="#fff"/>
+  </symbol>
+
+  <!-- TRENDING: coral hexagon, ascending chevrons -->
+  <symbol id="lh-b-trending" viewBox="0 0 64 64">
+    <polygon points="32,4 56.2,18 56.2,46 32,60 7.8,46 7.8,18" fill="url(#lhCoral)" stroke="#9A3412" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="#431407"/>
+    <path d="M22 36 L32 26 L42 36" fill="none" stroke="#FBBF24" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M22 46 L32 36 L42 46" fill="none" stroke="#FB923C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+
+  <!-- RISING STAR: violet 12-sided polygon, sparkle + horizon -->
+  <symbol id="lh-b-rising" viewBox="0 0 64 64">
+    <polygon points="32,5 45.5,8.6 55.4,18.5 59,32 55.4,45.5 45.5,55.4 32,59 18.5,55.4 8.6,45.5 5,32 8.6,18.5 18.5,8.6" fill="url(#lhViolet)" stroke="#4C1D95" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="32" cy="32" r="20" fill="#1E1B4B"/>
+    <path d="M32 20 L34.6 29.4 L44 32 L34.6 34.6 L32 44 L29.4 34.6 L20 32 L29.4 29.4 Z" fill="#E9D5FF"/>
+    <path d="M23 48.5 Q32 45.5 41 48.5" fill="none" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+
+  <!-- BEST SELLER: jade octagon seal -->
+  <symbol id="lh-b-best_seller" viewBox="0 0 64 64">
+    <polygon points="42.7,6.1 57.9,21.3 57.9,42.7 42.7,57.9 21.3,57.9 6.1,42.7 6.1,21.3 21.3,6.1" fill="url(#lhJade)" stroke="#047857" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="40.4,11.7 52.3,23.6 52.3,40.4 40.4,52.3 23.6,52.3 11.7,40.4 11.7,23.6 23.6,11.7" fill="#064E3B"/>
+    <rect x="21" y="37" width="6.5" height="9" rx="1.5" fill="#A7F3D0"/>
+    <rect x="28.75" y="30" width="6.5" height="16" rx="1.5" fill="#6EE7B7"/>
+    <rect x="36.5" y="22" width="6.5" height="24" rx="1.5" fill="#34D399"/>
+  </symbol>
+
+  <!-- MOST LOVED: rose heart silhouette -->
+  <symbol id="lh-b-most_loved" viewBox="0 0 64 64">
+    <path d="M32 58 C10 42 4 28 8 19 C12 10 24 8 32 18 C40 8 52 10 56 19 C60 28 54 42 32 58 Z" fill="url(#lhRose)" stroke="#9F1239" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M32 49 C17 38 13 29 15.5 23.5 C18.5 17.5 27 17.5 32 25 C37 17.5 45.5 17.5 48.5 23.5 C51 29 47 38 32 49 Z" fill="#4C0519"/>
+    <path d="M32 44 C22 36.5 19.5 30.5 21.5 26.5 C24 22 29.5 22.3 32 27 C34.5 22.3 40 22 42.5 26.5 C44.5 30.5 42 36.5 32 44 Z" fill="#FDA4AF"/>
+  </symbol>
+
+  <!-- CUSTOMER CHOICE: teal beaded rosette + checkmark -->
+  <symbol id="lh-b-customer_choice" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="27" fill="none" stroke="url(#lhTeal)" stroke-width="5" stroke-dasharray="4.2 2.6" stroke-linecap="round"/>
+    <circle cx="32" cy="32" r="22" fill="url(#lhTeal)" stroke="#0F766E" stroke-width="1.5"/>
+    <circle cx="32" cy="32" r="17" fill="#042F2E"/>
+    <path d="M23.5 32.5 L29.5 38.5 L41 26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>

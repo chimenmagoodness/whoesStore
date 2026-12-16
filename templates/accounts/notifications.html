@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Notifications — Whosestore{% endblock %}
+{% block content %}
+<main class="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
+  <header class="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-wider text-yellow-700">Inbox</p><h1 class="text-2xl font-extrabold text-gray-950">Notifications{% if unread_count %} <span class="text-sm font-bold text-yellow-700">({{ unread_count }} unread)</span>{% endif %}</h1></div>{% if unread_count %}<form method="post" action="{% url 'notifications_read_all' %}">{% csrf_token %}<button class="rounded-xl border border-yellow-300 px-4 py-2 text-sm font-bold text-gray-800 hover:bg-yellow-50" type="submit">Mark all read</button></form>{% endif %}</header>
+  <section class="overflow-hidden rounded-2xl border border-yellow-100 bg-white shadow-sm">
+    {% for notification in notifications %}<article class="flex gap-4 border-b border-yellow-50 p-5 last:border-0 {% if not notification.is_read %}bg-yellow-50/60{% endif %}"><span class="mt-1 h-2.5 w-2.5 flex-shrink-0 rounded-full {% if notification.is_read %}bg-slate-200{% else %}bg-yellow-500{% endif %}"></span><div class="min-w-0 flex-1"><p class="font-bold text-gray-900">{{ notification.title }}</p>{% if notification.body %}<p class="mt-1 text-sm text-gray-600">{{ notification.body }}</p>{% endif %}<p class="mt-2 text-xs text-gray-400">{{ notification.created_at|date:"M d, Y H:i" }}</p></div>{% if not notification.is_read %}<form method="post" action="{% url 'notification_read' notification.pk %}">{% csrf_token %}<button class="text-xs font-bold text-yellow-800 underline" type="submit">Read</button></form>{% elif notification.target_url %}<a class="text-xs font-bold text-yellow-800 underline" href="{{ notification.target_url }}">Open</a>{% endif %}</article>{% empty %}<div class="p-12 text-center text-sm text-gray-500">You’re all caught up. Notifications will appear here.</div>{% endfor %}
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Professional AI Assistant — Settings{% endblock %}
+
+{% block content %}
+<style>
+  .lh-form input:not([type=checkbox]):not([type=radio]):not([type=file]),
+  .lh-form select,
+  .lh-form textarea {
+    width: 100%; border-radius: .75rem; border: 1px solid #fde68a;
+    background: rgba(254, 252, 232, .6); padding: .625rem .875rem;
+    font-size: .875rem; color: #111827; outline: none;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  .lh-form textarea { min-height: 5rem; resize: vertical; }
+  .lh-form input::placeholder, .lh-form textarea::placeholder { color: #9ca3af; }
+  .lh-form input:focus, .lh-form select:focus, .lh-form textarea:focus {
+    border-color: #facc15; background: #fff; box-shadow: 0 0 0 3px #fef08a;
+  }
+  .lh-form input[type=file] {
+    width: 100%; border-radius: .75rem; border: 1px dashed #fcd34d;
+    background: #fffbeb; padding: .5rem; font-size: .75rem; color: #4b5563;
+  }
+  .lh-form input[type=file]::file-selector-button {
+    margin-right: .75rem; cursor: pointer; border: 0; border-radius: .5rem;
+    background: #facc15; padding: .4rem .75rem; font-size: .75rem;
+    font-weight: 700; color: #111827;
+  }
+  .lh-form input[type=file]::file-selector-button:hover { background: #eab308; }
+  .lh-form input[type=checkbox]:not(.sr-only) {
+    width: 1rem; height: 1rem; accent-color: #eab308; flex-shrink: 0; cursor: pointer;
+  }
+</style>
+
+<div class="flex min-h-[calc(100vh-4rem)] pb-16 lg:pb-0">
+  {% include "professional/_professional_nav.html" %}
+  <div class="lh-form flex-1 min-w-0 w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div class="flex items-start gap-3">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-yellow-400 text-gray-950 shadow-sm"><i data-lucide="briefcase" class="h-5 w-5"></i></div>
+      <div>
+        <p class="text-[11px] font-extrabold uppercase tracking-wide text-yellow-700">Professional AI</p>
+        <h1 class="text-2xl font-extrabold text-gray-950">Your personal AI assistant</h1>
+        <p class="mt-0.5 max-w-xl text-xs text-gray-500">Upload your resume and connect your AI so visitors can ask about your background, skills, and experience. The assistant can hand the conversation over to you when it can't answer.</p>
+      </div>
+    </div>
+    <a href="{% url 'account_settings' %}" class="inline-flex items-center gap-1.5 rounded-xl border border-yellow-200 bg-white px-4 py-2.5 text-xs font-bold text-gray-800 shadow-sm transition-colors hover:border-yellow-400 hover:bg-yellow-50">
+      <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> All settings
+    </a>
+  </div>
+
+  {% if messages %}
+    <div class="space-y-2 mb-4">
+      {% for message in messages %}
+        <div class="rounded-xl border px-4 py-3 text-sm {% if message.tags == 'error' %}border-red-200 bg-red-50 text-red-800{% elif message.tags == 'warning' %}border-amber-200 bg-amber-50 text-amber-800{% else %}border-emerald-200 bg-emerald-50 text-emerald-800{% endif %}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Resume upload -->
+  <section class="rounded-2xl border border-yellow-200 bg-white p-5 shadow-sm mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wide text-gray-500">Resume</p>
+        <h2 class="text-lg font-bold text-gray-950">Upload your resume</h2>
+        <p class="text-[11px] text-gray-500">PDF only. Your assistant answers questions about your background from this document.</p>
+      </div>
+    </div>
+    <form method="post" enctype="multipart/form-data" action="{% url 'professional_ai_settings' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="upload_resume">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1.5">Resume file (PDF)</label>
+          <input type="file" name="document" accept="application/pdf" class="block w-full text-sm text-gray-500
+            file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold
+            file:bg-yellow-100 file:text-yellow-700 hover:file:bg-yellow-200 cursor-pointer">
+          <p class="mt-1 text-[11px] text-gray-500">Max 10 MB, up to 200 pages, must contain extractable text.</p>
+        </div>
+        <div class="flex items-end">
+          <button class="rounded-xl bg-yellow-500 px-5 py-3 text-xs font-bold text-gray-950 shadow-sm hover:bg-yellow-400 transition-colors">
+            Upload resume
+          </button>
+        </div>
+      </div>
+    </form>
+    {% if resume %}
+      <div class="mt-4 pt-4 border-t border-yellow-100 flex flex-wrap items-center gap-3">
+        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2.5 py-0.5"><i data-lucide="check-circle" class="h-3 w-3"></i> Connected</span>
+        <p class="text-xs text-gray-500 truncate max-w-xs">{{ resume.file.name }}</p>
+        <p class="text-xs text-gray-500">{{ resume.extracted_text|length }} characters extracted</p>
+        <form method="post" action="{% url 'professional_ai_settings' %}" class="ml-auto" onsubmit="return confirm('Remove your resume? Your assistant will lose its knowledge source.')">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="remove_resume">
+          <button type="submit" class="text-[11px] font-bold text-red-600 hover:underline">Remove resume</button>
+        </form>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- AI configuration -->
+  <section class="rounded-2xl border border-yellow-200 bg-white p-5 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wide text-gray-500">Assistant</p>
+        <h2 class="text-lg font-bold text-gray-950">Connect your AI</h2>
+        <p class="text-[11px] text-gray-500">Add your Gemini API key so your assistant can answer questions from your resume.</p>
+      </div>
+    </div>
+    <form method="post" action="{% url 'professional_ai_settings' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save_config">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-gray-700 mb-1.5">Assistant name</label>
+          <input type="text" name="assistant_name" value="{{ config.assistant_name }}" placeholder="Career Assistant" maxlength="80">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-gray-700 mb-1.5">Welcome message</label>
+          <input type="text" name="welcome_message" value="{{ config.welcome_message }}" placeholder="Hi! Ask me about my background and experience." maxlength="300">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1.5">Tone</label>
+          <select name="tone">
+            <option value="friendly" {% if config.tone == 'friendly' %}selected{% endif %}>Friendly</option>
+            <option value="professional" {% if config.tone == 'professional' %}selected{% endif %}>Professional</option>
+            <option value="concise" {% if config.tone == 'concise' %}selected{% endif %}>Concise</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-gray-700 mb-1.5">Gemini API key</label>
+          <div class="relative">
+            <input type="password" name="gemini_api_key" placeholder="••••••••" class="pr-16">
+            {% if gemini_key_saved %}
+              <button type="button" class="absolute right-3 top-2 text-[10px] font-bold text-red-600" onclick="this.parentNode.querySelector('input[type=password]').type='text'; this.textContent='Hide'; this.onclick=function(){this.parentNode.querySelector('input[type=password]').type='password'; this.textContent='Show';}">Show</button>
+              <label class="block mt-1"><input type="checkbox" name="clear_gemini_api_key"> Clear saved key</label>
+            {% elif gemini_encryption_configured %}
+              <p class="mt-1 text-[11px] text-gray-500">Key is encrypted at rest.</p>
+            {% else %}
+              <p class="mt-1 text-[11px] text-amber-600">Encryption key not configured by the platform — saved keys are stored as-is.</p>
+            {% endif %}
+          </div>
+          <p class="mt-1 text-[11px] text-gray-500">Get a key from Google AI Studio. Max 1,024 characters.</p>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-gray-700 mb-1.5">Custom instructions</label>
+          <textarea name="custom_instructions" placeholder="Extra guidance for your assistant (e.g. how to describe your experience, what to emphasize)...">{{ config.custom_instructions }}</textarea>
+          <p class="mt-1 text-[11px] text-gray-500">Max 2,000 characters.</p>
+        </div>
+      </div>
+      <div class="mt-4 flex items-start gap-3">
+        <input type="checkbox" name="enabled" id="enabled" {% if config.enabled %}checked{% endif %}>
+        <label for="enabled" class="text-sm font-medium text-gray-700">Enable your AI assistant</label>
+        <p class="ml-5 mt-0.5 text-[11px] text-gray-500">When off, visitors can still message you directly but the assistant won't reply automatically.</p>
+      </div>
+      <div class="mt-4 flex items-start gap-3">
+        <input type="checkbox" name="human_handoff" id="human_handoff" {% if config.human_handoff %}checked{% endif %}>
+        <label for="human_handoff" class="text-sm font-medium text-gray-700">Hand over to you when the assistant can't answer</label>
+        <p class="ml-5 mt-0.5 text-[11px] text-gray-500">If the assistant can't resolve a question, it tells the visitor you'll reply here and notifies you.</p>
+      </div>
+      <div class="mt-6 flex items-end">
+        <button class="rounded-xl bg-yellow-500 px-6 py-3 text-xs font-bold text-gray-950 shadow-sm hover:bg-yellow-400 transition-colors">Save AI settings</button>
+      </div>
+    </form>
+  </section>
+
+  </div>
+</div>
+{% endblock %}

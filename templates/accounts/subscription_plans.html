@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Subscriptions &amp; Plans — Whosestore{% endblock %}
+{% block content %}
+<main class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+  <header class="mx-auto mb-10 max-w-3xl text-center">
+    <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-yellow-800">Whosestore subscriptions</p>
+    <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-gray-950 sm:text-5xl">Simple plans for every creator stage</h1>
+    <p class="mx-auto mt-4 max-w-2xl text-base leading-7 text-gray-600">Choose monthly billing or save with an annual plan. All subscription payments are securely processed by Paystack.</p>
+    {% if current_subscription %}<a href="{% url 'subscription_dashboard' %}" class="mt-5 inline-flex rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-2 text-sm font-bold text-yellow-950">Manage subscription and invoices</a>{% endif %}
+
+    <div class="mt-7 flex items-center justify-center gap-3 text-sm font-semibold text-gray-800">
+      <span id="monthly-label" class="text-gray-950">Monthly</span>
+      <button id="billing-toggle" type="button" role="switch" aria-checked="false" aria-label="Switch to annual billing" class="relative inline-flex h-8 w-14 items-center rounded-full border border-yellow-500 bg-yellow-300 p-1 shadow-inner transition-colors focus:outline-none focus:ring-4 focus:ring-yellow-100">
+        <span id="billing-toggle-thumb" class="h-6 w-6 translate-x-0 rounded-full bg-white shadow transition-transform"></span>
+      </button>
+      <span id="annual-label" class="text-gray-500">Annually</span>
+      <span class="rounded-full bg-yellow-100 px-2.5 py-1 text-[11px] font-extrabold text-yellow-900">Save with annual billing</span>
+    </div>
+  </header>
+
+  <div class="grid items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
+    {% for item in plans %}
+      <section class="plan-card relative flex flex-col rounded-3xl border {% if current_plan == item.plan.slug %}border-yellow-500 ring-4 ring-yellow-100{% elif item.plan.slug == 'pro' %}border-gray-950{% else %}border-yellow-100{% endif %} {% if item.plan.slug == 'pro' %}bg-yellow-300{% else %}bg-white{% endif %} p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"
+        data-currency="{{ item.plan.currency }}" data-monthly-price="{{ item.monthly_price }}" data-annual-price="{{ item.annual_price }}" data-annual-price-present="{% if item.plan.annual_price > 0 %}true{% else %}false{% endif %}"
+        data-monthly-configured="{{ item.monthly_configured|yesno:'true,false' }}" data-annual-configured="{{ item.annual_configured|yesno:'true,false' }}">
+        {% if item.plan.slug == 'pro' %}<span class="absolute -top-3 right-5 rounded-full bg-gray-950 px-3 py-1 text-[11px] font-extrabold text-yellow-200 shadow">Popular</span>{% endif %}
+        {% if current_plan == item.plan.slug %}<span class="absolute -top-3 left-5 rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-gray-950 shadow">Current plan</span>{% endif %}
+
+        <div class="flex items-center gap-3 pr-14">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {% if item.plan.slug == 'pro' %}bg-white text-yellow-800{% else %}bg-yellow-100 text-yellow-900{% endif %}">
+            <i data-lucide="{% if item.plan.slug == 'free' %}circle{% elif item.plan.slug == 'pro' %}square-kanban{% else %}hexagon{% endif %}" class="h-5 w-5"></i>
+          </span>
+          <div><p class="text-xs font-semibold {% if item.plan.slug == 'pro' %}text-yellow-950/70{% else %}text-gray-500{% endif %}">{% if item.plan.slug == 'free' %}For getting started{% elif item.plan.slug == 'pro' %}For growing creators{% else %}For established businesses{% endif %}</p><h2 class="text-xl font-extrabold {% if item.plan.slug == 'pro' %}text-gray-950{% else %}text-gray-950{% endif %}">{{ item.plan.name }}</h2></div>
+        </div>
+
+        <p class="mt-4 min-h-10 text-[13px] leading-5 {% if item.plan.slug == 'pro' %}text-yellow-950/80{% else %}text-gray-600{% endif %}">{{ item.plan.description }}</p>
+
+        <div class="mt-4 border-b {% if item.plan.slug == 'pro' %}border-yellow-500/50{% else %}border-yellow-100{% endif %} pb-4">
+          {% if item.plan.slug == 'free' %}
+            <p class="text-3xl font-black tracking-tight text-gray-950">Free</p><p class="mt-1 text-xs font-semibold text-gray-600">No payment required</p>
+          {% else %}
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1"><span class="plan-primary-price text-3xl font-black tracking-tight text-gray-950" data-monthly="{{ item.monthly_price }}" data-annual="{{ item.annual_price }}">{{ item.monthly_price }}</span><span class="plan-primary-unit text-xs font-semibold text-gray-600">/ month</span></div>
+            <p class="plan-price-caption mt-1 text-xs text-gray-600" data-monthly-caption="Billed monthly" data-annual-caption="Equivalent to {{ item.annual_monthly_equivalent }} / month, billed annually">Billed monthly</p>
+            {% if item.plan.annual_price > 0 %}
+              <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                <span class="rounded-full bg-white/75 px-2.5 py-1 font-extrabold text-gray-900">{{ item.annual_price }} / year</span>
+                {% if item.annual_discount_percent %}<span class="rounded-full bg-gray-950 px-2.5 py-1 font-extrabold text-yellow-200">Save {{ item.annual_discount_percent }}% · {{ item.annual_savings }}</span>{% else %}<span class="font-semibold text-gray-700">Annual total</span>{% endif %}
+              </div>
+              {% if item.annual_discount_percent %}<p class="mt-2 text-[11px] text-gray-700">Compared with {{ item.annual_full_price }} when billed month to month.</p>{% endif %}
+            {% endif %}
+          {% endif %}
+        </div>
+
+        <div class="mt-4 flex-1">
+          <h3 class="text-xs font-extrabold text-gray-950">What’s included</h3>
+          <ul class="mt-3 space-y-2.5 text-xs {% if item.plan.slug == 'pro' %}text-gray-900{% else %}text-gray-700{% endif %}">
+            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-yellow-500 p-0.5 text-white"></i><span>Commission: <strong>{{ item.plan.commission_percent }}%</strong></span></li>
+            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-yellow-500 p-0.5 text-white"></i><span>Products: <strong>{% if item.plan.max_products == None %}Unlimited{% else %}{{ item.plan.max_products }}{% endif %}</strong></span></li>
+            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-yellow-500 p-0.5 text-white"></i><span>Links: <strong>{% if item.plan.max_links == None %}Unlimited{% else %}{{ item.plan.max_links }}{% endif %}</strong></span></li>
+            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-yellow-500 p-0.5 text-white"></i><span>{{ item.plan.ai_requests_per_month }} AI requests / month</span></li>
+            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-yellow-500 p-0.5 text-white"></i><span>{{ item.plan.storage_limit_mb }} MB storage</span></li>
+            {% if item.plan.custom_domain %}<li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-yellow-500 p-0.5 text-white"></i><span>Custom domain</span></li>{% endif %}
+            {% if item.plan.team_member_limit %}<li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-yellow-500 p-0.5 text-white"></i><span>{{ item.plan.team_member_limit }} team members</span></li>{% endif %}
+            {% if item.plan.features.advanced_analytics %}<li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-yellow-500 p-0.5 text-white"></i><span>Advanced analytics</span></li>{% endif %}
+            {% if item.plan.features.discount_coupons %}<li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-yellow-500 p-0.5 text-white"></i><span>Discount coupons</span></li>{% endif %}
+            {% if item.plan.features.email_collection %}<li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-yellow-500 p-0.5 text-white"></i><span>Customer email collection</span></li>{% endif %}
+          </ul>
+        </div>
+
+        {% if item.plan.slug == 'free' %}
+          {% if current_plan == 'free' %}<div class="mt-7 rounded-full bg-yellow-100 px-4 py-3 text-center text-sm font-extrabold text-yellow-950">You’re on this plan</div>{% else %}<p class="mt-7 rounded-full border border-yellow-200 px-4 py-3 text-center text-sm font-semibold text-gray-600">Included with every account</p>{% endif %}
+        {% elif not user.is_authenticated %}
+          <a class="mt-7 block rounded-full bg-yellow-400 px-5 py-3.5 text-center text-sm font-extrabold text-gray-950 shadow-sm transition hover:bg-yellow-500" href="{% url 'login' %}?next={% url 'subscription_plans' %}">Get started</a>
+        {% elif user.profile.account_type != 'seller' %}
+          <p class="mt-7 rounded-2xl bg-white/70 p-3 text-center text-xs text-gray-700">Creator subscriptions are available for seller accounts.</p>
+        {% else %}
+          <div class="mt-7">
+            {% if item.monthly_configured %}
+              <form class="monthly-choice" method="post" action="{% url 'start_subscription' %}">{% csrf_token %}<input type="hidden" name="plan_slug" value="{{ item.plan.slug }}"><input type="hidden" name="billing_period" value="monthly"><button class="w-full rounded-full bg-yellow-400 px-5 py-3.5 text-sm font-extrabold text-gray-950 shadow-sm transition hover:bg-yellow-500" type="submit">Pay with Paystack · Monthly</button></form>
+            {% else %}<p class="monthly-unavailable rounded-2xl bg-white/70 p-3 text-center text-xs text-gray-700">Monthly billing is unavailable for this currency or plan.</p>{% endif %}
+            {% if item.plan.annual_price > 0 %}
+              {% if item.annual_configured %}<form class="annual-choice hidden" method="post" action="{% url 'start_subscription' %}">{% csrf_token %}<input type="hidden" name="plan_slug" value="{{ item.plan.slug }}"><input type="hidden" name="billing_period" value="annual"><button class="w-full rounded-full bg-gray-950 px-5 py-3.5 text-sm font-extrabold text-yellow-200 shadow-sm transition hover:bg-gray-800" type="submit">Pay with Paystack · Annually</button></form>
+              {% else %}<p class="annual-unavailable hidden rounded-2xl bg-white/70 p-3 text-center text-xs text-gray-700">Annual billing is unavailable for this currency or plan.</p>{% endif %}
+            {% endif %}
+            <p class="mt-3 text-center text-[11px] font-medium text-gray-600">Secure one-time payment through Paystack. Renew manually each billing period.</p>
+          </div>
+        {% endif %}
+      </section>
+    {% empty %}
+      <p class="col-span-full rounded-2xl border border-yellow-200 bg-yellow-50 p-5 text-center text-sm text-yellow-950">Subscription plans are temporarily unavailable. Please contact support.</p>
+    {% endfor %}
+  </div>
+
+  {% if current_subscription %}
+    <p class="mt-8 text-center text-xs text-gray-500">Current period ends {{ current_subscription.current_period_end|date:"M j, Y" }}. {% if current_subscription.automatic_renewal %}Automatic renewal is confirmed by Paystack.{% else %}Manual renewal is required; Whosestore will not charge you automatically.{% endif %}</p>
+    {% if current_subscription.status != 'cancel_at_period_end' %}<form method="post" action="{% url 'subscription_portal' %}" class="mt-4 text-center" onsubmit="return confirm('Cancel renewal? Paid features remain active until the current billing period ends.')">{% csrf_token %}<button class="text-sm font-semibold text-red-700 underline" type="submit">Cancel renewal</button></form>{% endif %}
+  {% endif %}
+</main>
+
+<script>
+(() => {
+  const toggle = document.getElementById('billing-toggle');
+  const thumb = document.getElementById('billing-toggle-thumb');
+  const monthlyLabel = document.getElementById('monthly-label');
+  const annualLabel = document.getElementById('annual-label');
+  if (!toggle) return;
+  function setBillingPeriod(annual) {
+    toggle.setAttribute('aria-label', annual ? 'Switch to monthly billing' : 'Switch to annual billing');
+    toggle.setAttribute('aria-checked', String(annual));
+    thumb.classList.toggle('translate-x-6', annual);
+    thumb.classList.toggle('translate-x-0', !annual);
+    monthlyLabel.classList.toggle('text-gray-500', annual);
+    monthlyLabel.classList.toggle('text-gray-950', !annual);
+    annualLabel.classList.toggle('text-gray-950', annual);
+    annualLabel.classList.toggle('text-gray-500', !annual);
+    document.querySelectorAll('.plan-card').forEach((card) => {
+      const annualPrice = card.dataset.annualPrice;
+      const price = card.querySelector('.plan-primary-price');
+      const unit = card.querySelector('.plan-primary-unit');
+      const caption = card.querySelector('.plan-price-caption');
+      if (price && annual && annualPrice && card.dataset.annualPricePresent === 'true') {
+        price.textContent = annualPrice;
+        unit.textContent = '/ year';
+        caption.textContent = caption.dataset.annualCaption;
+      } else if (price) {
+        price.textContent = price.dataset.monthly;
+        unit.textContent = '/ month';
+        caption.textContent = caption.dataset.monthlyCaption;
+      }
+      card.querySelectorAll('.monthly-choice, .monthly-unavailable').forEach((element) => element.classList.toggle('hidden', annual));
+      card.querySelectorAll('.annual-choice, .annual-unavailable').forEach((element) => element.classList.toggle('hidden', !annual));
+    });
+  }
+  toggle.addEventListener('click', () => setBillingPeriod(toggle.getAttribute('aria-checked') !== 'true'));
+  if (window.lucide) window.lucide.createIcons();
+})();
+</script>
+{% endblock %}

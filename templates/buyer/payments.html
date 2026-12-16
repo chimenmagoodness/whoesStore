@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% load currency %}
+{% load static %}
+{% block title %}Payment History — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="flex min-h-[calc(100vh-4rem)] pb-16 lg:pb-0">
+  {% include "buyer/_buyer_nav.html" %}
+
+  <div class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 max-w-5xl">
+
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-extrabold text-gray-950">Payment History</h1>
+        <p class="text-sm text-gray-500 mt-1">A full record of transactions processed through our payment gateway.</p>
+      </div>
+      {% if email %}
+      <a href="{% url 'buyer_dashboard' %}"
+         class="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-gray-900">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Dashboard
+      </a>
+      {% endif %}
+    </div>
+
+    {% if not email %}
+    <div class="max-w-md bg-white rounded-3xl border border-yellow-100 shadow-sm p-8 text-center">
+      <i data-lucide="credit-card" class="w-10 h-10 mx-auto mb-3 text-yellow-400"></i>
+      <p class="text-sm text-gray-600 mb-5">Enter your checkout email to view your payment history.</p>
+      <form method="get" action="">
+        <div class="flex gap-2">
+          <input type="email" name="email" required placeholder="name@example.com"
+                 class="flex-1 px-4 py-2.5 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 text-sm bg-white" />
+          <button type="submit"
+            class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-sm px-5 py-2.5 rounded-xl transition-colors shadow-sm">
+            Go
+          </button>
+        </div>
+      </form>
+    </div>
+
+    {% elif payments %}
+    <div class="bg-white rounded-3xl border border-yellow-100 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-yellow-100 bg-yellow-50/60">
+              <th class="text-left px-6 py-3.5 text-xs font-bold text-gray-500 uppercase tracking-wide">Reference</th>
+              <th class="text-left px-6 py-3.5 text-xs font-bold text-gray-500 uppercase tracking-wide">Product</th>
+              <th class="text-left px-6 py-3.5 text-xs font-bold text-gray-500 uppercase tracking-wide">Amount</th>
+              <th class="text-left px-6 py-3.5 text-xs font-bold text-gray-500 uppercase tracking-wide">Status</th>
+              <th class="text-left px-6 py-3.5 text-xs font-bold text-gray-500 uppercase tracking-wide">Date</th>
+              <th class="px-6 py-3.5"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-yellow-50">
+            {% for payment in payments %}
+            <tr class="hover:bg-yellow-50/30 transition-colors">
+              <td class="px-6 py-4">
+                <span class="font-mono text-xs font-bold text-gray-700">{{ payment.reference|truncatechars:20 }}</span>
+              </td>
+              <td class="px-6 py-4">
+                <div>
+                  <p class="font-semibold text-gray-900 text-xs truncate max-w-[180px]">{{ payment.order.product.title }}</p>
+                  <p class="text-[11px] text-gray-500">Order #{{ payment.order.pk }}</p>
+                </div>
+              </td>
+              <td class="px-6 py-4">
+                <p class="font-extrabold text-gray-900">{{ payment.gross_amount|local_price:payment.currency }}</p>
+              </td>
+              <td class="px-6 py-4">
+                <span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full
+                  {% if payment.status == 'success' %}bg-green-100 text-green-800
+                  {% elif payment.status == 'failed' %}bg-red-100 text-red-800
+                  {% elif payment.status == 'refunded' or payment.status == 'partially_refunded' %}bg-blue-100 text-blue-800
+                  {% elif payment.status == 'disputed' %}bg-orange-100 text-orange-800
+                  {% else %}bg-gray-100 text-gray-700{% endif %}">
+                  {% if payment.status == 'success' %}<i data-lucide="check-circle" class="w-3 h-3"></i>
+                  {% elif payment.status == 'failed' %}<i data-lucide="x-circle" class="w-3 h-3"></i>
+                  {% elif payment.status == 'refunded' or payment.status == 'partially_refunded' %}<i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                  {% else %}<i data-lucide="clock" class="w-3 h-3"></i>{% endif %}
+                  {{ payment.get_status_display }}
+                </span>
+              </td>
+              <td class="px-6 py-4 text-xs text-gray-500">
+                {{ payment.paid_at|date:"M d, Y"|default:payment.created_at|date:"M d, Y" }}
+              </td>
+              <td class="px-6 py-4">
+                <a href="{% url 'order_invoice' payment.order.pk %}"
+                   class="inline-flex items-center gap-1 text-xs font-bold text-yellow-700 hover:text-yellow-900">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Receipt
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {# Summary card #}
+    <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {% with successful=payments|length %}
+      <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm p-5">
+        <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Total Transactions</p>
+        <p class="text-2xl font-extrabold text-gray-900">{{ payments|length }}</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-green-100 shadow-sm p-5">
+        <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Successful</p>
+        <p class="text-2xl font-extrabold text-green-700">
+          {% for p in payments %}{% if p.status == 'success' %}1{% endif %}{% endfor %}
+        </p>
+      </div>
+      <div class="bg-white rounded-2xl border border-yellow-100 shadow-sm p-5">
+        <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Currency</p>
+        <p class="text-2xl font-extrabold text-gray-900">{{ payments.0.currency|default:"—" }}</p>
+      </div>
+      {% endwith %}
+    </div>
+
+    {% elif email %}
+    <div class="bg-white rounded-3xl border border-yellow-100 shadow-sm p-12 text-center max-w-lg mx-auto">
+      <div class="w-14 h-14 rounded-2xl bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="credit-card" class="w-7 h-7"></i>
+      </div>
+      <h3 class="text-sm font-bold text-gray-900 mb-1">No payment records found</h3>
+      <p class="text-xs text-gray-500">We couldn't find any Paystack transactions for <strong>{{ email }}</strong>.</p>
+      <p class="text-xs text-gray-400 mt-2">Orders paid via other methods may not appear here.</p>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

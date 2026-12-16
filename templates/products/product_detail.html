@@ -1,326 +1,968 @@
 {% extends "base.html" %}
-{% block title %}{{ product.title }} — Linkhive{% endblock %}
+{% load static currency l10n badge_extras %}
+{% block title %}{{ product.title }} — Whosestore{% endblock %}
 {% block meta_description %}{{ product.description|truncatechars:160 }}{% endblock %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<style>
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  .lh-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .lh-qty { -moz-appearance: textfield; }
+  .lh-qty::-webkit-inner-spin-button, .lh-qty::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  /* Shrink the Django-rendered checkout fields */
+  .lh-co input:not([type=checkbox]):not([type=radio]), .lh-co select {
+    font-size: .75rem; padding: .45rem .7rem; border-radius: .6rem;
+  }
+</style>
 
-  <!-- Breadcrumbs -->
-  <div class="mb-6 flex items-center justify-between">
-    <a href="{% url 'public_profile' username_slug=product.profile.username_slug %}"
-       class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-900 transition-colors">
-      <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to @{{ product.profile.username_slug }}
-    </a>
+<div class="mx-auto max-w-5xl px-4 pb-24 pt-5 sm:px-6 lg:pb-10">
 
-    <a href="{% url 'start_conversation' %}?product={{ product.pk }}"
-       class="inline-flex items-center gap-1.5 bg-yellow-100 hover:bg-yellow-200 text-yellow-900 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors border border-yellow-200">
-      <i data-lucide="bot" class="w-4 h-4 text-yellow-700"></i>
-      <span>Ask Seller or AI Assistant</span>
+  <!-- Numbers the page script needs -->
+  <div id="purchase-data" class="hidden"
+       data-unit="{{ buyer_price|default:0|unlocalize }}"
+       data-shipping="{% if product.is_physical %}{{ buyer_shipping_fee|default:0|unlocalize }}{% else %}0{% endif %}"
+       data-currency="{{ buyer_currency }}"></div>
+
+  <!-- Top bar -->
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <a href="{{ back_url }}"
+       class="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-500 transition-colors hover:text-gray-900">
+      <i data-lucide="arrow-left" class="h-3 w-3"></i> Back
     </a>
+    <div class="flex items-center gap-2">
+      <a href="{% url 'start_conversation' %}?product={{ product.pk }}"
+         class="inline-flex items-center gap-1 rounded-lg border border-yellow-200 bg-yellow-100 px-2.5 py-1.5 text-[11px] font-bold text-yellow-900 transition-colors hover:bg-yellow-200">
+        <i data-lucide="bot" class="h-3.5 w-3.5 text-yellow-700"></i>
+        <span>Ask Seller or AI</span>
+      </a>
+    </div>
   </div>
 
-  <div class="bg-white rounded-3xl border border-yellow-100 shadow-xl overflow-hidden mb-10">
-    <!-- Cover Thumbnail -->
-    {% if product.thumbnail %}
-      <img src="{{ product.thumbnail.url }}" alt="{{ product.title }}" class="w-full h-72 object-cover" />
-    {% else %}
-      <div class="w-full h-64 bg-gradient-to-br from-yellow-100 via-amber-100 to-yellow-200 flex items-center justify-center text-yellow-800">
-        <i data-lucide="package" class="w-20 h-20 opacity-80"></i>
-      </div>
-    {% endif %}
+  <!-- ═══════════ Product: gallery + buy box ═══════════ -->
+  <div class="grid gap-6 lg:grid-cols-5 lg:gap-8">
 
-    <div class="p-8">
-      <!-- Seller and Product Type Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <!-- Creator pill -->
-        <a href="{% url 'public_profile' username_slug=product.profile.username_slug %}"
-           class="inline-flex items-center gap-2 text-xs font-semibold text-yellow-900 bg-yellow-50 border border-yellow-200 px-3.5 py-1.5 rounded-full hover:bg-yellow-100 transition-colors">
-          {% if product.profile.avatar %}
-            <img src="{{ product.profile.avatar.url }}" class="w-5 h-5 rounded-full object-cover" />
+    <!-- Gallery (all images) -->
+    <div class="lg:col-span-2 lg:sticky lg:top-4 lg:self-start">
+      <div class="relative aspect-square overflow-hidden rounded-2xl border border-yellow-100 bg-white shadow-sm">
+        {% with first_image=product.images.first %}
+          {% if product.thumbnail_url %}
+            <img id="gallery-main" src="{{ product.thumbnail_url }}" alt="{{ product.title }}" onerror="this.onerror=null;this.src='{% static 'images/product-placeholder.svg' %}';" class="h-full w-full object-cover" />
+          {% elif first_image %}
+            <img id="gallery-main" src="{{ first_image.optimized_url }}" alt="{{ product.title }}" onerror="this.onerror=null;this.src='{% static 'images/product-placeholder.svg' %}';" class="h-full w-full object-cover" />
           {% else %}
-            <span class="w-5 h-5 rounded-full bg-yellow-300 inline-flex items-center justify-center text-[10px] font-bold">{{ product.profile.display_name|first|upper }}</span>
+            {% include "products/_product_image.html" with product=product image_class="h-full w-full object-cover" placeholder_class="flex h-full w-full items-center justify-center bg-gradient-to-br from-yellow-100 via-amber-100 to-yellow-200 text-yellow-800" %}
           {% endif %}
-          <span>{{ product.profile.display_name }} (@{{ product.profile.username_slug }})</span>
+        {% endwith %}
+
+        {% if product.thumbnail and product.images.exists or product.images.count > 1 %}
+          <button type="button" id="gallery-prev" aria-label="Previous image" class="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-800 shadow transition-colors hover:bg-white"><i data-lucide="chevron-left" class="h-4 w-4"></i></button>
+          <button type="button" id="gallery-next" aria-label="Next image" class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-800 shadow transition-colors hover:bg-white"><i data-lucide="chevron-right" class="h-4 w-4"></i></button>
+          <span id="gallery-counter" class="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">1 / 1</span>
+        {% endif %}
+      </div>
+
+      {% if product.thumbnail and product.images.exists or product.images.count > 1 %}
+        <div class="mt-2 grid grid-cols-5 gap-1.5 sm:grid-cols-6 lg:grid-cols-5">
+          {% if product.thumbnail %}
+            <button type="button" data-gallery-thumb data-src="{{ product.thumbnail_url }}" aria-label="Show cover image" class="aspect-square overflow-hidden rounded-lg border border-yellow-100 ring-yellow-400 ring-2">
+              <img src="{{ product.thumbnail_url }}" alt="" loading="lazy" class="h-full w-full object-cover">
+            </button>
+          {% endif %}
+          {% for product_image in product.images.all %}
+            <button type="button" data-gallery-thumb data-src="{{ product_image.optimized_url }}" aria-label="Show image {{ forloop.counter }}" class="aspect-square overflow-hidden rounded-lg border border-yellow-100 ring-yellow-400 {% if not product.thumbnail and forloop.first %}ring-2{% endif %}">
+              <img src="{{ product_image.optimized_url }}" alt="" loading="lazy" class="h-full w-full object-cover">
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Buy box -->
+    <div class="min-w-0 lg:col-span-3">
+
+      <!-- Seller + type -->
+      <div class="mb-3 flex flex-wrap items-center gap-1.5">
+        <a href="{% url 'public_profile' username_slug=product.profile.username_slug %}"
+           class="inline-flex items-center gap-1.5 rounded-full border border-yellow-200 bg-yellow-50 px-2.5 py-1 text-[11px] font-semibold text-yellow-900 transition-colors hover:bg-yellow-100">
+          {% if product.profile.avatar %}
+            <img src="{{ product.profile.avatar.url }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/avatar-placeholder.svg' %}';" class="h-4 w-4 rounded-full object-cover" />
+          {% else %}
+            <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-yellow-300 text-[9px] font-bold">{{ product.profile.display_name|first|upper }}</span>
+          {% endif %}
+          <span>{{ product.profile.display_name }}</span>
         </a>
 
-        <!-- Physical vs Digital Badge -->
-        <div class="flex items-center gap-2">
-          {% if product.is_physical %}
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-full">
-              <i data-lucide="truck" class="w-3.5 h-3.5 text-amber-700"></i>
-              <span>Physical Product (Shipped)</span>
-            </span>
-          {% else %}
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold bg-blue-100 text-blue-900 border border-blue-300 px-3 py-1 rounded-full">
-              <i data-lucide="download" class="w-3.5 h-3.5 text-blue-700"></i>
-              <span>Instant Digital Download</span>
-            </span>
-          {% endif %}
-        </div>
-      </div>
-
-      <!-- Title & Ratings summary -->
-      <h1 class="text-3xl font-extrabold text-gray-950 mb-2">{{ product.title }}</h1>
-
-      <div class="flex flex-wrap items-center gap-4 mb-6 text-xs text-gray-500">
-        <!-- Rating -->
-        <div class="flex items-center gap-1 text-yellow-500">
-          {% for i in "12345" %}
-            <i data-lucide="star" class="w-4 h-4 {% if forloop.counter <= product.average_rating %}fill-yellow-400{% else %}text-gray-300{% endif %}"></i>
-          {% endfor %}
-          <span class="font-extrabold text-gray-900 ml-1 text-sm">{{ product.average_rating }}</span>
-          <span class="text-gray-400">({{ product.review_count }} review{{ product.review_count|pluralize }})</span>
-        </div>
-
-        <span>·</span>
-
         {% if product.is_physical %}
-          <span class="flex items-center gap-1 text-gray-600">
-            <i data-lucide="boxes" class="w-3.5 h-3.5 text-gray-400"></i>
-            {{ product.inventory_count }} in stock
-          </span>
-          {% if product.shipping_fee > 0 %}
-            <span>·</span>
-            <span class="text-gray-600 font-medium">+${{ product.shipping_fee }} shipping</span>
-          {% else %}
-            <span>·</span>
-            <span class="text-green-700 font-bold">Free Shipping</span>
-          {% endif %}
+          <span class="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-900"><i data-lucide="truck" class="h-3 w-3 text-amber-700"></i>Physical product</span>
+        {% elif product.is_course %}
+          <span class="inline-flex items-center gap-1 rounded-full border border-violet-300 bg-violet-100 px-2.5 py-1 text-[10px] font-bold text-violet-900"><i data-lucide="graduation-cap" class="h-3 w-3 text-violet-700"></i>Online Course</span>
         {% else %}
-          <span class="flex items-center gap-1 text-gray-600">
-            <i data-lucide="download" class="w-3.5 h-3.5 text-gray-400"></i>
-            {{ product.download_count }} download{{ product.download_count|pluralize }}
-          </span>
+          <span class="inline-flex items-center gap-1 rounded-full border border-blue-300 bg-blue-100 px-2.5 py-1 text-[10px] font-bold text-blue-900"><i data-lucide="download" class="h-3 w-3 text-blue-700"></i>Digital download</span>
         {% endif %}
-
-        <span>·</span>
-        <span class="text-gray-600">{{ product.sales_count }} sales</span>
       </div>
 
-      <p class="text-gray-700 text-sm leading-relaxed mb-8 whitespace-pre-line">{{ product.description }}</p>
+      <!-- Title + save -->
+      <div class="flex items-start justify-between gap-3">
+        <h1 class="text-lg font-extrabold leading-tight text-gray-950 sm:text-xl">{{ product.title }}</h1>
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'toggle_product_bookmark' product.pk %}" class="shrink-0" data-bookmark-toggle data-product-id="{{ product.pk }}">
+            {% csrf_token %}
+            <button type="submit" aria-pressed="{{ is_bookmarked|yesno:'true,false' }}" data-bookmark-label-saved="Saved" data-bookmark-label-unsaved="Save" data-bookmark-icon-saved="bookmark-check" data-bookmark-icon-unsaved="bookmark" data-bookmark-saved-classes="bg-red-100 border-red-300 text-red-700" data-bookmark-unsaved-classes="bg-transparent border-yellow-200 text-gray-800" class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold hover:bg-yellow-50 {% if is_bookmarked %}bg-red-100 border-red-300 text-red-700{% else %}bg-transparent border-yellow-200 text-gray-800{% endif %}">
+              <i data-bookmark-icon data-lucide="{% if is_bookmarked %}bookmark-check{% else %}bookmark{% endif %}" class="h-3.5 w-3.5"></i>
+              <span data-bookmark-label>{% if is_bookmarked %}Saved{% else %}Save{% endif %}</span>
+            </button>
+          </form>
+        {% endif %}
+      </div>
 
-      <!-- Purchase / Checkout Form Card -->
-      <div class="bg-yellow-50/70 rounded-3xl border border-yellow-200 p-6 sm:p-8">
-        <div class="flex items-baseline justify-between mb-6 pb-4 border-b border-yellow-200">
-          <div>
-            <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Item Price</p>
-            <div class="flex items-baseline gap-2 mt-0.5">
-              <span class="text-3xl font-extrabold text-gray-950 font-mono">
-                {% if product.is_free %}Free{% else %}${{ product.price }}{% endif %}
+      <!-- Rating + social proof -->
+      <div class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-gray-500">
+        <a href="#reviews" class="inline-flex items-center gap-1 hover:text-gray-900">
+          <span class="flex items-center text-yellow-400">
+            {% for i in "12345" %}<i data-lucide="star" class="h-3.5 w-3.5 {% if forloop.counter <= product.average_rating %}fill-yellow-400{% else %}text-gray-300{% endif %}"></i>{% endfor %}
+          </span>
+          <span class="ml-0.5 text-xs font-extrabold text-gray-900">{{ product.average_rating }}</span>
+          <span class="text-gray-400">({{ product.review_count }})</span>
+        </a>
+        <span>·</span><span>{{ product.sales_count }} sold</span>
+        {% if not product.is_physical %}<span>·</span><span>{{ product.download_count }} download{{ product.download_count|pluralize }}</span>{% endif %}
+      </div>
+
+      {% with product_badges=product.badges|badge_icons:50 %}
+        {% if product_badges %}
+          <section id="achievements" class="mt-4 rounded-xl border border-yellow-100 bg-white" aria-label="Product achievements">
+            <button type="button" id="achievements-toggle" aria-expanded="true" aria-controls="achievements-body"
+                    class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-yellow-50/60">
+              <span class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-gray-950">Achievements</span>
+                <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-yellow-100 px-1 text-[10px] font-extrabold text-yellow-900">{{ product_badges|length }}</span>
               </span>
-              {% if product.is_physical and product.shipping_fee > 0 %}
-                <span class="text-xs text-gray-500 font-semibold">+ ${{ product.shipping_fee }} shipping</span>
-              {% endif %}
-            </div>
-          </div>
+              <span class="flex items-center gap-1.5 text-[10px] font-bold text-gray-500">
+                <span id="achievements-toggle-label">Hide</span>
+                <svg id="achievements-chevron" class="h-4 w-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+              </span>
+            </button>
 
-          <div class="text-right text-xs text-gray-500">
-            {% if product.is_physical %}
-              <p class="font-bold text-gray-800 flex items-center justify-end gap-1">
-                <i data-lucide="shield-check" class="w-4 h-4 text-green-600"></i> Direct Dispatch
-              </p>
-              <p class="text-[11px] text-gray-400 mt-0.5">Tracked Delivery</p>
-            {% else %}
-              <p class="font-bold text-gray-800 flex items-center justify-end gap-1">
-                <i data-lucide="zap" class="w-4 h-4 text-yellow-600"></i> Instant Access
-              </p>
-              <p class="text-[11px] text-gray-400 mt-0.5">Download Link Emailed</p>
+            <div id="achievements-body" class="px-3 pb-3">
+              <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {% for b in product_badges %}
+                  {% if not b.overflow %}
+                    <li class="flex items-center gap-2.5 rounded-lg bg-yellow-50/60 px-2 py-1.5" title="{{ b.tip }}">
+                      <span class="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white {% if b.medal == 'gold' %}ring-2 ring-amber-400{% elif b.medal == 'silver' %}ring-2 ring-slate-400{% elif b.medal == 'bronze' %}ring-2 ring-orange-700{% endif %}">
+                        <svg class="h-full w-full p-0.5" width="36" height="36" viewBox="0 0 64 64" role="img" aria-label="{{ b.title }}"><use href="#lh-b-{{ b.symbol }}"/></svg>
+                      </span>
+                      <span class="min-w-0">
+                        <span class="block truncate text-[11px] font-extrabold text-gray-900">{{ b.title }}</span>
+                        <span class="block truncate text-[10px] font-medium text-gray-500">
+                          {% if b.rank %}
+                            <span class="font-bold {% if b.hot %}text-amber-700{% else %}text-gray-800{% endif %}">#{{ b.rank }}</span>{% if b.scope %} in {{ b.scope }}{% endif %}
+                          {% elif b.scope %}{{ b.scope }}{% else %}Whosestore verified{% endif %}
+                        </span>
+                      </span>
+                    </li>
+                  {% endif %}
+                {% endfor %}
+              </ul>
+            </div>
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <!-- Price -->
+      <div class="mt-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+        <span class="font-mono text-2xl font-extrabold text-gray-950">{% if product.is_free %}Free{% else %}{{ buyer_price|local_price:buyer_currency }}{% endif %}</span>
+        {% if product.is_physical %}
+          {% if product.shipping_fee > 0 %}
+            <span class="text-[11px] font-semibold text-gray-500">+ {{ buyer_shipping_fee|local_price:buyer_currency }} shipping</span>
+          {% else %}
+            <span class="text-[11px] font-bold text-green-700">Free shipping</span>
+          {% endif %}
+        {% endif %}
+      </div>
+      {% if not product.is_free %}<p class="mt-0.5 text-[10px] text-gray-500">Price and shipping are listed in {{ buyer_currency }}.</p>{% endif %}
+
+      <!-- Stock -->
+      {% if product.is_physical %}
+        <p class="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold">
+          {% if product.inventory_count == 0 %}
+            <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span><span class="text-red-700">Out of stock</span>
+          {% elif product.inventory_count and product.inventory_count <= 5 %}
+            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span><span class="text-amber-700">Only {{ product.inventory_count }} left</span>
+          {% else %}
+            <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span><span class="text-green-700">In stock</span>
+          {% endif %}
+        </p>
+      {% endif %}
+
+      <!-- Options (physical products) -->
+      {% if product.is_physical and product.inventory_count != 0 %}
+        <div class="mt-4 rounded-xl border border-yellow-100 bg-yellow-50/50 p-3">
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <p class="text-xs font-extrabold text-gray-950">Choose your options</p>
+            {% if user.is_authenticated and color_options or user.is_authenticated and size_options %}
+              <p class="text-[10px] text-gray-500">Add rows to buy several</p>
             {% endif %}
           </div>
+
+          {% if user.is_authenticated %}
+            <div id="lines" class="space-y-2"
+                 data-colors='{{ color_options_json }}'
+                 data-sizes='{{ size_options_json }}'
+                 data-max="{% if product.inventory_count %}{{ product.inventory_count }}{% endif %}"></div>
+            {% if color_options or size_options %}
+              <button type="button" id="add-line" class="mt-2 inline-flex items-center gap-1 rounded-lg border border-yellow-300 bg-white px-3 py-1.5 text-[11px] font-bold text-yellow-900 transition-colors hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-50">
+                <span class="text-sm leading-none">+</span> Add another size or color
+              </button>
+            {% endif %}
+          {% else %}
+            <div class="space-y-1 text-[11px] text-gray-600">
+              {% if color_options %}<p><span class="font-bold">Colors:</span> {% for option in color_options %}{{ option.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+              {% if size_options %}<p><span class="font-bold">Sizes:</span> {% for option in size_options %}{{ option.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+              <p class="text-gray-500">Sign in to choose your options.</p>
+            </div>
+          {% endif %}
         </div>
+      {% endif %}
 
-        <form method="post" action="{% url 'checkout' product.pk %}">
-          {% csrf_token %}
+      <!-- Buy now -->
+      <div class="mt-4">
+        {% if product.is_physical and product.inventory_count == 0 %}
+          <span class="flex w-full cursor-not-allowed items-center justify-center rounded-xl bg-gray-200 py-3 text-xs font-extrabold text-gray-500">Out of stock</span>
+        {% elif user.is_authenticated %}
+          <a href="#checkout" class="flex w-full items-center justify-center gap-1.5 rounded-xl bg-yellow-400 py-3 text-xs font-extrabold text-gray-950 shadow-sm transition-all hover:bg-yellow-500 hover:shadow-md">
+            <i data-lucide="shopping-bag" class="h-4 w-4"></i>
+            <span>{% if product.is_free %}Get it free{% else %}Buy now{% endif %}</span>
+          </a>
+        {% else %}
+          <a href="{% url 'login' %}?next={{ request.path }}" class="flex w-full items-center justify-center rounded-xl bg-yellow-400 py-3 text-xs font-extrabold text-gray-950 shadow-sm transition-all hover:bg-yellow-500 hover:shadow-md">Sign in to buy</a>
+        {% endif %}
+      </div>
 
-          <div class="space-y-4 mb-6">
-            <!-- Name & Email -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">Your Full Name <span class="text-yellow-600">*</span></label>
-                {{ form.buyer_name }}
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">Your Email Address <span class="text-yellow-600">*</span></label>
-                {{ form.buyer_email }}
-                <p class="text-[10px] text-gray-400 mt-0.5">Your receipt and tracking/download links will be sent here.</p>
+      <!-- Trust row -->
+      <ul class="mt-3 grid grid-cols-3 gap-1.5 text-center text-[10px] font-semibold text-gray-600">
+        {% if product.is_physical %}
+          <li class="rounded-lg border border-yellow-100 bg-white px-1.5 py-2"><i data-lucide="truck" class="mx-auto mb-0.5 h-3.5 w-3.5 text-yellow-700"></i>Tracked delivery</li>
+          <li class="rounded-lg border border-yellow-100 bg-white px-1.5 py-2"><i data-lucide="shield-check" class="mx-auto mb-0.5 h-3.5 w-3.5 text-green-600"></i>Direct dispatch</li>
+        {% else %}
+          <li class="rounded-lg border border-yellow-100 bg-white px-1.5 py-2"><i data-lucide="{% if product.is_course %}graduation-cap{% else %}zap{% endif %}" class="mx-auto mb-0.5 h-3.5 w-3.5 text-yellow-700"></i>{% if product.is_course %}Course materials{% else %}Instant access{% endif %}</li>
+          <li class="rounded-lg border border-yellow-100 bg-white px-1.5 py-2"><i data-lucide="download" class="mx-auto mb-0.5 h-3.5 w-3.5 text-green-600"></i>Secure download</li>
+        {% endif %}
+        <li class="rounded-lg border border-yellow-100 bg-white px-1.5 py-2"><i data-lucide="lock" class="mx-auto mb-0.5 h-3.5 w-3.5 text-blue-600"></i>Secure checkout</li>
+      </ul>
+
+      <!-- About -->
+      <div class="mt-5 border-t border-yellow-100 pt-4">
+        <h2 class="mb-1.5 text-xs font-extrabold text-gray-950">About this item</h2>
+        <p class="whitespace-pre-line text-xs leading-relaxed text-gray-700">{{ product.description }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ Checkout ═══════════ -->
+  <section id="checkout" class="lh-co mt-10 scroll-mt-4">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-base font-extrabold text-gray-950">Checkout</h2>
+      <ol class="flex items-center gap-1.5 text-[10px] font-bold text-gray-500">
+        <li class="inline-flex items-center gap-1"><span class="flex h-4 w-4 items-center justify-center rounded-full bg-yellow-400 text-gray-950">1</span>Details</li>
+        {% if product.is_physical %}<li class="text-gray-300">—</li><li class="inline-flex items-center gap-1"><span class="flex h-4 w-4 items-center justify-center rounded-full bg-yellow-400 text-gray-950">2</span>Shipping</li>{% endif %}
+        <li class="text-gray-300">—</li>
+        <li class="inline-flex items-center gap-1"><span class="flex h-4 w-4 items-center justify-center rounded-full bg-yellow-400 text-gray-950">{% if product.is_physical %}3{% else %}2{% endif %}</span>Pay</li>
+      </ol>
+    </div>
+
+    {% if user.is_authenticated %}
+      <form id="checkout-form" method="post" action="{% url 'checkout' product.pk %}">
+        {% csrf_token %}
+
+        <div class="grid gap-4 lg:grid-cols-5">
+
+          <!-- Left: details -->
+          <div class="space-y-3 lg:col-span-3">
+
+            <div class="rounded-2xl border border-yellow-100 bg-white p-4 shadow-sm">
+              <h3 class="mb-3 flex items-center gap-2 text-xs font-extrabold text-gray-950">
+                <span class="flex h-5 w-5 items-center justify-center rounded-full bg-yellow-100 text-[10px] text-yellow-900">1</span>Contact details
+              </h3>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label class="mb-1 block text-[11px] font-bold text-gray-700">Your full name <span class="text-yellow-600">*</span></label>
+                  {{ form.buyer_name }}
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] font-bold text-gray-700">Your email address <span class="text-yellow-600">*</span></label>
+                  {{ form.buyer_email }}
+                  <p class="mt-0.5 text-[10px] text-gray-400">Your receipt and tracking/download links will be sent here.</p>
+                </div>
               </div>
             </div>
 
-            <!-- Shipping address if physical product -->
             {% if product.is_physical %}
-              <div class="pt-4 border-t border-yellow-200">
-                <h4 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-yellow-700"></i> Shipping Address
-                </h4>
+              <div class="rounded-2xl border border-yellow-100 bg-white p-4 shadow-sm">
+                <h3 class="mb-3 flex items-center gap-2 text-xs font-extrabold text-gray-950">
+                  <span class="flex h-5 w-5 items-center justify-center rounded-full bg-yellow-100 text-[10px] text-yellow-900">2</span>Shipping address
+                </h3>
 
-                <div class="space-y-3">
+                <div class="space-y-2.5">
                   <div>
-                    <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Street Address <span class="text-yellow-600">*</span></label>
+                    <label class="mb-0.5 block text-[10px] font-semibold text-gray-600">Street address <span class="text-yellow-600">*</span></label>
                     {{ form.shipping_address }}
                   </div>
-
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                     <div class="col-span-2 sm:col-span-1">
-                      <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">City <span class="text-yellow-600">*</span></label>
+                      <label class="mb-0.5 block text-[10px] font-semibold text-gray-600">City <span class="text-yellow-600">*</span></label>
                       {{ form.shipping_city }}
                     </div>
                     <div>
-                      <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">State</label>
+                      <label class="mb-0.5 block text-[10px] font-semibold text-gray-600">State</label>
                       {{ form.shipping_state }}
                     </div>
                     <div>
-                      <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">ZIP Code <span class="text-yellow-600">*</span></label>
+                      <label class="mb-0.5 block text-[10px] font-semibold text-gray-600">ZIP code <span class="text-yellow-600">*</span></label>
                       {{ form.shipping_zip }}
                     </div>
                     <div>
-                      <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Country</label>
+                      <label class="mb-0.5 block text-[10px] font-semibold text-gray-600">Country</label>
                       {{ form.shipping_country }}
                     </div>
                   </div>
                 </div>
               </div>
             {% endif %}
+
+            <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4">
+              <h3 class="mb-1.5 flex items-center gap-2 text-xs font-extrabold text-blue-950">
+                <span class="flex h-5 w-5 items-center justify-center rounded-full bg-white text-[10px] text-blue-900">{% if product.is_physical %}3{% else %}2{% endif %}</span>Secure payment
+              </h3>
+              <p class="text-[11px] font-semibold text-blue-900">{{ payment_methods.0|title }} checkout · {{ buyer_currency }}</p>
+              <p class="mt-0.5 text-[11px] leading-relaxed text-blue-800">Checkout is verified by Whosestore before an order is marked paid. {% if payment_methods.0 == 'paystack' %}Available Paystack channels depend on your region, currency, and account settings.{% else %}USD checkout is processed through Whosestore's Stripe account.{% endif %}</p>
+            </div>
           </div>
 
-          <button type="submit"
-            class="w-full bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-extrabold text-sm py-4 rounded-2xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2">
-            {% if product.is_free %}
-              <i data-lucide="download" class="w-4 h-4"></i>
-              <span>Claim Free Product</span>
-            {% else %}
-              <i data-lucide="credit-card" class="w-4 h-4"></i>
-              <span>Pay ${{ product.total_price_with_shipping }} & Complete Order</span>
-            {% endif %}
-          </button>
+          <!-- Right: order summary -->
+          <aside class="lg:col-span-2">
+            <div class="rounded-2xl border border-yellow-200 bg-yellow-50/70 p-4 shadow-sm lg:sticky lg:top-4">
+              <h3 class="mb-3 text-xs font-extrabold text-gray-950">Order summary</h3>
 
-          <p class="text-center text-[11px] text-gray-400 mt-3 flex items-center justify-center gap-1.5">
-            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-            <span>Encrypted checkout powered by Stripe. You'll receive instant invoice & tracking.</span>
-          </p>
-        </form>
+              <div class="flex gap-2.5 border-b border-yellow-200 pb-3">
+                {% if product.thumbnail_url %}
+                  <img src="{{ product.thumbnail_url }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/product-placeholder.svg' %}';" class="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                {% else %}
+                  <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-yellow-100 text-yellow-700"><i data-lucide="package" class="h-5 w-5"></i></div>
+                {% endif %}
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 text-[11px] font-bold text-gray-900">{{ product.title }}</p>
+                  <div id="summary-lines" class="mt-1 space-y-0.5"></div>
+                </div>
+              </div>
+
+              {% if currency_conversion_error %}<p class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-900">Local-currency pricing is temporarily unavailable. Checkout will be available when the exchange rate can be verified.</p>{% endif %}
+
+              <!-- Coupon -->
+              <div class="mt-3">
+                <label for="coupon-code" class="mb-1 block text-[11px] font-bold text-gray-700">Coupon code (optional)</label>
+                <div class="flex gap-1.5">
+                  <input id="coupon-code" name="coupon_code" value="{{ coupon_preview.code|default:'' }}" maxlength="40" data-validate-url="{% url 'coupon_validate' product.pk %}" autocomplete="off" class="min-w-0 flex-1 border border-yellow-200 bg-white" placeholder="Enter coupon code">
+                  <button id="apply-coupon" type="button" class="shrink-0 rounded-lg border border-yellow-300 bg-white px-3 py-1.5 text-[11px] font-bold text-gray-800 transition-colors hover:bg-yellow-50">Apply</button>
+                </div>
+                <div id="coupon-result" aria-live="polite" class="mt-1.5 rounded-lg p-2 text-[11px] {% if coupon_preview %}bg-green-50 text-green-900{% else %}hidden{% endif %}">{% if coupon_preview %}Coupon {{ coupon_preview.code }}: -{{ buyer_currency }} {{ coupon_preview.discount }} · Total {{ buyer_currency }} {{ coupon_preview.final }}{% endif %}</div>
+              </div>
+
+              <!-- Totals -->
+              <dl class="mt-3 space-y-1.5 border-t border-yellow-200 pt-3 text-[11px] text-gray-600">
+                <div class="flex items-center justify-between">
+                  <dt>Subtotal</dt>
+                  <dd id="summary-subtotal" class="font-semibold text-gray-900">{% if product.is_free %}Free{% else %}{{ buyer_price|local_price:buyer_currency }}{% endif %}</dd>
+                </div>
+                {% if product.is_physical %}
+                  <div class="flex items-center justify-between">
+                    <dt>Shipping</dt>
+                    <dd class="font-semibold text-gray-900">{% if product.shipping_fee > 0 %}{{ buyer_shipping_fee|local_price:buyer_currency }}{% else %}Free{% endif %}</dd>
+                  </div>
+                {% endif %}
+                <div id="summary-discount-row" class="hidden items-center justify-between text-green-700">
+                  <dt>Discount</dt>
+                  <dd id="summary-discount" class="font-semibold"></dd>
+                </div>
+                <div class="flex items-center justify-between border-t border-yellow-200 pt-2 text-xs">
+                  <dt class="font-extrabold text-gray-950">Total</dt>
+                  <dd id="summary-total" class="font-mono text-base font-extrabold text-gray-950">{% if buyer_total == 0 %}Free{% else %}{{ buyer_total|local_price:buyer_currency }}{% endif %}</dd>
+                </div>
+              </dl>
+
+              <button type="submit" id="pay-button" {% if product.is_physical and product.inventory_count == 0 or currency_conversion_error %}disabled{% endif %}
+                class="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-yellow-400 py-3 text-xs font-extrabold text-gray-950 shadow-sm transition-all hover:bg-yellow-500 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50">
+                {% if buyer_total == 0 %}
+                  <i data-lucide="download" class="h-4 w-4"></i>
+                  <span>{% if product.is_course %}Get free course{% else %}Claim free product{% endif %}</span>
+                {% else %}
+                  <i data-lucide="credit-card" class="h-4 w-4"></i>
+                  <span id="checkout-total">Pay {{ buyer_total|local_price:buyer_currency }}</span>
+                {% endif %}
+              </button>
+
+              {% if product.is_physical and product.inventory_count == 0 %}<p class="mt-2 text-center text-[11px] font-bold text-red-700">Out of stock</p>{% endif %}
+
+              <p class="mt-2.5 flex items-center justify-center gap-1 text-center text-[10px] text-gray-500">
+                <i data-lucide="lock" class="h-3 w-3 shrink-0"></i>
+                <span>Secure checkout in {{ buyer_currency }}. You'll receive order confirmation{% if product.is_physical %} and tracking{% endif %}.</span>
+              </p>
+            </div>
+          </aside>
+        </div>
+      </form>
+    {% else %}
+      <div class="rounded-2xl border border-yellow-200 bg-yellow-50/70 p-6 text-center">
+        <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-100 text-yellow-700"><i data-lucide="lock" class="h-5 w-5"></i></div>
+        <p class="text-sm font-extrabold text-gray-950">Sign in to check out</p>
+        <p class="mx-auto mt-1 max-w-sm text-[11px] text-gray-500">Only registered users can buy. Your orders, receipts, downloads and tracking live in your account.</p>
+        <a href="{% url 'login' %}?next={{ request.path }}" class="mt-4 inline-flex items-center justify-center rounded-xl bg-yellow-400 px-6 py-2.5 text-xs font-extrabold text-gray-950 shadow-sm transition-all hover:bg-yellow-500">Sign in to buy</a>
       </div>
+    {% endif %}
+  </section>
 
+  {% if product_purchase_history %}
+  <!-- ═══════════ Purchase history & tracking ═══════════ -->
+  <div id="purchase-history" class="mt-10 max-w-3xl rounded-2xl border border-yellow-100 bg-white p-4 shadow-sm sm:p-5">
+    <h2 class="flex items-center gap-1.5 text-base font-extrabold text-gray-950">
+      <i data-lucide="package" class="h-4 w-4 text-yellow-600"></i>
+      <span>Purchase history &amp; tracking</span>
+    </h2>
+    <div class="mt-4 space-y-4">
+      {% for entry in product_purchase_history %}
+      <div class="rounded-xl border border-yellow-50 bg-yellow-50/40 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm font-extrabold text-gray-950">Order #{{ entry.order.pk }}</p>
+          <span class="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-amber-800">{{ entry.order.get_status_display }}</span>
+        </div>
+        <p class="mt-1 text-[11px] text-gray-500">{{ entry.order.created_at|date:'M j, Y H:i' }}{% if entry.order.currency %} · {{ entry.order.total_amount|local_price:entry.order.currency }}{% endif %}</p>
+        {% if entry.items %}
+        <ul class="mt-2 space-y-1 text-xs text-gray-700">
+          {% for item in entry.items %}
+          <li>{{ item.product.title }}{% if item.color %} · {{ item.color }}{% endif %}{% if item.size %} · {{ item.size }}{% endif %} <span class="font-bold">Qty {{ item.quantity }}</span></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% if entry.order.tracking_number %}
+        <p class="mt-2 text-xs text-gray-700">Tracking{% if entry.order.carrier %} · {{ entry.order.carrier }}{% elif entry.order.tracking_carrier %} · {{ entry.order.tracking_carrier }}{% endif %}: <span class="font-mono font-bold">{{ entry.order.tracking_number }}</span>
+          {% if entry.order.tracking_url %}<a href="{{ entry.order.tracking_url }}" target="_blank" rel="noopener" class="ml-1 font-semibold text-amber-700 underline">Track</a>{% endif %}
+        </p>
+        {% endif %}
+        <ol class="mt-3 flex flex-wrap gap-1.5">
+          {% for step in entry.tracking_steps %}
+          <li class="rounded-full px-2.5 py-1 text-[10px] font-bold {% if step.done %}bg-yellow-300 text-gray-950{% else %}bg-white text-gray-500{% endif %}">{{ step.label }}</li>
+          {% endfor %}
+        </ol>
+      </div>
+      {% endfor %}
     </div>
   </div>
+  {% endif %}
 
-  <!-- Ratings & Customer Reviews Section -->
-  <div class="bg-white rounded-3xl border border-yellow-100 p-8 shadow-sm mb-10">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-yellow-50">
+  <!-- ═══════════ Ratings & reviews ═══════════ -->
+  <div id="reviews" class="mt-10 max-w-3xl scroll-mt-4 rounded-2xl border border-yellow-100 bg-white p-4 shadow-sm sm:p-5">
+    <div class="mb-5 flex flex-col justify-between gap-3 border-b border-yellow-50 pb-4 sm:flex-row sm:items-center">
       <div>
-        <h2 class="text-xl font-extrabold text-gray-950 flex items-center gap-2">
-          <i data-lucide="star" class="w-5 h-5 text-yellow-500 fill-yellow-400"></i>
-          <span>Customer Ratings & Reviews</span>
+        <h2 class="flex items-center gap-1.5 text-base font-extrabold text-gray-950">
+          <i data-lucide="star" class="h-4 w-4 fill-yellow-400 text-yellow-500"></i>
+          <span>Customer Ratings &amp; Reviews</span>
         </h2>
-        <p class="text-xs text-gray-500 mt-0.5">Real verified customer feedback</p>
+        <p class="mt-0.5 text-[11px] text-gray-500">Real verified customer feedback</p>
       </div>
-
-      <!-- Rating summary badge -->
-      <div class="flex items-center gap-3">
-        <span class="text-4xl font-extrabold text-gray-950 font-mono">{{ product.average_rating }}</span>
+      <div class="flex items-center gap-2.5">
+        <span class="font-mono text-3xl font-extrabold text-gray-950">{{ product.average_rating }}</span>
         <div>
           <div class="flex items-center text-yellow-400">
-            {% for i in "12345" %}
-              <i data-lucide="star" class="w-4 h-4 {% if forloop.counter <= product.average_rating %}fill-yellow-400{% else %}text-gray-200{% endif %}"></i>
-            {% endfor %}
+            {% for i in "12345" %}<i data-lucide="star" class="h-3.5 w-3.5 {% if forloop.counter <= product.average_rating %}fill-yellow-400{% else %}text-gray-200{% endif %}"></i>{% endfor %}
           </div>
-          <p class="text-[11px] text-gray-400 mt-0.5">{{ product.review_count }} total review{{ product.review_count|pluralize }}</p>
+          <p class="mt-0.5 text-[10px] text-gray-400">{{ product.review_count }} total review{{ product.review_count|pluralize }}</p>
         </div>
+        <button type="button" id="reviews-toggle" aria-expanded="false" aria-controls="reviews-body" aria-label="Toggle reviews" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-yellow-200 bg-white text-gray-700 transition-colors hover:bg-yellow-50">
+          <i data-lucide="chevron-up" class="h-4 w-4 rotate-180 transition-transform"></i>
+        </button>
       </div>
     </div>
 
-    <!-- Rating breakdown bar chart -->
-    <div class="space-y-2 max-w-sm mb-8 text-xs text-gray-600">
+    <div id="reviews-body" class="hidden">
+    <div class="mb-5 max-w-xs space-y-1.5 text-[11px] text-gray-600">
       {% for star, data in rating_breakdown.items %}
         <div class="flex items-center gap-2">
           <span class="w-12 font-semibold">{{ star }} stars</span>
-          <div class="flex-1 bg-yellow-100 rounded-full h-2 overflow-hidden">
-            <div class="bg-yellow-400 h-2 rounded-full" style="width: {{ data.pct }}%;"></div>
+          <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-yellow-100">
+            <div class="h-1.5 rounded-full bg-yellow-400" style="width: {{ data.pct }}%;"></div>
           </div>
-          <span class="w-8 text-right font-mono text-gray-400">{{ data.count }}</span>
+          <span class="w-7 text-right font-mono text-gray-400">{{ data.count }}</span>
         </div>
       {% endfor %}
     </div>
 
-    <!-- Reviews List -->
     {% if reviews %}
-      <div class="space-y-4 mb-10 divide-y divide-yellow-50">
+      <div class="mb-6 space-y-3 divide-y divide-yellow-50">
         {% for r in reviews %}
-          <div class="pt-4 first:pt-0">
-            <div class="flex items-center justify-between mb-1.5">
-              <div class="flex items-center gap-2">
+          <div class="pt-3 first:pt-0">
+            <div class="mb-1 flex items-center justify-between">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <div class="flex items-center text-yellow-400">
-                  {% for i in "12345" %}
-                    <i data-lucide="star" class="w-3.5 h-3.5 {% if forloop.counter <= r.rating %}fill-yellow-400{% else %}text-gray-200{% endif %}"></i>
-                  {% endfor %}
+                  {% for i in "12345" %}<i data-lucide="star" class="h-3 w-3 {% if forloop.counter <= r.rating %}fill-yellow-400{% else %}text-gray-200{% endif %}"></i>{% endfor %}
                 </div>
-                <span class="font-bold text-xs text-gray-900">{{ r.reviewer_name }}</span>
+                <span class="text-[11px] font-bold text-gray-900">{{ r.reviewer_name }}</span>
                 {% if r.is_verified_purchase %}
-                  <span class="text-[10px] font-bold bg-green-100 text-green-800 px-2 py-0.5 rounded-full inline-flex items-center gap-0.5">
-                    <i data-lucide="check" class="w-3 h-3"></i> Verified
-                  </span>
+                  <span class="inline-flex items-center gap-0.5 rounded-full bg-green-100 px-1.5 py-0.5 text-[9px] font-bold text-green-800"><i data-lucide="check" class="h-2.5 w-2.5"></i> Verified</span>
                 {% endif %}
               </div>
               <span class="text-[10px] text-gray-400">{{ r.created_at|date:"M d, Y" }}</span>
             </div>
-
-            {% if r.title %}
-              <h4 class="text-xs font-bold text-gray-900 mb-0.5">{{ r.title }}</h4>
-            {% endif %}
-            <p class="text-xs text-gray-600 leading-relaxed">{{ r.comment }}</p>
+            {% if r.title %}<h4 class="mb-0.5 text-[11px] font-bold text-gray-900">{{ r.title }}</h4>{% endif %}
+            {% if user.is_authenticated and user.email|lower == r.reviewer_email|lower and not r.is_reported %}<form method="post" action="{% url 'report_review' r.pk %}" class="mt-1.5">{% csrf_token %}<button class="text-[10px] text-gray-500 underline">Report this review</button></form>{% endif %}
+            <p class="text-[11px] leading-relaxed text-gray-600">{{ r.comment }}</p>
           </div>
         {% endfor %}
       </div>
     {% else %}
-      <div class="py-8 text-center text-xs text-gray-400 mb-8 border-b border-yellow-50">
+      <div class="mb-5 border-b border-yellow-50 py-6 text-center text-[11px] text-gray-400">
         <p>No customer reviews yet. Be the first to share your thoughts!</p>
       </div>
     {% endif %}
 
-    <!-- Write a Review Form -->
-    <div class="bg-yellow-50/50 rounded-2xl p-6 border border-yellow-200">
-      <h3 class="text-sm font-extrabold text-gray-900 mb-1 flex items-center gap-1.5">
-        <i data-lucide="pen-tool" class="w-4 h-4 text-yellow-700"></i>
-        <span>Write a Customer Review</span>
-      </h3>
-      <p class="text-[11px] text-gray-500 mb-4">Share how this product worked for you</p>
+    {% if user.is_authenticated %}
+      <div class="lh-co rounded-xl border border-yellow-200 bg-yellow-50/50 p-4">
+        <h3 class="mb-0.5 flex items-center gap-1.5 text-xs font-extrabold text-gray-900">
+          <i data-lucide="pen-tool" class="h-3.5 w-3.5 text-yellow-700"></i>
+          <span>Write a Customer Review</span>
+        </h3>
+        <p class="mb-3 text-[10px] text-gray-500">Share how this product worked for you</p>
 
-      <form method="post" action="{% url 'add_review' product.pk %}">
-        {% csrf_token %}
-        <div class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-[11px] font-bold text-gray-700 mb-0.5">Rating</label>
-              {{ review_form.rating }}
+        <form method="post" action="{% url 'add_review' product.pk %}">
+          {% csrf_token %}
+          <p class="mb-2.5 text-[11px] text-gray-600">Sign in using the email address on your confirmed purchase. Reviews are verified and moderated before display.</p>
+          <div class="space-y-2.5">
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div>
+                <label class="mb-0.5 block text-[10px] font-bold text-gray-700">Rating</label>
+                {{ review_form.rating }}
+              </div>
+              <div>
+                <label class="mb-0.5 block text-[10px] font-bold text-gray-700">Your Name</label>
+                {{ review_form.reviewer_name }}
+              </div>
+              <div>
+                <label class="mb-0.5 block text-[10px] font-bold text-gray-700">Your Email</label>
+                {{ review_form.reviewer_email }}
+              </div>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-gray-700 mb-0.5">Your Name</label>
-              {{ review_form.reviewer_name }}
+              <label class="mb-0.5 block text-[10px] font-bold text-gray-700">Review Headline</label>
+              {{ review_form.title }}
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-gray-700 mb-0.5">Your Email</label>
-              {{ review_form.reviewer_email }}
+              <label class="mb-0.5 block text-[10px] font-bold text-gray-700">Review Feedback</label>
+              {{ review_form.comment }}
             </div>
+            <button type="submit" class="flex items-center gap-1.5 rounded-lg bg-yellow-400 px-4 py-2 text-[11px] font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500">
+              <i data-lucide="send" class="h-3 w-3"></i> Post Review
+            </button>
           </div>
-
-          <div>
-            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">Review Headline</label>
-            {{ review_form.title }}
-          </div>
-
-          <div>
-            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">Review Feedback</label>
-            {{ review_form.comment }}
-          </div>
-
-          <button type="submit"
-            class="bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-5 py-2.5 rounded-xl transition-colors shadow-sm flex items-center gap-1.5">
-            <i data-lucide="send" class="w-3.5 h-3.5"></i> Post Review
-          </button>
-        </div>
-      </form>
+        </form>
+      </div>
+    {% else %}
+      <p class="rounded-xl border border-yellow-200 bg-yellow-50/50 p-4 text-center text-[11px] text-gray-600">
+        <a href="{% url 'login' %}?next={{ request.path }}" class="font-bold text-yellow-800 underline">Sign in</a> with the email on your confirmed purchase to write a review.
+      </p>
+    {% endif %}
     </div>
-
   </div>
 
+  {% if sponsored_recommended_campaigns %}
+    <section class="mt-10">
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="flex items-center gap-1.5 text-base font-extrabold text-gray-950">
+            <i data-lucide="sparkles" class="h-4 w-4 text-yellow-500"></i>
+            <span>Sponsored recommendations</span>
+          </h2>
+          <p class="mt-1 text-[11px] text-gray-500">Relevant promoted products in this category.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {% for campaign in sponsored_recommended_campaigns %}
+          <article class="relative overflow-hidden rounded-2xl border border-yellow-200 bg-white shadow-sm">
+            <a href="{% url 'ad_click' campaign.pk %}" class="block">
+              {% include "products/_product_image.html" with product=campaign.product image_class="h-32 w-full object-cover" placeholder_class="flex h-32 w-full items-center justify-center bg-gradient-to-br from-yellow-100 to-amber-100 text-yellow-800" %}
+              <div class="p-3">
+                <span class="rounded-full bg-yellow-100 px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-yellow-900">Sponsored</span>
+                <h3 class="mt-2 line-clamp-2 text-sm font-bold text-gray-950">{{ campaign.product.title }}</h3>
+                <p class="mt-1 text-[11px] text-gray-500">{{ campaign.product.profile.display_name }}</p>
+                <p class="mt-2 text-sm font-extrabold text-gray-900">{% if campaign.product.is_free %}Free{% else %}{{ campaign.product.price|local_price:campaign.product.currency }}{% endif %}</p>
+              </div>
+            </a>
+            <img src="{% url 'ad_impression' campaign.pk %}" alt="" width="1" height="1" class="absolute h-px w-px opacity-0">
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- ═══════════ Recommended products ═══════════ -->
+  {% if recommended_products %}
+    <section class="mt-10">
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <h2 class="flex items-center gap-1.5 text-base font-extrabold text-gray-950">
+          <i data-lucide="sparkles" class="h-4 w-4 text-yellow-500"></i>
+          <span>Recommended products</span>
+        </h2>
+        <a href="{% url 'explore_products' %}" class="text-[11px] font-bold text-yellow-800 hover:underline">View all</a>
+      </div>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {% for item in recommended_products %}
+          {% include "products/_discovery_product_card.html" with product=item %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- ═══════════ Top rated products ═══════════ -->
+  {% if top_rated_products %}
+    <section class="mt-10">
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <h2 class="flex items-center gap-1.5 text-base font-extrabold text-gray-950">
+          <i data-lucide="trophy" class="h-4 w-4 text-yellow-500"></i>
+          <span>Top rated products</span>
+        </h2>
+        <a href="{% url 'explore_products' %}" class="text-[11px] font-bold text-yellow-800 hover:underline">View all</a>
+      </div>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {% for item in top_rated_products %}
+          {% include "products/_discovery_product_card.html" with product=item %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
 </div>
+
+<!-- Mobile sticky buy bar -->
+{% if not product.is_physical or product.inventory_count != 0 %}
+  <div id="mobile-buybar" class="lh-safe fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-yellow-200 bg-white/95 px-4 py-2.5 shadow-[0_-4px_20px_rgba(0,0,0,.08)] backdrop-blur transition-transform duration-300 lg:hidden">
+    <div class="min-w-0">
+      <p class="truncate text-[10px] font-semibold text-gray-500">{{ product.title }}</p>
+      <p class="font-mono text-sm font-extrabold text-gray-950">{% if product.is_free %}Free{% else %}{{ buyer_price|local_price:buyer_currency }}{% endif %}</p>
+    </div>
+    {% if user.is_authenticated %}
+      <a href="#checkout" class="inline-flex shrink-0 items-center rounded-lg bg-yellow-400 px-5 py-2.5 text-xs font-extrabold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500">{% if product.is_free %}Get it free{% else %}Buy now{% endif %}</a>
+    {% else %}
+      <a href="{% url 'login' %}?next={{ request.path }}" class="inline-flex shrink-0 items-center rounded-lg bg-yellow-400 px-5 py-2.5 text-xs font-extrabold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500">Sign in to buy</a>
+    {% endif %}
+  </div>
+{% endif %}
+
+<script>
+  (() => {
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+    /* ── Gallery: all images ── */
+    const main = $('#gallery-main');
+    const thumbs = $$('[data-gallery-thumb]');
+    const counter = $('#gallery-counter');
+    let current = 0;
+    const show = i => {
+      if (!thumbs.length) return;
+      current = (i + thumbs.length) % thumbs.length;
+      if (main) main.src = thumbs[current].dataset.src;
+      thumbs.forEach((b, n) => b.classList.toggle('ring-2', n === current));
+      if (counter) counter.textContent = `${current + 1} / ${thumbs.length}`;
+    };
+    thumbs.forEach((b, n) => b.addEventListener('click', () => show(n)));
+    const prevBtn = $('#gallery-prev'), nextBtn = $('#gallery-next');
+    if (prevBtn) prevBtn.addEventListener('click', () => show(current - 1));
+    if (nextBtn) nextBtn.addEventListener('click', () => show(current + 1));
+    show(0);
+
+    /* ── Order summary state ── */
+    const data = $('#purchase-data');
+    const unit = parseFloat(data.dataset.unit) || 0;
+    const shipping = parseFloat(data.dataset.shipping) || 0;
+    const currency = data.dataset.currency || '';
+    const formatMoney = v => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
+    const fmt = v => `${currency} ${formatMoney(v)}`;
+
+    const summaryLines = $('#summary-lines');
+    const summarySubtotal = $('#summary-subtotal');
+    const summaryTotal = $('#summary-total');
+    const summaryDiscountRow = $('#summary-discount-row');
+    const summaryDiscount = $('#summary-discount');
+    const checkoutTotal = $('#checkout-total');
+
+    let coupon = null;   // { discount, total } returned by the server
+
+    /* ── Option rows: color + size + quantity ── */
+    const linesBox = $('#lines');
+    const addBtn = $('#add-line');
+    const colors = linesBox ? JSON.parse(linesBox.dataset.colors || '[]') : [];
+    const sizes = linesBox ? JSON.parse(linesBox.dataset.sizes || '[]') : [];
+    const maxStock = linesBox ? (parseInt(linesBox.dataset.max, 10) || 0) : 0;   // 0 = unlimited
+    const CAP = 99;
+
+    const rows = () => linesBox ? $$('.lh-line', linesBox) : [];
+    const qtyOf = row => Math.max(1, parseInt($('[name="line_qty"]', row).value, 10) || 1);
+    const totalQty = () => linesBox ? rows().reduce((n, r) => n + qtyOf(r), 0) : 1;
+
+    const selectCls = 'h-9 w-full rounded-lg border border-yellow-200 bg-white px-2 text-xs font-semibold text-gray-900 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-200';
+
+    function hidden(name) {
+      const h = document.createElement('input');
+      h.type = 'hidden'; h.name = name; h.value = '';
+      h.setAttribute('form', 'checkout-form');
+      return h;
+    }
+
+    function selectField(label, name, values) {
+      const wrap = document.createElement('label');
+      wrap.className = 'block min-w-[7rem] flex-1';
+      const cap = document.createElement('span');
+      cap.className = 'mb-0.5 block text-[10px] font-bold text-gray-600';
+      cap.textContent = label;
+      const sel = document.createElement('select');
+      sel.name = name; sel.required = true; sel.className = selectCls;
+      sel.setAttribute('form', 'checkout-form');
+      const ph = document.createElement('option');
+      ph.value = ''; ph.textContent = 'Select';
+      sel.appendChild(ph);
+      values.forEach(v => {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = v;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', onRowsChanged);
+      wrap.append(cap, sel);
+      return wrap;
+    }
+
+    function stepBtn(text, label, attr) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = text;
+      b.setAttribute('aria-label', label);
+      b.setAttribute(attr, '');
+      b.className = 'flex w-8 items-center justify-center text-sm font-bold text-gray-700 transition-colors hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-40';
+      return b;
+    }
+
+    function addRow() {
+      const row = document.createElement('div');
+      row.className = 'lh-line flex flex-wrap items-end gap-2 rounded-lg border border-yellow-100 bg-white p-2';
+
+      row.appendChild(colors.length ? selectField('Color', 'line_color', colors) : hidden('line_color'));
+      row.appendChild(sizes.length ? selectField('Size', 'line_size', sizes) : hidden('line_size'));
+
+      const qtyWrap = document.createElement('div');
+      const qcap = document.createElement('span');
+      qcap.className = 'mb-0.5 block text-[10px] font-bold text-gray-600';
+      qcap.textContent = 'Qty';
+      const stepper = document.createElement('div');
+      stepper.className = 'inline-flex h-9 items-stretch overflow-hidden rounded-lg border border-yellow-200 bg-white';
+      const minus = stepBtn('−', 'Decrease quantity', 'data-minus');
+      const plus = stepBtn('+', 'Increase quantity', 'data-plus');
+      const input = document.createElement('input');
+      input.type = 'number'; input.name = 'line_qty'; input.value = '1'; input.min = '1';
+      input.inputMode = 'numeric';
+      input.setAttribute('aria-label', 'Quantity');
+      input.setAttribute('form', 'checkout-form');
+      input.className = 'lh-qty w-10 border-x border-yellow-200 text-center text-xs font-bold text-gray-900 outline-none';
+      stepper.append(minus, input, plus);
+      qtyWrap.append(qcap, stepper);
+      row.appendChild(qtyWrap);
+
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.setAttribute('data-remove', '');
+      remove.setAttribute('aria-label', 'Remove this row');
+      remove.textContent = 'Remove';
+      remove.className = 'ml-auto hidden h-9 rounded-lg px-2 text-[11px] font-bold text-red-600 transition-colors hover:bg-red-50';
+      row.appendChild(remove);
+
+      const setQty = n => {
+        const max = parseInt(input.max, 10) || CAP;
+        input.value = String(Math.max(1, Math.min(max, n)));
+        onRowsChanged();
+      };
+      minus.addEventListener('click', () => setQty(qtyOf(row) - 1));
+      plus.addEventListener('click', () => setQty(qtyOf(row) + 1));
+      input.addEventListener('change', () => setQty(parseInt(input.value, 10) || 1));
+      remove.addEventListener('click', () => { row.remove(); onRowsChanged(); });
+
+      linesBox.appendChild(row);
+      onRowsChanged();
+      return row;
+    }
+
+    function applyLimits() {
+      const all = rows();
+      const total = totalQty();
+      all.forEach(r => {
+        const input = $('[name="line_qty"]', r);
+        const q = qtyOf(r);
+        input.max = String(maxStock ? Math.max(1, maxStock - (total - q)) : CAP);
+        $('[data-plus]', r).disabled = maxStock ? total >= maxStock : q >= CAP;
+        $('[data-minus]', r).disabled = q <= 1;
+        $('[data-remove]', r).classList.toggle('hidden', all.length < 2);
+      });
+      if (addBtn) addBtn.disabled = maxStock ? total >= maxStock : false;
+    }
+
+    function renderSummaryLines() {
+      if (!summaryLines) return;
+      summaryLines.textContent = '';
+      rows().forEach(r => {
+        const parts = [$('[name="line_color"]', r).value, $('[name="line_size"]', r).value].filter(Boolean);
+        const line = document.createElement('p');
+        line.className = 'flex items-center justify-between gap-2 text-[11px] text-gray-600';
+        const label = document.createElement('span');
+        label.className = 'truncate';
+        label.textContent = parts.length ? parts.join(' · ') : 'Standard';
+        const qty = document.createElement('span');
+        qty.className = 'shrink-0 font-semibold text-gray-900';
+        qty.textContent = `× ${qtyOf(r)}`;
+        line.append(label, qty);
+        summaryLines.appendChild(line);
+      });
+    }
+
+    function render() {
+      const qty = totalQty();
+      const subtotal = unit * qty;
+      const total = coupon ? Number(coupon.total) : subtotal + shipping;
+
+      if (summarySubtotal) summarySubtotal.textContent = subtotal === 0 ? 'Free' : fmt(subtotal);
+      if (summaryTotal) summaryTotal.textContent = total === 0 ? 'Free' : fmt(total);
+      if (checkoutTotal) checkoutTotal.textContent = total === 0 ? 'Complete free order' : `Pay ${fmt(total)}`;
+
+      if (summaryDiscountRow && summaryDiscount) {
+        summaryDiscountRow.classList.toggle('hidden', !coupon);
+        summaryDiscountRow.classList.toggle('flex', !!coupon);
+        if (coupon) summaryDiscount.textContent = `-${fmt(coupon.discount)}`;
+      }
+    }
+
+    /* ── Coupon ── */
+    const couponInput = $('#coupon-code');
+    const applyButton = $('#apply-coupon');
+    const couponResult = $('#coupon-result');
+    let timer;
+
+    const showResult = (message, valid) => {
+      couponResult.textContent = message;
+      couponResult.classList.remove('hidden', 'bg-green-50', 'text-green-900', 'bg-red-50', 'text-red-800');
+      couponResult.classList.add(valid ? 'bg-green-50' : 'bg-red-50', valid ? 'text-green-900' : 'text-red-800');
+    };
+
+    const applyCoupon = async () => {
+      const code = couponInput.value.trim();
+      if (!code) {
+        coupon = null;
+        couponResult.classList.add('hidden');
+        render();
+        return;
+      }
+      applyButton.disabled = true;
+      try {
+        const response = await fetch(couponInput.dataset.validateUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+          },
+          body: new URLSearchParams({ coupon_code: code, quantity: String(totalQty()) }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.valid) {
+          coupon = null;
+          showResult(result.message || 'This coupon is unavailable.', false);
+          render();
+          return;
+        }
+        coupon = { discount: result.discount, total: result.total };
+        showResult(`Coupon ${result.code}: -${result.currency} ${formatMoney(result.discount)} · Total ${result.currency} ${formatMoney(result.total)}`, true);
+        render();
+      } catch {
+        showResult('Could not validate this coupon. Please try again.', false);
+      } finally {
+        applyButton.disabled = false;
+      }
+    };
+
+    function onRowsChanged() {
+      applyLimits();
+      renderSummaryLines();
+      render();
+      if (couponInput && couponInput.value.trim()) {
+        clearTimeout(timer);
+        timer = setTimeout(applyCoupon, 350);
+      }
+    }
+
+    if (couponInput && applyButton && couponResult) {
+      applyButton.addEventListener('click', applyCoupon);
+      couponInput.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(applyCoupon, 400);
+      });
+    }
+
+    if (linesBox) {
+      addRow();
+      if (addBtn) addBtn.addEventListener('click', () => {
+        const row = addRow();
+        const first = $('select', row);
+        if (first) first.focus();
+      });
+    } else {
+      render();
+    }
+    if (couponInput && couponInput.value) applyCoupon();
+
+    /* ── Reviews show / hide ── */
+    const reviewsToggle = $('#reviews-toggle');
+    const reviewsBody = $('#reviews-body');
+    if (reviewsToggle && reviewsBody) {
+      reviewsToggle.addEventListener('click', () => {
+        const hidden = reviewsBody.classList.toggle('hidden');
+        reviewsToggle.setAttribute('aria-expanded', String(!hidden));
+        const icon = reviewsToggle.querySelector('svg, [data-lucide]');
+        if (icon) icon.classList.toggle('rotate-180', hidden);
+      });
+    }
+
+    /* ── Achievements show / hide (remembered for this tab) ── */
+    const achToggle = $('#achievements-toggle');
+    const achBody = $('#achievements-body');
+    if (achToggle && achBody) {
+      const achLabel = $('#achievements-toggle-label');
+      const achChevron = $('#achievements-chevron');
+      const setAch = open => {
+        achBody.classList.toggle('hidden', !open);
+        achToggle.setAttribute('aria-expanded', String(open));
+        if (achLabel) achLabel.textContent = open ? 'Hide' : 'Show';
+        if (achChevron) achChevron.classList.toggle('rotate-180', !open);
+      };
+      let saved = null;
+      try { saved = sessionStorage.getItem('lh-achievements-open'); } catch (e) {}
+      setAch(saved === null ? true : saved === '1');          // default: open
+      achToggle.addEventListener('click', () => {
+        const open = achToggle.getAttribute('aria-expanded') !== 'true';
+        setAch(open);
+        try { sessionStorage.setItem('lh-achievements-open', open ? '1' : '0'); } catch (e) {}
+      });
+    }
+
+    /* ── Mobile buy bar: slide away once checkout is on screen ── */
+    const bar = $('#mobile-buybar');
+    const checkout = $('#checkout');
+    if (bar && checkout && 'IntersectionObserver' in window) {
+      new IntersectionObserver(entries => {
+        entries.forEach(e => bar.classList.toggle('translate-y-full', e.isIntersecting));
+      }, { threshold: 0.05 }).observe(checkout);
+    }
+  })();
+
+  
+</script>
 {% endblock %}

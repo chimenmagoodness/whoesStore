@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Testimonials — Whosestore{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+
+  <!-- Header -->
+  <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-950">Testimonials</h1>
+      <p class="mt-0.5 text-xs text-gray-500">Only publish testimonials you received with permission.</p>
+    </div>
+    <div class="flex items-center gap-2 rounded-2xl border border-yellow-200 bg-white px-4 py-2.5 shadow-sm">
+      <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-yellow-100 text-yellow-800">
+        <i data-lucide="message-square-quote" class="h-4 w-4"></i>
+      </div>
+      <div>
+        <p class="text-lg font-extrabold leading-none text-gray-950">{{ testimonials|length }}</p>
+        <p class="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-500">Total</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form card -->
+  <div class="rounded-3xl border {% if edit_testimonial %}border-2 border-yellow-400{% else %}border-yellow-200{% endif %} bg-white p-6 shadow-sm">
+    <h2 class="mb-5 flex items-center gap-2 text-base font-extrabold text-gray-950">
+      <i data-lucide="{% if edit_testimonial %}edit-3{% else %}plus-circle{% endif %}" class="h-4 w-4 text-yellow-700"></i>
+      <span>{% if edit_testimonial %}Edit testimonial: {{ edit_testimonial.author_name }}{% else %}Add a testimonial{% endif %}</span>
+    </h2>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if edit_testimonial %}<input type="hidden" name="testimonial_id" value="{{ edit_testimonial.pk }}" />{% endif %}
+
+      {% if form.non_field_errors %}
+        <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="grid gap-4 sm:grid-cols-2
+                  [&_label]:mb-1.5 [&_label]:block [&_label]:text-xs [&_label]:font-bold [&_label]:text-gray-700
+                  [&_input:not([type=checkbox])]:w-full [&_input:not([type=checkbox])]:rounded-xl [&_input:not([type=checkbox])]:border [&_input:not([type=checkbox])]:border-yellow-200 [&_input:not([type=checkbox])]:bg-yellow-50/40 [&_input:not([type=checkbox])]:px-3.5 [&_input:not([type=checkbox])]:py-2.5 [&_input:not([type=checkbox])]:text-sm [&_input:not([type=checkbox])]:text-gray-900 [&_input:not([type=checkbox])]:outline-none [&_input:not([type=checkbox])]:transition [&_input:not([type=checkbox])]:focus:border-yellow-400 [&_input:not([type=checkbox])]:focus:bg-white [&_input:not([type=checkbox])]:focus:ring-2 [&_input:not([type=checkbox])]:focus:ring-yellow-200
+                  [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-yellow-200 [&_select]:bg-yellow-50/40 [&_select]:px-3.5 [&_select]:py-2.5 [&_select]:text-sm [&_select]:outline-none [&_select]:focus:border-yellow-400 [&_select]:focus:ring-2 [&_select]:focus:ring-yellow-200
+                  [&_textarea]:w-full [&_textarea]:rounded-xl [&_textarea]:border [&_textarea]:border-yellow-200 [&_textarea]:bg-yellow-50/40 [&_textarea]:px-3.5 [&_textarea]:py-2.5 [&_textarea]:text-sm [&_textarea]:outline-none [&_textarea]:focus:border-yellow-400 [&_textarea]:focus:ring-2 [&_textarea]:focus:ring-yellow-200
+                  [&_input[type=checkbox]]:h-4 [&_input[type=checkbox]]:w-4 [&_input[type=checkbox]]:rounded [&_input[type=checkbox]]:accent-yellow-500">
+        {% for field in form %}
+          {% if field.is_hidden %}
+            {{ field }}
+          {% else %}
+            <div {% if field.field.widget.attrs.rows or field.name == 'quote' %}class="sm:col-span-2"{% endif %}>
+              {% if field.field.widget.input_type == 'checkbox' %}
+                <label for="{{ field.id_for_label }}" class="!mb-0 flex cursor-pointer items-center gap-2.5 rounded-xl border border-yellow-200 bg-yellow-50/40 px-3.5 py-2.5 !text-sm">
+                  {{ field }}
+                  <span>{{ field.label }}</span>
+                </label>
+              {% else %}
+                {{ field.label_tag }}
+                {{ field }}
+              {% endif %}
+
+              {% if field.help_text %}
+                <p class="mt-1 text-[11px] text-gray-500">{{ field.help_text|safe }}</p>
+              {% endif %}
+              {% for error in field.errors %}
+                <p class="mt-1 text-[11px] font-semibold text-red-600">{{ error }}</p>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <div class="mt-6 flex flex-wrap gap-2">
+        <button type="submit"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-yellow-400 px-5 py-2.5 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500">
+          <i data-lucide="check" class="h-4 w-4"></i>
+          <span>Save testimonial</span>
+        </button>
+        {% if edit_testimonial %}
+          <a href="?"
+             class="rounded-xl border border-yellow-200 bg-white px-4 py-2.5 text-xs font-semibold text-gray-700 transition-colors hover:bg-yellow-50">
+            Cancel
+          </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Testimonials list -->
+  <div class="mt-8 space-y-4">
+    {% for item in testimonials %}
+      <article class="rounded-3xl border bg-white p-6 shadow-sm transition-all hover:border-yellow-400 {% if item.is_public %}border-yellow-200{% else %}border-gray-200{% endif %}">
+        <div class="flex gap-4">
+          <!-- Avatar initial -->
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-yellow-100 text-base font-extrabold text-yellow-900">
+            {{ item.author_name|first|upper }}
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <!-- Author + status -->
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-extrabold text-gray-950">{{ item.author_name }}</p>
+                {% if item.author_title %}<p class="truncate text-xs text-gray-500">{{ item.author_title }}</p>{% endif %}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">Position {{ item.display_order }}</span>
+                {% if item.is_public %}
+                  <span class="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-bold text-green-800">
+                    <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>Public
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 text-[10px] font-bold text-gray-500">
+                    <span class="h-1.5 w-1.5 rounded-full bg-gray-400"></span>Hidden
+                  </span>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Quote -->
+            <blockquote class="mt-3 rounded-2xl border-l-4 border-yellow-300 bg-yellow-50/60 px-4 py-3 text-sm leading-relaxed text-gray-800">
+              {{ item.quote }}
+            </blockquote>
+
+            <!-- Actions -->
+            <div class="mt-4 flex items-center gap-2">
+              <a href="?edit={{ item.pk }}"
+                 class="inline-flex items-center gap-1 rounded-xl bg-gray-100 px-3 py-2 text-xs font-bold text-gray-800 transition-colors hover:bg-gray-200">
+                <i data-lucide="edit-3" class="h-3.5 w-3.5"></i> Edit
+              </a>
+              <form method="post" action="{% url 'delete_testimonial' item.pk %}"
+                    onsubmit="return confirm('Delete this testimonial from {{ item.author_name|escapejs }}? This cannot be undone.')">
+                {% csrf_token %}
+                <button type="submit"
+                  class="inline-flex items-center gap-1 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-600 transition-colors hover:bg-red-100">
+                  <i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Delete
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <div class="rounded-3xl border border-yellow-100 bg-white p-12 text-center shadow-sm">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-700">
+          <i data-lucide="message-square-quote" class="h-6 w-6"></i>
+        </div>
+        <p class="text-base font-bold text-gray-900">No testimonials yet</p>
+        <p class="mx-auto mt-1 max-w-sm text-xs text-gray-500">Use the form above to add your first one.</p>
+      </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

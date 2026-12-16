@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Purchase Confirmed! — Linkhive{% endblock %}
+{% block title %}Purchase Confirmed! — Whosestore{% endblock %}
 
 {% block content %}
 <div class="min-h-screen flex items-center justify-center py-12 px-4">
@@ -28,9 +28,9 @@
           <a href="{% url 'buyer_order_detail' token=order.download_token %}"
              class="w-full bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2">
             <i data-lucide="package" class="w-4 h-4"></i>
-            <span>View & Track Order #{{ order.pk }}</span>
+            <span>View & Track Order #{{ order.public_id }}</span>
           </a>
-          <a href="{% url 'order_invoice' order.pk %}" target="_blank"
+          <a href="{% url 'order_invoice' order.pk %}"
              class="w-full bg-white border border-yellow-200 hover:bg-yellow-50 text-gray-700 font-semibold text-xs py-2.5 rounded-xl transition-colors flex items-center justify-center gap-1.5">
             <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
             <span>Print Official Invoice</span>

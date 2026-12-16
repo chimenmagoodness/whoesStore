@@ -1,0 +1,122 @@
+{% load currency %}
+<div><p class="admin-label">Business intelligence</p><h2 class="mt-1 text-2xl font-extrabold">Reports & analytics</h2><p class="mt-1 text-sm text-slate-500">Growth and revenue overview for the last 30 days and across the marketplace.</p></div>
+<section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+  <div class="admin-card p-4"><p class="admin-label">New accounts · 30 days</p><p class="mt-2 text-3xl font-extrabold">{{ new_accounts }}</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-new-accounts" data-spark-key="new-accounts" aria-label="New accounts in the last 14 days"></canvas></div><select data-spark-type-for="new-accounts" aria-label="New accounts chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+  <div class="admin-card p-4"><p class="admin-label">New stores · 30 days</p><p class="mt-2 text-3xl font-extrabold">{{ new_stores }}</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-new-stores" data-spark-key="new-stores" aria-label="New stores in the last 14 days"></canvas></div><select data-spark-type-for="new-stores" aria-label="New stores chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+  <div class="admin-card p-4"><p class="admin-label">AI requests</p><p class="mt-2 text-3xl font-extrabold">{{ ai_usage_summary.requests|default:0 }}</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-ai-requests" data-spark-key="ai-requests" aria-label="AI requests in the last 14 days"></canvas></div><select data-spark-type-for="ai-requests" aria-label="AI requests chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+  <div class="admin-card p-4"><p class="admin-label">AI failures</p><p class="mt-2 text-3xl font-extrabold">{{ ai_usage_summary.failures|default:0 }}</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-ai-failures" data-spark-key="ai-failures" aria-label="AI failures in the last 14 days"></canvas></div><select data-spark-type-for="ai-failures" aria-label="AI failures chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+</section>
+{% include 'accounts/admin_pages/_platform_earnings.html' %}
+<section class="grid gap-5 xl:grid-cols-2"><div class="admin-card p-5"><div class="mb-3"><p class="admin-label">Marketplace revenue</p><h3 class="mt-1 text-lg font-extrabold">Paid orders by currency</h3></div><div class="admin-scroll"><table class="admin-table"><thead><tr><th>Currency</th><th>Paid orders</th><th>Gross sales</th></tr></thead><tbody>{% for row in sales_by_currency %}<tr><td>{{ row.currency_code }}</td><td>{{ row.orders }}</td><td>{{ row.total|money }}</td></tr>{% empty %}<tr><td colspan="3">No paid orders yet.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="admin-card p-5"><div class="mb-3"><p class="admin-label">Plan revenue</p><h3 class="mt-1 text-lg font-extrabold">Subscription payments by currency</h3></div><div class="admin-scroll"><table class="admin-table"><thead><tr><th>Currency</th><th>Payments</th><th>Collected</th></tr></thead><tbody>{% for row in subscription_revenue_by_currency %}<tr><td>{{ row.currency }}</td><td>{{ row.payments }}</td><td>{{ row.total|money }}</td></tr>{% empty %}<tr><td colspan="3">No successful subscription payments yet.</td></tr>{% endfor %}</tbody></table></div></div></section>
+<section class="grid gap-5 xl:grid-cols-2"><div class="admin-card p-5"><div class="mb-3"><p class="admin-label">Growth</p><h3 class="mt-1 text-lg font-extrabold">Daily account signups · 30 days</h3></div><div class="admin-scroll"><table class="admin-table"><thead><tr><th>Date</th><th>New accounts</th></tr></thead><tbody>{% for row in signups_by_day %}<tr><td>{{ row.day|date:'M j, Y' }}</td><td>{{ row.total }}</td></tr>{% empty %}<tr><td colspan="2">No new accounts in this period.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="admin-card p-5"><div class="mb-3"><p class="admin-label">Marketplace activity</p><h3 class="mt-1 text-lg font-extrabold">Top stores by paid orders</h3></div><div class="space-y-2">{% for store in top_stores %}<div class="flex items-center justify-between gap-3 border-b border-slate-100 py-2 last:border-0"><div class="flex items-center gap-2">{% if store.store_logo %}<img src="{{ store.store_logo.url }}" alt="{{ store.username_slug }} store logo" class="h-7 w-7 rounded-full object-cover shrink-0" loading="lazy">{% endif %}<div><p class="text-sm font-bold">@{{ store.username_slug }}</p><p class="text-xs text-slate-500">{{ store.user.username }}</p></div></div><span class="admin-pill bg-slate-100 text-slate-700">{{ store.orders_total }} orders</span></div>{% empty %}<p class="text-sm text-slate-500">No paid orders yet.</p>{% endfor %}</div><p class="mt-3 text-xs text-slate-500">Sales are grouped by currency. Amounts in different currencies are not combined.</p></div></section>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  (function () {
+    if (!window.Chart) return;
+    var series = {
+      'new-accounts': {{ spark_new_accounts|safe }},
+      'new-stores': {{ spark_new_stores|safe }},
+      'ai-requests': {{ spark_ai_requests|safe }},
+      'ai-failures': {{ spark_ai_failures|safe }},
+    };
+    var GROWING = '#16a34a', FALLING = '#f59e0b';
+    function segmentBorder(ctx) {
+      var pointData = (ctx.dataset && ctx.dataset.data) || [];
+      var idx = ctx.dataIndex || 0;
+      var prevValue = idx > 0 ? pointData[idx - 1] : pointData[idx];
+      return ctx.p1 && ctx.p0 ? (ctx.p1.parsed.y > ctx.p0.parsed.y ? GROWING : FALLING) : (pointData[idx] >= prevValue ? GROWING : FALLING);
+    }
+    function barColor(ctx) {
+      var data = ctx.dataset.data, i = ctx.dataIndex;
+      var prev = i > 0 ? data[i - 1] : 0;
+      return data[i] > prev ? GROWING : FALLING;
+    }
+    function pointColor(ctx) {
+      var data = ctx.dataset.data, i = ctx.dataIndex;
+      var prev = i > 0 ? data[i - 1] : data[i];
+      return data[i] >= prev ? GROWING : FALLING;
+    }
+    function areaFill(ctx) {
+      var chart = ctx.chart, area = chart.chartArea;
+      if (!area || !chart.ctx || !chart.ctx.createLinearGradient) return FALLING + '1a';
+      var meta = chart.getDatasetMeta(0);
+      var pts = (meta && meta.data) || [];
+      var data = ctx.dataset.data || [];
+      var gradient = chart.ctx.createLinearGradient(area.left, 0, area.right, 0);
+      if (!pts.length || area.right === area.left) {
+        gradient.addColorStop(0, FALLING + '1a');
+        gradient.addColorStop(1, FALLING + '1a');
+        return gradient;
+      }
+      var stopsAdded = 0;
+      pts.forEach(function (pt, i) {
+        var rawStop = (pt.x - area.left) / (area.right - area.left);
+        if (!isFinite(rawStop)) return;
+        var prev = data[i - 1];
+        var rising = i === 0 ? (data[1] > data[0]) : (data[i] > prev);
+        var stop = Math.min(1, Math.max(0, rawStop));
+        gradient.addColorStop(stop, (rising ? GROWING : FALLING) + '26');
+        stopsAdded++;
+      });
+      if (!stopsAdded) {
+        gradient.addColorStop(0, FALLING + '1a');
+        gradient.addColorStop(1, FALLING + '1a');
+      }
+      return gradient;
+    }
+    function applyChartType(chart, type) {
+      var ds = chart.data.datasets[0];
+      if (type === 'bar') {
+        chart.config.type = 'bar';
+        ds.borderColor = 'transparent'; ds.backgroundColor = barColor;
+        ds.fill = false; ds.tension = 0; ds.borderWidth = 0;
+        ds.borderRadius = 4; ds.pointRadius = 0;
+      } else {
+        chart.config.type = 'line';
+        ds.borderColor = segmentBorder; ds.backgroundColor = areaFill;
+        ds.borderWidth = 2; ds.borderRadius = 0; ds.tension = 0.35;
+        ds.pointRadius = 0; ds.pointHoverRadius = 3;
+        ds.fill = type === 'area';
+      }
+      chart.update();
+    }
+    var charts = {};
+    Object.keys(series).forEach(function (key) {
+      var canvas = document.querySelector('[data-spark-key="' + key + '"]');
+      var data = series[key];
+      if (!canvas || !data || !data.length) return;
+      charts[key] = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels: data.map(function () { return ''; }),
+          datasets: [{
+            data: data, borderColor: segmentBorder, backgroundColor: areaFill,
+            fill: true, tension: 0.35, borderWidth: 2,
+            pointRadius: 0, pointHoverRadius: 3, pointBackgroundColor: pointColor
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          interaction: { intersect: false, mode: 'index' },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              displayColors: false,
+              callbacks: {
+                title: function () { return ''; },
+                label: function (ctx) { return ctx.parsed.y + ' in a day'; }
+              }
+            }
+          },
+          scales: { x: { display: false }, y: { display: false, beginAtZero: true } }
+        }
+      });
+    });
+    document.querySelectorAll('[data-spark-type-for]').forEach(function (select) {
+      var chart = charts[select.getAttribute('data-spark-type-for')];
+      if (chart) select.addEventListener('change', function () { applyChartType(chart, select.value); });
+    });
+  })();
+</script>

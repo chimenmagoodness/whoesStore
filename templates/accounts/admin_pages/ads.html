@@ -1,0 +1,37 @@
+{% load currency %}
+<div>
+  <p class="admin-label">Monetization</p>
+  <h2 class="mt-1 text-2xl font-extrabold">Sponsored advertising</h2>
+  <p class="mt-1 text-sm text-slate-500">Configure placements and paid packages, then moderate campaigns before they can be displayed.</p>
+</div>
+<section class="grid gap-3 sm:grid-cols-3">
+  <div class="admin-card p-4"><p class="admin-label">Pending review</p><p class="mt-2 text-3xl font-extrabold">{{ pending_campaign_count }}</p></div>
+  <div class="admin-card p-4"><p class="admin-label">Active campaigns</p><p class="mt-2 text-3xl font-extrabold">{{ active_campaign_count }}</p></div>
+  <div class="admin-card p-4"><p class="admin-label">Collected ad revenue</p>{% for row in ad_revenue %}<p class="mt-1 text-sm font-extrabold">{{ row.total|local_price:row.currency }}</p>{% empty %}<p class="mt-2 text-sm text-slate-500">No paid campaigns yet.</p>{% endfor %}</div>
+</section>
+<section class="admin-card p-5">
+  <div class="mb-3"><p class="admin-label">Campaign moderation</p><h3 class="mt-1 text-lg font-extrabold">Campaign submissions</h3></div>
+  <div class="admin-scroll"><table class="admin-table"><thead><tr><th>Campaign</th><th>Seller / item</th><th>Placement / package</th><th>Price</th><th>Status</th><th>Performance</th><th>Review</th></tr></thead><tbody>
+  {% for campaign in ad_campaigns %}<tr>
+    <td><strong>{{ campaign.name }}</strong><div class="text-xs text-slate-500">{{ campaign.created_at|date:'M j, Y H:i' }}</div></td>
+    <td>@{{ campaign.seller.username_slug }}<div class="text-xs text-slate-500">{% if campaign.product %}{{ campaign.product.title }}{% else %}Store · {{ campaign.seller.store_name|default:campaign.seller.username_slug }}{% endif %}</div></td>
+    <td>{{ campaign.placement.name }}<div class="text-xs text-slate-500">{{ campaign.package.name }} · {{ campaign.package.duration_days }} days</div></td>
+    <td>{% if campaign.pricing_model == 'cpc' %}Budget {{ campaign.campaign_budget|local_price:campaign.currency }}<div class="text-xs text-slate-500">{{ campaign.max_cpc|local_price:campaign.currency }} per click · {{ campaign.amount_spent|local_price:campaign.currency }} spent</div>{% else %}{{ campaign.price_snapshot|local_price:campaign.currency }}<div class="text-xs text-slate-500">{% for payment in campaign.payments.all %}{{ payment.get_status_display }}{% empty %}Unpaid{% endfor %}</div>{% endif %}</td>
+    <td><span class="admin-pill {% if campaign.status == 'approved' %}bg-emerald-50 text-emerald-700{% elif campaign.status == 'pending_review' %}bg-amber-50 text-amber-700{% elif campaign.status == 'rejected' or campaign.status == 'suspended' %}bg-red-50 text-red-700{% else %}bg-slate-100 text-slate-700{% endif %}">{{ campaign.get_status_display }}</span>{% if campaign.moderation_reason %}<div class="mt-1 max-w-48 text-xs text-slate-500">{{ campaign.moderation_reason }}</div>{% endif %}</td>
+    <td>{{ campaign.impressions }} impressions<div class="text-xs text-slate-500">{{ campaign.clicks }} clicks</div>{% if campaign.pricing_model == 'cpc' %}<div class="mt-1 max-w-48 text-xs text-slate-500">Keywords: {{ campaign.target_keywords|join:', ' }}{% if campaign.negative_keywords %}<br>Excludes: {{ campaign.negative_keywords|join:', ' }}{% endif %}</div>{% endif %}</td>
+    <td><form method="post" class="flex min-w-64 flex-col gap-2">{% csrf_token %}<input type="hidden" name="action" value="moderate_ad_campaign"><input type="hidden" name="object_id" value="{{ campaign.pk }}"><select name="decision" class="admin-input"><option value="approve">Approve</option><option value="reject">Reject</option><option value="pause">Pause</option><option value="resume">Resume</option><option value="suspend">Suspend</option></select><input name="reason" class="admin-input" maxlength="500" placeholder="Reason / moderation note"><button class="admin-btn bg-slate-900 text-white">Apply</button></form></td>
+  </tr>{% empty %}<tr><td colspan="7">No campaign submissions yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<section class="grid gap-5 xl:grid-cols-2">
+  <div class="admin-card p-5"><div class="mb-3"><p class="admin-label">Inventory</p><h3 class="mt-1 text-lg font-extrabold">Packages</h3></div>
+    {% for package in ad_packages %}<div class="flex items-center justify-between border-b border-slate-100 py-2 text-sm"><span>{{ package.name }} · {{ package.duration_days }} days</span><span class="font-bold">{{ package.price|local_price:package.currency }}{% if not package.is_active %} · inactive{% endif %} <a class="ml-2 underline" href="?edit_package={{ package.pk }}">Edit</a></span></div>{% empty %}<p class="text-sm text-slate-500">Add a package to allow sellers to create paid campaigns.</p>{% endfor %}
+  </div>
+  <div class="admin-card p-5"><div class="mb-3"><p class="admin-label">Placements</p><h3 class="mt-1 text-lg font-extrabold">Available inventory</h3></div>
+    {% for placement in ad_placements %}<div class="flex items-center justify-between border-b border-slate-100 py-2 text-sm"><span>{{ placement.name }} <small class="text-slate-400">{{ placement.slug }}</small></span><span class="admin-pill {% if placement.is_active %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-500{% endif %}">{% if placement.is_active %}Active{% else %}Inactive{% endif %} <a class="ml-2 underline" href="?edit_placement={{ placement.pk }}">Edit</a></span></div>{% empty %}<p class="text-sm text-slate-500">No placements configured.</p>{% endfor %}
+  </div>
+</section>
+<section class="grid gap-5 xl:grid-cols-2">
+  <form method="post" class="admin-card space-y-3 p-5">{% csrf_token %}<input type="hidden" name="action" value="save_ad_package">{% if editing_ad_package %}<input type="hidden" name="package_id" value="{{ editing_ad_package.pk }}">{% endif %}<h3 class="font-extrabold">{% if editing_ad_package %}Edit{% else %}Create{% endif %} advertising package</h3>{% for field in ad_package_form %}<label class="block text-xs font-bold text-slate-700">{{ field.label }}<span class="mt-1 block">{{ field }}</span>{% for error in field.errors %}<small class="text-red-600">{{ error }}</small>{% endfor %}</label>{% endfor %}<button class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">Save package</button></form>
+  <form method="post" class="admin-card space-y-3 p-5">{% csrf_token %}<input type="hidden" name="action" value="save_ad_placement">{% if editing_ad_placement %}<input type="hidden" name="placement_id" value="{{ editing_ad_placement.pk }}">{% endif %}<h3 class="font-extrabold">{% if editing_ad_placement %}Edit{% else %}Create{% endif %} advertising placement</h3>{% for field in ad_placement_form %}<label class="block text-xs font-bold text-slate-700">{{ field.label }}<span class="mt-1 block">{{ field }}</span>{% for error in field.errors %}<small class="text-red-600">{{ error }}</small>{% endfor %}</label>{% endfor %}<button class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">Save placement</button></form>
+</section>

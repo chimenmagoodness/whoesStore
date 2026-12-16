@@ -1,0 +1,14 @@
+{% comment %} <span class="inline-flex items-center rounded-full px-3 py-1 text-[10px] font-bold
+  {% if status == 'delivered' %}bg-green-100 text-green-800
+  {% elif status == 'shipped' or status == 'out_for_delivery' %}bg-blue-100 text-blue-800
+  {% elif status == 'processing' %}bg-yellow-100 text-yellow-900
+  {% elif status == 'cancelled' %}bg-red-100 text-red-800
+  {% elif status == 'paid' %}bg-emerald-100 text-emerald-800
+  {% else %}bg-gray-100 text-gray-700{% endif %}">
+  {{ label }}
+</span> {% endcomment %}
+
+
+<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold {% if status == 'delivered' %}bg-green-100 text-green-800{% elif status == 'cancelled' %}bg-red-100 text-red-700{% elif status == 'shipped' or status == 'out_for_delivery' %}bg-blue-100 text-blue-800{% elif status == 'processing' or status == 'paid' %}bg-amber-100 text-amber-800{% else %}bg-gray-100 text-gray-600{% endif %}">
+  <span class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ label }}
+</span>

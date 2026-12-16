@@ -1,9 +1,36 @@
 from django.urls import path
-from . import views
+from . import views, payout_views, ad_views
 
 urlpatterns = [
     path('checkout/<int:pk>/', views.create_checkout_view, name='checkout'),
     path('payment/done/', views.payment_success_view, name='payment_success'),
     path('payment/cancel/', views.payment_cancel_view, name='payment_cancel'),
     path('payment/webhook/', views.stripe_webhook_view, name='stripe_webhook'),
+    path('payment/paystack/initialize/<int:pk>/', views.paystack_product_initialize_view, name='paystack_product_initialize'),
+    path('payment/paystack/callback/', views.paystack_product_callback_view, name='paystack_product_callback'),
+    path('payment/paystack/webhook/', views.paystack_product_webhook_view, name='paystack_product_webhook'),
+    path('dashboard/settings/payments/', payout_views.payout_settings_view, name='payout_settings'),
+    path('dashboard/settings/payments/export.csv', payout_views.export_financial_transactions_view, name='financial_transactions_export'),
+    path('dashboard/settings/payments/transactions/<str:reference>/', payout_views.seller_payment_detail_view, name='seller_payment_detail'),
+    path('dashboard/settings/payments/banks/', payout_views.paystack_bank_list_view, name='paystack_bank_list'),
+    path('dashboard/settings/payments/payout-request/', payout_views.request_payout_view, name='request_payout'),
+    path('dashboard/ads/', ad_views.campaigns_view, name='seller_ad_campaigns'),
+    path('dashboard/ads/balance/top-up/', ad_views.ad_balance_topup_view, name='ad_balance_topup'),
+    path('dashboard/ads/<int:campaign_id>/', ad_views.campaign_detail_view, name='seller_ad_campaign_detail'),
+    path('dashboard/ads/<int:campaign_id>/edit/', ad_views.campaign_edit_view, name='seller_ad_campaign_edit'),
+    path('dashboard/ads/<int:campaign_id>/stop/', ad_views.campaign_stop_view, name='seller_ad_campaign_stop'),
+    path('dashboard/ads/<int:campaign_id>/delete/', ad_views.campaign_delete_view, name='seller_ad_campaign_delete'),
+    path('dashboard/ads/<int:campaign_id>/pay/', ad_views.campaign_pay_view, name='seller_ad_campaign_pay'),
+    path('ads/balance/paystack/callback/', ad_views.ad_balance_paystack_callback_view, name='ad_balance_paystack_callback'),
+    path('ads/paystack/callback/', ad_views.ad_payment_callback_view, name='ad_payment_callback'),
+    path('ads/<int:campaign_id>/impression/', ad_views.ad_impression_view, name='ad_impression'),
+    path('ads/<int:campaign_id>/click/', ad_views.ad_click_view, name='ad_click'),
+    path('subscriptions/checkout/', views.start_subscription_view, name='start_subscription'),
+    path('subscriptions/cancel/', views.subscription_portal_view, name='subscription_portal'),
+    path('subscriptions/reactivate/', views.subscription_reactivate_view, name='subscription_reactivate'),
+    path('subscriptions/renew/<int:pk>/', views.renew_subscription_invoice_view, name='subscription_renew'),
+    path('subscriptions/invoices/<int:pk>/', views.subscription_invoice_view, name='subscription_invoice'),
+    path('subscriptions/invoices/<int:pk>/receipt/', views.subscription_receipt_view, name='subscription_receipt'),
+    path('subscriptions/paystack/callback/', views.paystack_subscription_callback_view, name='paystack_subscription_callback'),
+    path('subscriptions/paystack/webhook/', views.paystack_subscription_webhook_view, name='paystack_subscription_webhook'),
 ]

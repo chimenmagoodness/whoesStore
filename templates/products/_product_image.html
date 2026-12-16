@@ -1,0 +1,14 @@
+{% load static %}
+{% with product.images.all|first as primary_image %}
+  {% if primary_image %}
+    <img src="{{ primary_image.optimized_url }}" alt="{{ product.title }}" loading="lazy"
+         onerror="this.onerror=null;this.src='{% static 'images/product-placeholder.svg' %}';"
+         class="{{ image_class }}">
+  {% elif product.thumbnail_url %}
+    <img src="{{ product.thumbnail_url }}" alt="{{ product.title }}" loading="lazy"
+         onerror="this.onerror=null;this.src='{% static 'images/product-placeholder.svg' %}';"
+         class="{{ image_class }}">
+  {% else %}
+    <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ product.title }}" loading="lazy" class="{{ image_class }}">
+  {% endif %}
+{% endwith %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Documentation admin — Whosestore{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-extrabold text-gray-950">Documentation</h1>
+    <div class="flex gap-2">
+      <a href="{% url 'docs_moderation' %}" class="rounded-xl border border-yellow-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-yellow-50">Moderation</a>
+      <a href="{% url 'docs_admin_category_new' %}" class="rounded-xl border border-yellow-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-yellow-50">New category</a>
+      <a href="{% url 'docs_admin_article_new' %}" class="rounded-xl bg-yellow-400 px-4 py-2 text-sm font-bold text-gray-950 hover:bg-yellow-500">New article</a>
+      <a href="{% url 'docs_home' %}" target="_blank" class="rounded-xl border px-4 py-2 text-sm hover:bg-gray-50">View site</a>
+    </div>
+  </div>
+
+  <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="rounded-2xl border border-yellow-100 bg-white p-4"><p class="text-xs text-gray-500">Published</p><p class="text-xl font-extrabold">{{ published_count }}</p></div>
+    <div class="rounded-2xl border border-yellow-100 bg-white p-4"><p class="text-xs text-gray-500">Drafts</p><p class="text-xl font-extrabold">{{ draft_count }}</p></div>
+    <div class="rounded-2xl border border-yellow-100 bg-white p-4"><p class="text-xs text-gray-500">In review</p><p class="text-xl font-extrabold">{{ review_count }}</p></div>
+    <div class="rounded-2xl border border-yellow-100 bg-white p-4"><p class="text-xs text-gray-500">Archived</p><p class="text-xl font-extrabold">{{ archived_count }}</p></div>
+  </div>
+
+  <section class="mt-6">
+    <h2 class="mb-2 text-lg font-extrabold">Categories</h2>
+    <div class="overflow-x-auto rounded-2xl border border-yellow-100 bg-white">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-yellow-50 text-[11px] uppercase text-gray-500"><tr><th class="px-3 py-2">Name</th><th class="px-3 py-2">Slug</th><th class="px-3 py-2">Active</th><th class="px-3 py-2"></th></tr></thead>
+        <tbody class="divide-y divide-yellow-50">
+          {% for cat in categories %}
+          <tr>
+            <td class="px-3 py-2 font-semibold text-gray-900">{{ cat.name }}</td>
+            <td class="px-3 py-2 text-gray-500">{{ cat.slug }}</td>
+            <td class="px-3 py-2">{{ cat.is_active|yesno:"Yes,No" }}</td>
+            <td class="px-3 py-2"><a href="{% url 'docs_admin_category_edit' cat.pk %}" class="text-yellow-800 underline">Edit</a></td>
+          </tr>
+          {% empty %}<tr><td colspan="4" class="px-3 py-4 text-center text-gray-400">No categories yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mt-6">
+    <h2 class="mb-2 text-lg font-extrabold">Articles</h2>
+    <div class="overflow-x-auto rounded-2xl border border-yellow-100 bg-white">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-yellow-50 text-[11px] uppercase text-gray-500"><tr><th class="px-3 py-2">Title</th><th class="px-3 py-2">Category</th><th class="px-3 py-2">Status</th><th class="px-3 py-2">Actions</th></tr></thead>
+        <tbody class="divide-y divide-yellow-50">
+          {% for art in articles %}
+          <tr>
+            <td class="px-3 py-2 font-semibold text-gray-900"><a href="{% url 'docs_admin_article_edit' art.pk %}" class="hover:underline">{{ art.title }}</a></td>
+            <td class="px-3 py-2 text-gray-500">{{ art.category.name }}</td>
+            <td class="px-3 py-2">{{ art.get_status_display }}</td>
+            <td class="px-3 py-2">
+              <div class="flex flex-wrap gap-1">
+                <a href="{% url 'docs_admin_article_edit' art.pk %}" class="rounded border px-2 py-1">Edit</a>
+                <form method="post" action="{% url 'docs_admin_article_action' art.pk %}">{% csrf_token %}
+                  {% if art.status != 'published' %}<button name="action" value="publish" class="rounded border border-green-300 px-2 py-1 text-green-700">Publish</button>{% endif %}
+                  {% if art.status == 'published' %}<button name="action" value="archive" class="rounded border border-yellow-300 px-2 py-1">Archive</button>{% endif %}
+                  {% if art.status == 'archived' %}<button name="action" value="draft" class="rounded border px-2 py-1">To draft</button>{% endif %}
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="4" class="px-3 py-4 text-center text-gray-400">No articles yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if feedback %}
+  <section class="mt-6">
+    <h2 class="mb-2 text-lg font-extrabold">Recent feedback</h2>
+    <div class="space-y-1">
+      {% for fb in feedback %}
+        <p class="rounded-lg border border-yellow-100 bg-white px-3 py-2 text-xs text-gray-600"><span class="font-bold">{{ fb.article.title }}</span> — {{ fb.helpful|yesno:"Helpful,Unhelpful" }}{% if fb.comment %} — {{ fb.comment }}{% endif %}</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

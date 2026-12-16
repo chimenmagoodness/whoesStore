@@ -1,0 +1,260 @@
+{% extends 'base.html' %}
+{% load static currency l10n %}
+{% block title %}Sponsored campaigns | Whosestore{% endblock %}
+{% block content %}
+<style>
+  .lh-f{margin-top:.375rem;width:100%;border-radius:.75rem;border:1px solid #e2e8f0;background:#fff;padding:.6rem .8rem;font-size:.8125rem;color:#0f172a;outline:none;transition:border-color .15s,box-shadow .15s}
+  .lh-f:focus{border-color:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.28)}
+  .lh-f:disabled{background:#f1f5f9;cursor:not-allowed}
+  textarea.lh-f{resize:vertical}
+</style>
+
+<div class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+
+  <!-- Header -->
+  <header class="flex items-start gap-3">
+    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-yellow-400 text-gray-950 shadow-sm"><i data-lucide="megaphone" class="h-5 w-5"></i></div>
+    <div>
+      <p class="text-[11px] font-extrabold uppercase tracking-[.18em] text-yellow-700">Promote your business</p>
+      <h1 class="text-2xl font-extrabold tracking-tight text-gray-950 sm:text-3xl">Sponsored campaigns</h1>
+      <p class="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">Choose a fixed placement or target product-search keywords with cost-per-click bidding. Campaigns are reviewed before they appear.</p>
+    </div>
+  </header>
+
+  <!-- Ad balance -->
+  <section class="rounded-3xl border border-yellow-200 bg-gradient-to-br from-yellow-50 via-white to-amber-50 p-5 shadow-sm sm:p-6">
+    <div class="grid gap-5 sm:grid-cols-2 sm:items-center">
+      <div class="flex items-start gap-3">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-yellow-700 ring-1 ring-yellow-200"><i data-lucide="wallet" class="h-5 w-5"></i></span>
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Available ad balance</p>
+          <p class="mt-0.5 font-mono text-2xl font-extrabold text-gray-950 sm:text-3xl">{{ ad_balance|local_price:ad_currency }}</p>
+          <p class="mt-1 text-[11px] leading-relaxed text-slate-500">Minimum campaign spend and deposit: {% if minimum_ad_amount %}{{ minimum_ad_amount|local_price:ad_currency }}{% else %}NGN 10,000 equivalent (currency conversion is not configured){% endif %}</p>
+        </div>
+      </div>
+
+      <form method="post" action="{% url 'ad_balance_topup' %}">
+        {% csrf_token %}
+        <label for="ad-topup-amount" class="block text-xs font-bold text-slate-700">Add funds ({{ ad_currency }})</label>
+        <div class="mt-1.5 flex flex-col gap-2 sm:flex-row">
+          <input id="ad-topup-amount" name="amount" type="number" min="{{ minimum_ad_amount|default:'10000' }}" step="0.01" required {% if not minimum_ad_amount %}disabled{% endif %}
+                 class="lh-f !mt-0 min-w-0 flex-1" placeholder="Minimum {{ minimum_ad_amount|default:'10000'|money }}">
+          <button {% if not minimum_ad_amount %}disabled{% endif %} class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50">
+            <i data-lucide="credit-card" class="h-3.5 w-3.5"></i>Deposit with Paystack
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="grid gap-5 lg:grid-cols-[1fr_1.2fr] lg:items-start">
+
+    <!-- Create campaign -->
+    <form method="post" class="space-y-5 rounded-3xl border border-yellow-200 bg-white p-5 shadow-sm sm:p-6">
+      {% csrf_token %}
+      <div>
+        <h2 class="text-base font-extrabold text-gray-950">Create a campaign</h2>
+        <p class="mt-0.5 text-[11px] text-slate-500">Set up what to promote, where it shows, and for how long.</p>
+      </div>
+
+      <!-- What -->
+      <div class="space-y-3.5">
+        <p class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wide text-yellow-800"><span class="flex h-5 w-5 items-center justify-center rounded-full bg-yellow-100 text-[10px]">1</span>What to promote</p>
+
+        <label class="block">
+          <span class="text-xs font-bold text-slate-700">Campaign name</span>
+          <input name="name" maxlength="120" required class="lh-f" placeholder="e.g. Holiday sale push">
+        </label>
+
+        <label class="block">
+          <span class="text-xs font-bold text-slate-700">Promote</span>
+          <select name="object_type" id="ad-object-type" class="lh-f"><option value="product">A product</option><option value="store">My storefront</option></select>
+        </label>
+
+        <div id="ad-product-field">
+          <label class="block">
+            <span class="text-xs font-bold text-slate-700">Product</span>
+            <select name="product" class="lh-f">{% for product in products %}<option value="{{ product.pk }}">{{ product.title }}</option>{% empty %}<option value="">No active products</option>{% endfor %}</select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Where & when -->
+      <div class="space-y-3.5 border-t border-slate-100 pt-5">
+        <p class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wide text-yellow-800"><span class="flex h-5 w-5 items-center justify-center rounded-full bg-yellow-100 text-[10px]">2</span>Placement &amp; schedule</p>
+
+        <label class="block">
+          <span class="text-xs font-bold text-slate-700">Placement</span>
+          <select name="placement" id="ad-placement" required class="lh-f">{% for placement in placements %}<option value="{{ placement.pk }}" data-slug="{{ placement.slug }}">{{ placement.name }}</option>{% empty %}<option value="">No placements available</option>{% endfor %}</select>
+          <span class="mt-1 block text-[11px] leading-relaxed text-slate-500">Recommended products appear in related products. Product and store search placements target their matching search results.</span>
+        </label>
+
+        <label class="block">
+          <span class="text-xs font-bold text-slate-700">Duration package</span>
+          <select name="package" required class="lh-f">{% for package in packages %}<option value="{{ package.pk }}">{{ package.name }} · {{ package.duration_days }} days · {{ package.price|local_price:package.currency }}</option>{% empty %}<option value="">No packages available in {{ request.user.profile.store_currency }}</option>{% endfor %}</select>
+          <span class="mt-1 block text-[11px] leading-relaxed text-slate-500">Fixed campaigns charge the listed package price. Search campaigns use its duration; their spend is controlled by the CPC bid and budget below.</span>
+        </label>
+
+        <label class="block">
+          <span class="text-xs font-bold text-slate-700">Start date and time</span>
+          <input name="scheduled_start" type="datetime-local" class="lh-f">
+          <span class="mt-1 block text-[11px] text-slate-500">Leave empty to start as soon as the campaign is activated.</span>
+        </label>
+
+        <label class="block">
+          <span class="text-xs font-bold text-slate-700">Objective <span class="font-medium text-slate-400">(optional)</span></span>
+          <input name="objective" maxlength="120" placeholder="e.g. Product discovery" class="lh-f">
+        </label>
+      </div>
+
+      <!-- Search targeting (shown for search placements) -->
+      <div id="search-targeting-fields" class="hidden space-y-4 rounded-2xl border border-yellow-200 bg-yellow-50/60 p-4">
+        <p class="flex items-center gap-1.5 text-sm font-extrabold text-gray-950"><i data-lucide="search" class="h-4 w-4 text-yellow-700"></i>Search targeting</p>
+
+        <!-- Target keywords: tag input (enhanced by keyword-tags.js) -->
+        <div>
+          <label for="ad-target-keywords" class="block text-xs font-bold text-slate-700">Target keywords</label>
+          <textarea id="ad-target-keywords" name="target_keywords" rows="3" maxlength="2000" placeholder="running shoes&#10;leather sneakers" class="lh-f"></textarea>
+          <p class="mt-1 text-[11px] leading-relaxed text-slate-500">Your ad can appear when someone searches for these words.</p>
+        </div>
+
+        <label class="block">
+          <span class="text-xs font-bold text-slate-700">Target match type</span>
+          <select name="keyword_match_type" class="lh-f"><option value="exact">Exact: query matches the keyword</option><option value="phrase">Phrase: query contains the keyword phrase</option><option value="broad" selected>Broad: query contains all keyword words</option></select>
+        </label>
+
+        <!-- Negative keywords: tag input -->
+        <div>
+          <label for="ad-negative-keywords" class="block text-xs font-bold text-slate-700">Negative keywords</label>
+          <textarea id="ad-negative-keywords" name="negative_keywords" rows="2" maxlength="2000" placeholder="used shoes" class="lh-f"></textarea>
+          <p class="mt-1 text-[11px] leading-relaxed text-slate-500">Your ad won't show when a search matches these words.</p>
+        </div>
+
+        <label class="block">
+          <span class="text-xs font-bold text-slate-700">Negative match type</span>
+          <select name="negative_match_type" class="lh-f"><option value="exact">Exact</option><option value="phrase" selected>Phrase</option><option value="broad">Broad</option></select>
+        </label>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label for="ad-max-cpc" class="block text-xs font-bold text-slate-700">CPC bid ({{ ad_currency }})</label>
+            <input id="ad-max-cpc" name="max_cpc" type="number" min="{{ minimum_cpc|default:'0.01'|unlocalize }}" step="0.01" inputmode="decimal" class="lh-f">
+          </div>
+          <div>
+            <label for="ad-campaign-budget" class="block text-xs font-bold text-slate-700">Total budget ({{ ad_currency }})</label>
+            <input id="ad-campaign-budget" name="campaign_budget" type="number" min="0.01" step="0.01" inputmode="decimal" class="lh-f">
+          </div>
+        </div>
+        <p class="text-[11px] leading-relaxed text-slate-600">Each eligible click is charged at your bid from your ad balance. Delivery stops when the campaign budget or available balance can no longer cover another click.</p>
+      </div>
+
+      <div>
+        <button {% if not packages or not placements %}disabled{% endif %} class="flex w-full items-center justify-center gap-2 rounded-xl bg-yellow-400 px-5 py-3 text-sm font-extrabold text-slate-950 shadow-sm transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"><i data-lucide="rocket" class="h-4 w-4"></i>Create campaign</button>
+        <p class="mt-3 text-[11px] leading-relaxed text-slate-500">Campaigns require an available ad balance. Add funds by Paystack or use eligible funds already in your ad balance. Minimum spend is NGN 10,000 or its configured currency equivalent.</p>
+      </div>
+    </form>
+
+    <!-- Your campaigns -->
+    <section class="rounded-3xl border border-yellow-200 bg-white p-5 shadow-sm sm:p-6">
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <h2 class="text-base font-extrabold text-gray-950">Your campaigns</h2>
+        <span class="rounded-full bg-yellow-100 px-2.5 py-1 text-[11px] font-bold text-yellow-900">{{ campaigns|length }}</span>
+      </div>
+
+      <div class="space-y-3">
+        {% for campaign in campaigns %}
+          <article class="rounded-2xl border border-slate-100 bg-white p-4 transition hover:border-yellow-200 hover:shadow-md">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h3 class="truncate text-sm font-extrabold text-gray-950">{{ campaign.name }}</h3>
+                <p class="mt-0.5 truncate text-[11px] text-slate-500">{{ campaign.placement.name }} · {{ campaign.package.name }}{% if campaign.pricing_model == 'cpc' %} · bid {{ campaign.max_cpc|local_price:campaign.currency }}{% endif %}</p>
+              </div>
+              <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-extrabold {% if campaign.status == 'active' %}bg-green-100 text-green-800{% elif campaign.status == 'pending_payment' %}bg-amber-100 text-amber-800{% elif campaign.status == 'rejected' or campaign.status == 'stopped' or campaign.status == 'cancelled' %}bg-red-100 text-red-700{% else %}bg-slate-100 text-slate-700{% endif %}"><span class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ campaign.get_status_display }}</span>
+            </div>
+
+            <!-- Stats -->
+            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-xl bg-slate-50 px-2 py-2"><p class="text-sm font-extrabold text-gray-950">{{ campaign.impressions }}</p><p class="text-[10px] font-medium text-slate-500">Impressions</p></div>
+              <div class="rounded-xl bg-slate-50 px-2 py-2"><p class="text-sm font-extrabold text-gray-950">{{ campaign.clicks }}</p><p class="text-[10px] font-medium text-slate-500">Clicks</p></div>
+              <div class="rounded-xl bg-slate-50 px-2 py-2">
+                {% if campaign.pricing_model == 'cpc' %}
+                  <p class="truncate text-sm font-extrabold text-gray-950">{{ campaign.amount_spent|local_price:campaign.currency }}</p><p class="text-[10px] font-medium text-slate-500">Spent</p>
+                {% else %}
+                  <p class="truncate text-sm font-extrabold text-gray-950">{{ campaign.price_snapshot|local_price:campaign.currency }}</p><p class="text-[10px] font-medium text-slate-500">Price</p>
+                {% endif %}
+              </div>
+            </div>
+
+            {% if campaign.pricing_model == 'cpc' %}
+              <div class="mt-3">
+                <div class="mb-1 flex items-center justify-between text-[10px] font-semibold text-slate-500"><span>Budget used</span><span>{{ campaign.amount_spent|local_price:campaign.currency }} of {{ campaign.campaign_budget|local_price:campaign.currency }}</span></div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-yellow-100"><div class="h-1.5 max-w-full rounded-full bg-yellow-400" style="width: {% widthratio campaign.amount_spent campaign.campaign_budget 100 %}%"></div></div>
+              </div>
+            {% endif %}
+
+            <p class="mt-3 flex items-center gap-1.5 text-[11px] text-slate-500"><i data-lucide="calendar" class="h-3.5 w-3.5 shrink-0"></i>{{ campaign.scheduled_start|date:'M j, Y' }} – {{ campaign.scheduled_end|date:'M j, Y' }}</p>
+
+            {% if campaign.pricing_model == 'cpc' %}
+              <div class="mt-2.5 flex flex-wrap gap-1.5">
+                {% for keyword in campaign.target_keywords %}<span class="rounded-full bg-yellow-50 px-2 py-0.5 text-[10px] font-bold text-yellow-900 ring-1 ring-yellow-200">{{ keyword }}</span>{% endfor %}
+                {% for keyword in campaign.negative_keywords %}<span class="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 ring-1 ring-red-200">− {{ keyword }}</span>{% endfor %}
+              </div>
+            {% endif %}
+
+            {% if campaign.moderation_reason %}<p class="mt-3 rounded-xl bg-amber-50 p-2.5 text-[11px] leading-relaxed text-amber-900">{{ campaign.moderation_reason }}</p>{% endif %}
+
+            <div class="mt-3.5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+              <a href="{% url 'seller_ad_campaign_detail' campaign.pk %}" class="inline-flex items-center gap-1 rounded-lg bg-yellow-400 px-3 py-1.5 text-[11px] font-extrabold text-slate-950 transition-colors hover:bg-yellow-500">View details <i data-lucide="arrow-up-right" class="h-3 w-3"></i></a>
+              <a href="{% url 'seller_ad_campaign_edit' campaign.pk %}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-700 transition-colors hover:bg-slate-50"><i data-lucide="pencil" class="h-3 w-3"></i>Edit</a>
+              {% if campaign.status == 'pending_payment' %}
+                <form method="post" action="{% url 'seller_ad_campaign_pay' campaign.pk %}" class="ml-auto">{% csrf_token %}<button class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-slate-800">{% if campaign.pricing_model == 'cpc' %}Activate with ad balance{% else %}Pay from ad balance{% endif %}</button></form>
+              {% endif %}
+            </div>
+          </article>
+        {% empty %}
+          <div class="flex flex-col items-center py-12 text-center">
+            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-700"><i data-lucide="megaphone" class="h-6 w-6"></i></div>
+            <p class="text-sm font-bold text-gray-900">No campaigns yet</p>
+            <p class="mt-1 max-w-xs text-xs text-slate-500">Create one to promote your products or store.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </section>
+</div>
+
+
+<div id="cpc-min-data" class="hidden"
+     data-currency="{{ ad_currency }}"
+     data-min-cpc="{{ minimum_cpc|default:''|unlocalize }}"
+     data-min-ad="{{ minimum_ad_amount|default:''|unlocalize }}"></div>
+<script src="{% static 'js/min-cpc.js' %}"></script>
+<script src="{% static 'js/keyword-tags.js' %}"></script>
+<script>
+  const placementSelect = document.getElementById('ad-placement');
+  const objectTypeSelect = document.getElementById('ad-object-type');
+  const searchFields = document.getElementById('search-targeting-fields');
+  const updateSearchFields = () => {
+    const selectedSlug = placementSelect?.selectedOptions[0]?.dataset.slug;
+    const isSearch = selectedSlug === 'product_search' || selectedSlug === 'store_search';
+    const productOnly = selectedSlug === 'product_search' || selectedSlug === 'recommended_products';
+    const storeOnly = selectedSlug === 'store_search';
+    const storeOption = objectTypeSelect?.querySelector('option[value="store"]');
+    if (storeOption) storeOption.disabled = productOnly;
+    if (productOnly && objectTypeSelect) objectTypeSelect.value = 'product';
+    if (storeOnly && objectTypeSelect) objectTypeSelect.value = 'store';
+    if (!searchFields) return;
+    searchFields.classList.toggle('hidden', !isSearch);
+    searchFields.querySelectorAll('textarea, input').forEach(field => {
+      field.required = isSearch && (field.name === 'target_keywords' || field.name === 'max_cpc' || field.name === 'campaign_budget');
+    });
+  };
+  placementSelect?.addEventListener('change', updateSearchFields);
+  updateSearchFields();
+  document.getElementById('ad-product-field')?.toggleAttribute('hidden', objectTypeSelect?.value !== 'product');
+  objectTypeSelect?.addEventListener('change', function () {
+    const productField = document.getElementById('ad-product-field');
+    productField.hidden = this.value !== 'product';
+  });
+</script>
+{% endblock %}

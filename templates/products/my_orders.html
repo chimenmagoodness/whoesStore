@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static currency %}
+{% block title %}My orders — Whosestore{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+
+  <!-- Header -->
+  <header class="mb-6">
+    <h1 class="text-2xl font-extrabold tracking-tight text-gray-950">My orders</h1>
+    <p class="mt-1 text-sm text-gray-500">Track deliveries and revisit past purchases.</p>
+  </header>
+
+  <!-- Segmented filter -->
+  <div id="order-filters" class="mb-6 inline-flex max-w-full overflow-x-auto rounded-full bg-gray-100 p-1 text-xs font-semibold" role="tablist">
+    <button type="button" data-filter="all" role="tab" class="whitespace-nowrap rounded-full bg-white px-3.5 py-1.5 text-gray-950 shadow-sm transition sm:px-4">All <span data-count="all" class="ml-0.5 text-gray-400"></span></button>
+    <button type="button" data-filter="active" role="tab" class="whitespace-nowrap rounded-full px-3.5 py-1.5 text-gray-500 transition hover:text-gray-900 sm:px-4">In progress <span data-count="active" class="ml-0.5 text-gray-400"></span></button>
+    <button type="button" data-filter="delivered" role="tab" class="whitespace-nowrap rounded-full px-3.5 py-1.5 text-gray-500 transition hover:text-gray-900 sm:px-4">Delivered <span data-count="delivered" class="ml-0.5 text-gray-400"></span></button>
+    <button type="button" data-filter="cancelled" role="tab" class="whitespace-nowrap rounded-full px-3.5 py-1.5 text-gray-500 transition hover:text-gray-900 sm:px-4">Cancelled <span data-count="cancelled" class="ml-0.5 text-gray-400"></span></button>
+  </div>
+
+  <!-- 2 columns on mobile, 3 on tablet / laptop / desktop -->
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
+    {% for order in orders %}
+      {% with first=order.items.all.0 count=order.items.all|length %}
+      <article data-order data-status="{{ order.status }}" class="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white transition hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-lg">
+
+        <!-- Image -->
+        <a href="{% url 'order_detail' order.pk %}" class="relative block aspect-square overflow-hidden bg-gray-50">
+          {% if first and first.product.thumbnail_url %}
+            <img src="{{ first.product.thumbnail_url }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/product-placeholder.svg' %}';" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+          {% else %}
+            <div class="flex h-full w-full items-center justify-center bg-yellow-50 text-yellow-600"><i data-lucide="package" class="h-8 w-8"></i></div>
+          {% endif %}
+
+          <!-- Status badge -->
+          <div class="absolute left-2 top-2 origin-top-left scale-90 sm:scale-100">
+            {% include "products/_order_status.html" with status=order.status label=order.get_status_display %}
+          </div>
+
+          {% if count > 1 %}
+            <span class="absolute bottom-2 right-2 rounded-full bg-gray-950/80 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur">+{{ count|add:"-1" }} more</span>
+          {% endif %}
+        </a>
+
+        <!-- Details -->
+        <div class="flex flex-1 flex-col p-3 sm:p-4">
+          <p class="truncate text-[11px] font-medium text-gray-500">#{{ order.public_id }} · {{ order.created_at|date:"M d, Y" }}</p>
+
+          {% if first %}
+            <a href="{% url 'order_detail' order.pk %}" class="mt-1 line-clamp-2 text-xs font-semibold leading-snug text-gray-900 hover:text-yellow-700 sm:text-sm">{{ first.product.title }}</a>
+            <p class="mt-0.5 truncate text-[11px] text-gray-500">
+              {% if first.color %}{{ first.color }}{% endif %}{% if first.color and first.size %} · {% endif %}{% if first.size %}{{ first.size }}{% endif %}{% if first.color or first.size %} · {% endif %}Qty {{ first.quantity }}
+            </p>
+          {% endif %}
+
+          <div class="mt-auto pt-3">
+            <p class="font-mono text-sm font-extrabold text-gray-950 sm:text-base">{{ order.total_amount|local_price:order.currency }}</p>
+
+            {% if order.status == 'delivered' or order.status == 'cancelled' %}
+              <a href="{% url 'order_detail' order.pk %}" class="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-800 transition hover:border-gray-400 hover:bg-gray-50">
+                View order
+              </a>
+            {% else %}
+              <a href="{% url 'order_detail' order.pk %}" class="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-yellow-400 px-3 py-2 text-xs font-bold text-gray-950 transition hover:bg-yellow-500">
+                <i data-lucide="map-pin" class="h-3.5 w-3.5"></i>Track order
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+      {% endwith %}
+    {% empty %}
+      <div class="col-span-full rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-yellow-100 text-yellow-700"><i data-lucide="package" class="h-6 w-6"></i></div>
+        <p class="text-base font-bold text-gray-950">No orders yet</p>
+        <p class="mx-auto mt-1 max-w-xs text-sm text-gray-500">Things you buy will show up here with live delivery tracking.</p>
+      </div>
+    {% endfor %}
+  </div>
+
+  <p id="no-match" class="mt-4 hidden rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">No orders in this view.</p>
+</div>
+
+<script>
+  (() => {
+    const groups = {
+      all: () => true,
+      active: s => ['pending', 'paid', 'processing', 'shipped', 'out_for_delivery'].includes(s),
+      delivered: s => s === 'delivered',
+      cancelled: s => s === 'cancelled',
+    };
+    const buttons = Array.from(document.querySelectorAll('[data-filter]'));
+    const cards = Array.from(document.querySelectorAll('[data-order]'));
+    const none = document.getElementById('no-match');
+
+    // Counts on each tab
+    Object.keys(groups).forEach(key => {
+      const el = document.querySelector(`[data-count="${key}"]`);
+      if (el) el.textContent = cards.filter(c => groups[key](c.dataset.status)).length;
+    });
+
+    const onCls = ['bg-white', 'text-gray-950', 'shadow-sm'];
+    const offCls = ['text-gray-500', 'hover:text-gray-900'];
+
+    buttons.forEach(btn => btn.addEventListener('click', () => {
+      const test = groups[btn.dataset.filter];
+      let shown = 0;
+      cards.forEach(c => { const ok = test(c.dataset.status); c.classList.toggle('hidden', !ok); if (ok) shown++; });
+      buttons.forEach(b => {
+        const on = b === btn;
+        onCls.forEach(k => b.classList.toggle(k, on));
+        offCls.forEach(k => b.classList.toggle(k, !on));
+        b.setAttribute('aria-selected', on);
+      });
+      if (none) none.classList.toggle('hidden', shown > 0 || !cards.length);
+    }));
+  })();
+</script>
+{% endblock %}

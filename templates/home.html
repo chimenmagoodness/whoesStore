@@ -1,162 +1,835 @@
 {% extends "base.html" %}
-{% block title %}Linkhive — Your link, your store, your brand.{% endblock %}
+{% load static currency badge_extras %}
+{% block title %}Whosestore — Your link, your store, your brand.{% endblock %}
 
 {% block content %}
+<main class="w-full overflow-hidden bg-white text-slate-900">
 
-<!-- ── Hero ── -->
-<section class="relative overflow-hidden py-20 md:py-28">
-  <div class="absolute inset-0 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white pointer-events-none"></div>
-  <div class="absolute top-10 right-10 w-64 h-64 rounded-full bg-yellow-200 opacity-30 blur-3xl pointer-events-none"></div>
-  <div class="absolute bottom-10 left-10 w-48 h-48 rounded-full bg-yellow-300 opacity-20 blur-2xl pointer-events-none"></div>
+    {# HERO #}
+    <section class="relative isolate overflow-hidden bg-gradient-to-br from-yellow-50 via-amber-50 to-white">
+        <div aria-hidden="true" class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-yellow-200/50 blur-3xl"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-amber-100/70 blur-3xl"></div>
 
-  <div class="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-    <span class="inline-flex items-center gap-1.5 bg-yellow-200 text-yellow-900 text-xs font-bold px-3.5 py-1.5 rounded-full mb-6 shadow-sm">
-      <i data-lucide="sparkles" class="w-3.5 h-3.5 text-yellow-700"></i>
-      <span>Free to start · Instant digital & physical store · AI messaging</span>
-    </span>
+        <div class="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:py-24">
 
-    <h1 class="text-4xl md:text-6xl font-extrabold text-gray-950 leading-tight mb-6">
-      One link for everything<br/>
-      <span class="text-yellow-600">you create & sell.</span>
-    </h1>
+            {# Hero copy #}
+            <div class="mx-auto w-full max-w-2xl text-center lg:mx-0 lg:text-left">
+                {% comment %} <div class="mb-6 inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-yellow-200 bg-yellow-100/90 px-4 py-2 text-xs font-bold leading-relaxed text-yellow-900 sm:text-sm">
+                    <i data-lucide="sparkles" class="h-4 w-4 shrink-0"></i>
+                    <span>Free to start · Digital &amp; physical store · AI messaging</span>
+                </div> {% endcomment %}
 
-    <p class="text-base md:text-lg text-gray-600 max-w-2xl mx-auto mb-10 leading-relaxed">
-      Share all your links in one sleek profile. Sell digital downloads & physical merchandise, generate professional client invoices, and answer buyer questions with built-in 24/7 AI.
-    </p>
+                <h1 class="text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+                    Your link.
+                    <span class="text-yellow-500">Your store.</span>
+                    Your brand.
+                </h1>
 
-    <div class="flex flex-col sm:flex-row gap-3.5 justify-center">
-      <a href="{% url 'register' %}"
-         class="inline-flex items-center justify-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-base px-8 py-4 rounded-2xl transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5">
-        <span>Create your free page</span>
-        <i data-lucide="arrow-right" class="w-4 h-4"></i>
-      </a>
-      <a href="{% url 'buyer_purchases' %}"
-         class="inline-flex items-center justify-center gap-2 bg-white border border-yellow-200 text-gray-800 font-bold text-base px-8 py-4 rounded-2xl hover:bg-yellow-50 transition-all shadow-sm">
-        <i data-lucide="shopping-bag" class="w-4 h-4 text-yellow-700"></i>
-        <span>Track a Purchase</span>
-      </a>
+                <p class="mx-auto mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg lg:mx-0">
+                    Bring your content, products, services and audience together in one beautiful page. Sell, share and connect with customers without juggling multiple tools.
+                </p>
+
+                <div class="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start">
+                    <a href="{% url 'register' %}"
+                       class="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-yellow-400 px-7 py-4 text-base font-extrabold text-slate-950 shadow-lg shadow-yellow-400/20 transition hover:-translate-y-0.5 hover:bg-yellow-500 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-yellow-200">
+                        <span>Create your free page</span>
+                        <i data-lucide="arrow-right" class="h-5 w-5"></i>
+                    </a>
+
+                    <a href="{% url 'buyer_purchases' %}"
+                       class="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-yellow-200 bg-white px-7 py-4 text-base font-bold text-slate-800 shadow-sm transition hover:border-yellow-300 hover:bg-yellow-50 focus:outline-none focus:ring-4 focus:ring-yellow-100">
+                        <i data-lucide="shopping-bag" class="h-5 w-5 text-yellow-700"></i>
+                        <span>Track a purchase</span>
+                    </a>
+                </div>
+
+                <div class="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500 lg:justify-start">
+                    <span class="inline-flex items-center gap-1.5"><i data-lucide="check-circle-2" class="h-4 w-4 text-green-600"></i>Free to get started</span>
+                    <span class="inline-flex items-center gap-1.5"><i data-lucide="check-circle-2" class="h-4 w-4 text-green-600"></i>No coding required</span>
+                    <span class="inline-flex items-center gap-1.5"><i data-lucide="check-circle-2" class="h-4 w-4 text-green-600"></i>One page, many possibilities</span>
+                </div>
+            </div>
+
+            {# Store preview #}
+            <div class="relative mx-auto w-full max-w-md lg:ml-auto">
+                <div aria-hidden="true" class="absolute -inset-4 rounded-[2.5rem] bg-yellow-200/40 blur-2xl"></div>
+
+                <div class="relative mx-auto w-full max-w-sm overflow-hidden rounded-[1.75rem] border border-yellow-200 bg-white p-5 shadow-xl shadow-slate-900/10">
+                    <div class="mb-5 flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Creator storefront</span>
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-[10px] font-bold text-green-700">
+                            <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span> Live page
+                        </span>
+                    </div>
+
+                    <div class="mb-5 flex flex-col items-center text-center">
+                        <div class="mb-2.5 flex h-16 w-16 items-center justify-center rounded-2xl bg-yellow-200 text-xl font-extrabold text-yellow-900 shadow-sm">AC</div>
+                        <p class="text-base font-extrabold text-slate-950">@alexcreates</p>
+                        <p class="mt-0.5 text-xs text-slate-500">Designer, author &amp; coach</p>
+                        <p class="mt-2 max-w-[16rem] text-[11px] leading-4 text-slate-500">Helpful resources, creative tools and lessons to do your best work.</p>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <div class="flex items-center gap-3 rounded-xl border border-yellow-200 bg-yellow-50 px-3.5 py-2.5">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-blue-600"><i data-lucide="download" class="h-4 w-4"></i></span>
+                            <span class="min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-700">Figma UI Kit</span>
+                            <span class="text-[13px] font-extrabold text-slate-950">$19.00</span>
+                        </div>
+
+                        <div class="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-amber-700"><i data-lucide="package" class="h-4 w-4"></i></span>
+                            <span class="min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-700">Hardcover Guide Book</span>
+                            <span class="text-[13px] font-extrabold text-slate-950">$35.00</span>
+                        </div>
+
+                        <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-500"><i data-lucide="youtube" class="h-4 w-4"></i></span>
+                            <span class="min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-700">YouTube Masterclasses</span>
+                        </div>
+
+                        <div class="flex items-center justify-center gap-2 rounded-xl bg-yellow-400 px-3.5 py-2.5 text-[13px] font-extrabold text-slate-950">
+                            <i data-lucide="bot" class="h-4 w-4"></i>
+                            <span>Ask Alex's AI Assistant</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 flex items-center justify-center gap-1.5 border-t border-slate-100 pt-3 text-[11px] text-slate-400">
+                        <i data-lucide="shield-check" class="h-3.5 w-3.5 text-green-600"></i>
+                        Simple, secure customer experience
+                    </div>
+                </div>
+                <div class="absolute -bottom-4 -left-4 hidden items-center gap-2.5 rounded-xl border border-slate-100 bg-white px-3 py-2 shadow-lg sm:flex">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-green-50 text-green-600"><i data-lucide="trending-up" class="h-4 w-4"></i></span>
+                    <span><span class="block text-[11px] text-slate-500">Your business hub</span><span class="block text-xs font-extrabold text-slate-900">All in one place</span></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if sponsored_campaigns %}
+    <section class="border-b border-yellow-100 bg-white py-10 sm:py-12">
+      <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+        <div class="mb-5 flex items-end justify-between gap-4"><div><p class="text-xs font-bold uppercase tracking-[.18em] text-yellow-700">Promoted</p><h2 class="mt-1 text-2xl font-extrabold text-slate-950">Sponsored on Whosestore</h2></div><span class="text-xs text-slate-500">Paid placements</span></div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {% for campaign in sponsored_campaigns %}<article class="overflow-hidden rounded-2xl border border-yellow-100 bg-white shadow-sm">
+            <a href="{% url 'ad_click' campaign.pk %}" class="block">
+              {% if campaign.product and campaign.product.thumbnail_url %}<img src="{{ campaign.product.thumbnail_url }}" alt="{{ campaign.product.title }}" class="h-36 w-full object-cover">{% elif campaign.seller.store_logo %}<img src="{{ campaign.seller.store_logo.url }}" alt="{{ campaign.seller.store_name }}" class="h-36 w-full object-cover">{% endif %}
+              <div class="p-4"><span class="rounded-full bg-yellow-100 px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide text-yellow-900">Sponsored</span><h3 class="mt-3 font-extrabold text-slate-900">{% if campaign.product %}{{ campaign.product.title }}{% else %}{{ campaign.seller.store_name|default:campaign.seller.display_name|default:campaign.seller.username_slug }}{% endif %}</h3><p class="mt-1 text-xs text-slate-500">{{ campaign.seller.store_name|default:campaign.seller.username_slug }}</p></div>
+            </a>
+            {% if campaign.product and user.is_authenticated %}
+              <form method="post" action="{% url 'toggle_product_bookmark' campaign.product.pk %}" class="border-t border-yellow-50 px-4 py-3" data-bookmark-toggle data-product-id="{{ campaign.product.pk }}">
+                {% csrf_token %}
+                <button type="submit" aria-label="{% if campaign.product.pk in bookmarked_product_ids %}Remove {{ campaign.product.title }} from saved products{% else %}Save {{ campaign.product.title }}{% endif %}" aria-pressed="{% if campaign.product.pk in bookmarked_product_ids %}true{% else %}false{% endif %}" data-bookmark-aria-saved="Remove {{ campaign.product.title }} from saved products" data-bookmark-aria-unsaved="Save {{ campaign.product.title }}" data-bookmark-label-saved="Saved" data-bookmark-label-unsaved="Save product" data-bookmark-icon-saved="bookmark-check" data-bookmark-icon-unsaved="bookmark" data-bookmark-saved-classes="bg-red-100 border-red-300 text-red-700" data-bookmark-unsaved-classes="bg-transparent border-yellow-200 text-gray-800" class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold {% if campaign.product.pk in bookmarked_product_ids %}bg-red-100 border-red-300 text-red-700{% else %}bg-transparent border-yellow-200 text-gray-800{% endif %}">
+                  <i data-bookmark-icon data-lucide="{% if campaign.product.pk in bookmarked_product_ids %}bookmark-check{% else %}bookmark{% endif %}" class="h-4 w-4"></i><span data-bookmark-label>{% if campaign.product.pk in bookmarked_product_ids %}Saved{% else %}Save product{% endif %}</span>
+                </button>
+              </form>
+            {% endif %}
+            {% if campaign.product %}
+              <a href="{% url 'product_detail' campaign.product.pk %}" class="flex items-center justify-center gap-1.5 border-t border-yellow-50 px-4 py-3 text-xs font-extrabold text-yellow-800 hover:bg-yellow-50 transition-colors">
+                <i data-lucide="shopping-bag" class="h-4 w-4"></i><span>Buy now</span>
+              </a>
+            {% endif %}
+            <img src="{% url 'ad_impression' campaign.pk %}" alt="" width="1" height="1" class="absolute h-px w-px opacity-0">
+          </article>{% endfor %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    {# PRODUCTS & CREATOR STORES CAROUSELS #}
+    {# NOTE: this section needs the same {% load ... %} line the explore products page uses (for badge_icons and badge_rank_summary). #}
+    {% if featured_products or featured_stores %}
+    <section class="border-y border-yellow-100 bg-gradient-to-b from-white to-yellow-50/60 py-14 sm:py-16">
+        <div class="mx-auto max-w-7xl space-y-16 px-5 sm:px-8 lg:px-10">
+
+            {% if featured_products %}
+            <div>
+                <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-yellow-800">Shop from creators</p>
+                        <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">Featured Products</h2>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="{% url 'explore_products' %}"
+                           class="inline-flex items-center gap-1.5 rounded-xl border border-yellow-300 bg-yellow-100 px-4 py-2 text-xs font-extrabold text-yellow-950 hover:bg-yellow-200 transition-colors shadow-xs">
+                            <span>View More Products</span>
+                            <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                        </a>
+                        <div class="hidden sm:flex items-center gap-1">
+                            <button type="button" onclick="scrollCarousel('products-carousel', -1)"
+                                    class="flex h-9 w-9 items-center justify-center rounded-xl border border-yellow-200 bg-white text-gray-700 hover:bg-yellow-100 transition-colors shadow-xs"
+                                    aria-label="Scroll products left">
+                                <i data-lucide="chevron-left" class="h-4 w-4"></i>
+                            </button>
+                            <button type="button" onclick="scrollCarousel('products-carousel', 1)"
+                                    class="flex h-9 w-9 items-center justify-center rounded-xl border border-yellow-200 bg-white text-gray-700 hover:bg-yellow-100 transition-colors shadow-xs"
+                                    aria-label="Scroll products right">
+                                <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products Carousel (up to 50 items) -->
+                <div id="products-carousel" class="flex gap-5 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-4 pt-1 -mx-5 px-5 sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10" style="scrollbar-width: thin;">
+                    {% for product in featured_products %}
+                    {% with badges=product.badges %}
+                    {% with icons=badges|badge_icons:3 rank_summary=badges|badge_rank_summary avg=product.avg_rating|default_if_none:0 count=product.review_count|default_if_none:0 %}
+                    <div class="flex w-72 shrink-0 snap-start flex-col overflow-hidden rounded-3xl border border-yellow-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-yellow-300 hover:shadow-xl sm:w-80">
+
+                        <!-- Image -->
+                        <a href="{% url 'product_detail' product.pk %}" class="group relative block h-48 shrink-0 overflow-hidden bg-yellow-50">
+                            {% include "products/_product_image.html" with product=product image_class="h-full w-full object-cover transition duration-300 group-hover:scale-105" placeholder_class="flex h-full items-center justify-center text-yellow-700" %}
+                            {% if product.is_promoted %}
+                                <span class="absolute left-3 top-3 rounded-full bg-purple-100 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-purple-800 shadow-xs">Sponsored</span>
+                            {% endif %}
+                            <span class="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-xs">{{ product.get_product_type_display }}</span>
+                        </a>
+
+                        <div class="flex flex-1 flex-col gap-1.5 px-3 pb-3 pt-2.5">
+
+                            <!-- Title -->
+                            <a href="{% url 'product_detail' product.pk %}" class="block">
+                                <h3 class="line-clamp-2 text-sm font-bold leading-snug text-slate-950">{{ product.title }}</h3>
+                            </a>
+
+                            <div class="flex flex-1 flex-col gap-1.5">
+
+                                <!-- Strip 1: achievement emblems (each badge type / scope has its own emblem) -->
+                                {% if icons %}
+                                <div class="flex items-center -space-x-2.5 py-0.5" role="list" aria-label="Achievements">
+                                    {% for i in icons %}
+                                        {% if i.overflow %}
+                                            <span role="listitem" title="{{ i.tip }}" aria-label="{{ i.tip }}" class="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-slate-700 text-[9px] font-extrabold text-white">+{{ i.overflow }}</span>
+                                        {% else %}
+                                            <span role="listitem" title="{{ i.tip }}" aria-label="{{ i.tip }}" class="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white {% if i.medal == 'gold' %}ring-2 ring-amber-400{% elif i.medal == 'silver' %}ring-2 ring-slate-400{% elif i.medal == 'bronze' %}ring-2 ring-orange-700{% endif %}">
+                                                <svg class="h-full w-full" width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><use href="#lh-b-{{ i.symbol }}"/></svg>
+                                            </span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+
+                                <!-- Strip 2: rank write-ups -->
+                                {% if rank_summary.ranks %}
+                                <div class="min-w-0 rounded-lg bg-yellow-50/70 px-2 py-1.5" title="{{ rank_summary.tip }}" aria-label="Product rankings">
+                                    <p class="truncate text-[10px] font-extrabold leading-tight">
+                                        {% for r in rank_summary.ranks %}{% if not forloop.first %}{% if forloop.last %}, and {% else %}, {% endif %}{% endif %}<span class="{% if r.hot %}text-amber-700{% else %}text-slate-900{% endif %}">#{{ r.rank }}</span>{% endfor %}{% if rank_summary.remaining_ranks %}<span class="text-slate-700"> +{{ rank_summary.remaining_ranks }} other</span>{% endif %} in Top 100
+                                    </p>
+                                    <p class="truncate text-[9px] font-medium leading-tight text-slate-500">
+                                        in {% for scope in rank_summary.scopes %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ scope }}{% endfor %}{% if rank_summary.remaining_scopes %} +{{ rank_summary.remaining_scopes }} categories{% endif %}
+                                    </p>
+                                </div>
+                                {% endif %}
+
+                                <!-- Rating + seller -->
+                                <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
+                                    {% if avg and count %}
+                                    <span class="inline-flex shrink-0 items-center gap-0.5 font-bold text-slate-800" title="{{ avg|floatformat:1 }} out of 5 from {{ count }} review{{ count|pluralize }}">
+                                        <svg class="h-3 w-3 text-amber-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
+                                        {{ avg|floatformat:1 }}<span class="font-medium text-slate-400">({{ count }})</span>
+                                    </span>
+                                    <span class="text-slate-300" aria-hidden="true">·</span>
+                                    {% endif %}
+                                    <span class="min-w-0 truncate">by {{ product.profile.display_name }}</span>
+                                </div>
+
+                                <!-- Price + save + View -->
+                                <div class="mt-auto flex items-center justify-between gap-2 border-t border-yellow-50 pt-2">
+                                    <span class="text-base font-extrabold text-slate-950">{% if product.is_free %}Free{% else %}{{ product.price|local_price:product.currency }}{% endif %}</span>
+                                    <span class="inline-flex items-center gap-1.5">
+                                        {% if user.is_authenticated %}
+                                        <form method="post" action="{% url 'toggle_product_bookmark' product.pk %}" data-bookmark-toggle data-product-id="{{ product.pk }}" class="shrink-0">
+                                            {% csrf_token %}
+                                            <button type="submit"
+                                                    aria-pressed="{% if product.pk in bookmarked_product_ids %}true{% else %}false{% endif %}"
+                                                    aria-label="{% if product.pk in bookmarked_product_ids %}Remove {{ product.title }} from saved products{% else %}Save {{ product.title }}{% endif %}"
+                                                    data-bookmark-aria-saved="Remove {{ product.title }} from saved products"
+                                                    data-bookmark-aria-unsaved="Save {{ product.title }}"
+                                                    data-bookmark-label-saved="Saved"
+                                                    data-bookmark-label-unsaved="Save"
+                                                    data-bookmark-icon-saved="bookmark-check"
+                                                    data-bookmark-icon-unsaved="bookmark"
+                                                    data-bookmark-saved-classes="bg-red-100 border-red-300 text-red-700"
+                                                    data-bookmark-unsaved-classes="bg-transparent border-yellow-200 text-gray-800"
+                                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors hover:bg-yellow-50 {% if product.pk in bookmarked_product_ids %}bg-red-100 border-red-300 text-red-700{% else %}bg-transparent border-yellow-200 text-gray-800{% endif %}">
+                                                <i data-bookmark-icon data-lucide="{% if product.pk in bookmarked_product_ids %}bookmark-check{% else %}bookmark{% endif %}" class="h-3.5 w-3.5"></i>
+                                                <span data-bookmark-label class="sr-only">{% if product.pk in bookmarked_product_ids %}Saved{% else %}Save{% endif %}</span>
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                        <a href="{% url 'product_detail' product.pk %}" class="inline-flex items-center gap-1 rounded-lg bg-yellow-400 px-2.5 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-yellow-500">View <i data-lucide="arrow-up-right" class="h-3 w-3"></i></a>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endwith %}
+                    {% endwith %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {# NOTE: needs the same {% load ... %} line as the product carousel (for badge_icons and badge_rank_summary). #}
+            {% if featured_stores %}
+            <div>
+                <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-yellow-800">Featured creators</p>
+                        <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">Creator Stores &amp; Pages</h2>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="{% url 'explore_stores' %}"
+                           class="inline-flex items-center gap-1.5 rounded-xl border border-yellow-300 bg-yellow-100 px-4 py-2 text-xs font-extrabold text-yellow-950 hover:bg-yellow-200 transition-colors shadow-xs">
+                            <span>View More Stores</span>
+                            <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                        </a>
+                        <div class="hidden sm:flex items-center gap-1">
+                            <button type="button" onclick="scrollCarousel('stores-carousel', -1)"
+                                    class="flex h-9 w-9 items-center justify-center rounded-xl border border-yellow-200 bg-white text-gray-700 hover:bg-yellow-100 transition-colors shadow-xs"
+                                    aria-label="Scroll stores left">
+                                <i data-lucide="chevron-left" class="h-4 w-4"></i>
+                            </button>
+                            <button type="button" onclick="scrollCarousel('stores-carousel', 1)"
+                                    class="flex h-9 w-9 items-center justify-center rounded-xl border border-yellow-200 bg-white text-gray-700 hover:bg-yellow-100 transition-colors shadow-xs"
+                                    aria-label="Scroll stores right">
+                                <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stores Carousel (up to 50 items) -->
+                <div id="stores-carousel" class="flex gap-5 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-4 pt-1 -mx-5 px-5 sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10" style="scrollbar-width: thin;">
+                    {% for store in featured_stores %}
+                    {% with badges=store.badges %}
+                    {% with icons=badges|badge_icons:4 rank_summary=badges|badge_rank_summary %}
+                    <a href="{% url 'public_profile' username_slug=store.username_slug %}" class="group flex w-72 shrink-0 snap-start flex-col overflow-hidden rounded-3xl border border-yellow-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-yellow-300 hover:shadow-xl sm:w-80">
+
+                        <!-- Cover -->
+                        <div class="relative h-36 shrink-0 overflow-hidden bg-gradient-to-r from-yellow-200 to-amber-100">
+                            {% if store.cover_image %}
+                                <img src="{{ store.cover_image.url }}" alt="{{ store.display_name }} store" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105">
+                            {% endif %}
+                            {% if store.is_promoted %}
+                                <span class="absolute left-4 top-4 rounded-full bg-purple-100 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide text-purple-800 shadow-xs">Sponsored</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex flex-1 flex-col gap-3 p-5">
+
+                            <!-- Identity -->
+                            <div class="flex items-center gap-3">
+                                {% if store.avatar %}
+                                    <img src="{{ store.avatar.url }}" alt="{{ store.display_name }}" loading="lazy" class="h-12 w-12 shrink-0 rounded-2xl border-2 border-white object-cover shadow-xs">
+                                {% else %}
+                                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-yellow-100 font-extrabold text-yellow-900 shadow-xs">{{ store.display_name|first|upper }}</div>
+                                {% endif %}
+                                <div class="min-w-0 flex-1">
+                                    <h3 class="truncate text-sm font-bold text-slate-950">{{ store.display_name }}</h3>
+                                    <p class="truncate text-xs font-semibold text-yellow-700">@{{ store.username_slug }}</p>
+                                </div>
+                            </div>
+
+                            <!-- Achievements: emblems + rank write-up -->
+                            {% if icons or rank_summary.ranks %}
+                            <div class="flex flex-col gap-1.5">
+                                {% if icons %}
+                                <div class="flex items-center -space-x-2.5 py-0.5" role="list" aria-label="Achievements">
+                                    {% for i in icons %}
+                                        {% if i.overflow %}
+                                            <span role="listitem" title="{{ i.tip }}" aria-label="{{ i.tip }}" class="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-slate-700 text-[9px] font-extrabold text-white">+{{ i.overflow }}</span>
+                                        {% else %}
+                                            <span role="listitem" title="{{ i.tip }}" aria-label="{{ i.tip }}" class="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white {% if i.medal == 'gold' %}ring-2 ring-amber-400{% elif i.medal == 'silver' %}ring-2 ring-slate-400{% elif i.medal == 'bronze' %}ring-2 ring-orange-700{% endif %}">
+                                                <svg class="h-full w-full" width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><use href="#lh-b-{{ i.symbol }}"/></svg>
+                                            </span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+
+                                {% if rank_summary.ranks %}
+                                <div class="min-w-0 rounded-lg bg-yellow-50/70 px-2 py-1.5" title="{{ rank_summary.tip }}" aria-label="Store rankings">
+                                    <p class="truncate text-[10px] font-extrabold leading-tight">
+                                        {% for r in rank_summary.ranks %}{% if not forloop.first %}{% if forloop.last %}, and {% else %}, {% endif %}{% endif %}<span class="{% if r.hot %}text-amber-700{% else %}text-slate-900{% endif %}">#{{ r.rank }}</span>{% endfor %}{% if rank_summary.remaining_ranks %}<span class="text-slate-700"> +{{ rank_summary.remaining_ranks }} other</span>{% endif %} in Top 100
+                                    </p>
+                                    <p class="truncate text-[9px] font-medium leading-tight text-slate-500">
+                                        in {% for scope in rank_summary.scopes %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ scope }}{% endfor %}{% if rank_summary.remaining_scopes %} +{{ rank_summary.remaining_scopes }} categories{% endif %}
+                                    </p>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+
+                            <!-- Bio -->
+                            {% if store.bio %}<p class="line-clamp-2 text-xs leading-relaxed text-slate-600">{{ store.bio }}</p>{% endif %}
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="mt-auto flex items-center justify-between border-t border-yellow-50 px-5 py-3 text-xs text-gray-500">
+                            <span>{{ store.products.count }} product{{ store.products.count|pluralize }}</span>
+                            <span class="flex items-center gap-1 font-bold text-yellow-800 group-hover:underline">Visit &rarr;</span>
+                        </div>
+                    </a>
+                    {% endwith %}
+                    {% endwith %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    {# HOW IT WORKS #}
+    <section id="how-it-works" class="scroll-mt-24 bg-yellow-50 py-16 sm:py-20">
+        <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+            <div class="mx-auto mb-12 max-w-2xl text-center">
+                <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-yellow-800">Simple to launch</p>
+                <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Your online hub in three steps</h2>
+                <p class="mt-4 text-sm leading-6 text-slate-600 sm:text-base">Go from a new account to a shareable creator page, then manage your customers in one place.</p>
+            </div>
+            <div class="grid gap-5 md:grid-cols-3">
+                <article class="rounded-3xl border border-yellow-200 bg-white p-6 shadow-sm sm:p-8">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-yellow-100 text-lg font-black text-yellow-900">1</span>
+                    <h3 class="mt-5 text-lg font-extrabold text-slate-950">Create your page</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Set up your creator profile and bring your important links together under one shareable URL.</p>
+                </article>
+                <article class="rounded-3xl border border-yellow-200 bg-white p-6 shadow-sm sm:p-8">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-yellow-100 text-lg font-black text-yellow-900">2</span>
+                    <h3 class="mt-5 text-lg font-extrabold text-slate-950">Add what you offer</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">List physical products, digital downloads or courses, and customize your storefront to fit your brand.</p>
+                </article>
+                <article class="rounded-3xl border border-yellow-200 bg-white p-6 shadow-sm sm:p-8">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-yellow-100 text-lg font-black text-yellow-900">3</span>
+                    <h3 class="mt-5 text-lg font-extrabold text-slate-950">Share and grow</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Share your page with your audience, manage orders and respond to customer questions from your dashboard.</p>
+                </article>
+            </div>
+            <div class="mx-auto mt-12 max-w-2xl">
+                <div class="aspect-video overflow-hidden rounded-3xl border border-yellow-200 bg-slate-900 shadow-lg">
+                    <iframe class="h-full w-full" src="{{ home_video_url|default:platform.home_video_url }}" title="How Whosestore works" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# FEATURES #}
+    <section class="bg-white py-16 sm:py-20">
+        <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+            <div class="mx-auto mb-12 max-w-2xl text-center sm:mb-14">
+                <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-yellow-700">Everything you need</p>
+                <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">A complete toolkit to monetize your audience</h2>
+                <p class="mt-4 text-sm leading-6 text-slate-500 sm:text-base">Built for creators, freelancers, consultants and makers who want to grow their business from one simple page.</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <article class="rounded-3xl border border-yellow-100 bg-yellow-50/60 p-6 transition hover:-translate-y-1 hover:border-yellow-300 hover:shadow-lg sm:p-7">
+                    <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="link-2" class="h-6 w-6"></i></div>
+                    <h3 class="text-base font-extrabold text-slate-950">Custom link-in-bio</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Share your social channels, blogs, videos and portfolio links from one high-converting profile page.</p>
+                </article>
+
+                <article class="rounded-3xl border border-yellow-100 bg-yellow-50/60 p-6 transition hover:-translate-y-1 hover:border-yellow-300 hover:shadow-lg sm:p-7">
+                    <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="package" class="h-6 w-6"></i></div>
+                    <h3 class="text-base font-extrabold text-slate-950">Digital &amp; physical store</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Sell digital downloads like PDFs and templates, or physical products with shipping details collected at checkout.</p>
+                </article>
+
+                <article class="rounded-3xl border border-yellow-100 bg-yellow-50/60 p-6 transition hover:-translate-y-1 hover:border-yellow-300 hover:shadow-lg sm:p-7">
+                    <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="bot" class="h-6 w-6"></i></div>
+                    <h3 class="text-base font-extrabold text-slate-950">24/7 AI customer assistant</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Let buyers get quick answers about products, shipping, orders and downloads through your AI assistant.</p>
+                </article>
+
+                <article class="rounded-3xl border border-yellow-100 bg-yellow-50/60 p-6 transition hover:-translate-y-1 hover:border-yellow-300 hover:shadow-lg sm:p-7">
+                    <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="file-text" class="h-6 w-6"></i></div>
+                    <h3 class="text-base font-extrabold text-slate-950">Invoices &amp; invoice generator</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Generate invoices for sales and bill external clients with a dedicated invoice tool and PDF export.</p>
+                </article>
+
+                <article class="rounded-3xl border border-yellow-100 bg-yellow-50/60 p-6 transition hover:-translate-y-1 hover:border-yellow-300 hover:shadow-lg sm:p-7">
+                    <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="star" class="h-6 w-6"></i></div>
+                    <h3 class="text-base font-extrabold text-slate-950">Ratings &amp; verified reviews</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Build trust with customer ratings, verified purchase labels and transparent product reviews.</p>
+                </article>
+
+                <article class="rounded-3xl border border-yellow-100 bg-yellow-50/60 p-6 transition hover:-translate-y-1 hover:border-yellow-300 hover:shadow-lg sm:p-7">
+                    <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="truck" class="h-6 w-6"></i></div>
+                    <h3 class="text-base font-extrabold text-slate-950">Buyer purchase portal</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Give buyers a place to track shipments, view carrier details and re-download their purchased files.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    {# USE CASES #}
+    <section class="bg-slate-950 py-16 text-white sm:py-20">
+        <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+            <div class="mx-auto mb-12 max-w-2xl text-center">
+                <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-yellow-300">Made for your next chapter</p>
+                <h2 class="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">One page, many ways to work</h2>
+                <p class="mt-4 text-sm leading-6 text-slate-300 sm:text-base">Whether you sell a product or a service, bring the essentials of your online presence together.</p>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <article class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                    <i data-lucide="palette" class="h-6 w-6 text-yellow-300"></i>
+                    <h3 class="mt-4 font-extrabold">Creators &amp; makers</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-300">Share your work, feature your channels and sell your own creations.</p>
+                </article>
+                <article class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                    <i data-lucide="briefcase-business" class="h-6 w-6 text-yellow-300"></i>
+                    <h3 class="mt-4 font-extrabold">Freelancers &amp; consultants</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-300">Showcase your services, experience and ways for clients to reach you.</p>
+                </article>
+                <article class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                    <i data-lucide="book-open" class="h-6 w-6 text-yellow-300"></i>
+                    <h3 class="mt-4 font-extrabold">Authors &amp; educators</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-300">Offer books, downloadable resources and course materials from your page.</p>
+                </article>
+                <article class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                    <i data-lucide="store" class="h-6 w-6 text-yellow-300"></i>
+                    <h3 class="mt-4 font-extrabold">Independent stores</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-300">Present your products, answer buyer questions and keep orders organized.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    {# CREATOR SUCCESS STORIES #}
+    {# NOTE: needs the same {% load ... %} line as the featured carousels (for badge_icons and badge_rank_summary). #}
+    <section id="creator-spotlights" class="scroll-mt-24 bg-white py-16 sm:py-20">
+        <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+            <div class="mb-9 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-yellow-800">Creator spotlights</p>
+                    <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Meet creators building on Whosestore</h2>
+                    <p class="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Explore real creator pages and the products they choose to share.</p>
+                </div>
+                <a href="{% url 'explore_stores' %}" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-yellow-300 bg-yellow-100 px-4 py-2 text-xs font-extrabold text-yellow-950 transition-colors hover:bg-yellow-200">
+                    Explore creator pages <i data-lucide="arrow-right" class="h-4 w-4"></i>
+                </a>
+            </div>
+            {% if featured_stores %}
+                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {% for store in featured_stores|slice:":3" %}
+                    {% with badges=store.badges %}
+                    {% with icons=badges|badge_icons:4 rank_summary=badges|badge_rank_summary %}
+                        <a href="{% url 'public_profile' username_slug=store.username_slug %}" class="group flex flex-col rounded-3xl border border-yellow-100 bg-yellow-50/50 p-6 transition hover:-translate-y-1 hover:border-yellow-300 hover:shadow-lg">
+
+                            <!-- Identity -->
+                            <div class="flex items-center gap-3">
+                                {% if store.avatar %}
+                                    <img src="{{ store.avatar.url }}" alt="{{ store.display_name }}" loading="lazy" class="h-12 w-12 shrink-0 rounded-2xl object-cover">
+                                {% else %}
+                                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-yellow-200 font-extrabold text-yellow-950">{{ store.display_name|first|upper }}</span>
+                                {% endif %}
+                                <span class="min-w-0">
+                                    <span class="block truncate text-sm font-extrabold text-slate-950">{{ store.display_name }}</span>
+                                    <span class="block truncate text-xs font-semibold text-yellow-800">@{{ store.username_slug }}</span>
+                                </span>
+                                {% if store.is_promoted %}<span class="ml-auto shrink-0 rounded-full bg-purple-100 px-2 py-1 text-[10px] font-bold text-purple-800">Featured</span>{% endif %}
+                            </div>
+
+                            <!-- Achievements: emblems + rank write-up -->
+                            {% if icons or rank_summary.ranks %}
+                            <div class="mt-4 flex flex-col gap-2">
+                                {% if icons %}
+                                <div class="flex items-center -space-x-2.5 py-0.5" role="list" aria-label="Achievements">
+                                    {% for i in icons %}
+                                        {% if i.overflow %}
+                                            <span role="listitem" title="{{ i.tip }}" aria-label="{{ i.tip }}" class="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white bg-slate-700 text-[10px] font-extrabold text-white">+{{ i.overflow }}</span>
+                                        {% else %}
+                                            <span role="listitem" title="{{ i.tip }}" aria-label="{{ i.tip }}" class="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white {% if i.medal == 'gold' %}ring-2 ring-amber-400{% elif i.medal == 'silver' %}ring-2 ring-slate-400{% elif i.medal == 'bronze' %}ring-2 ring-orange-700{% endif %}">
+                                                <svg class="h-full w-full" width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><use href="#lh-b-{{ i.symbol }}"/></svg>
+                                            </span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+
+                                {% if rank_summary.ranks %}
+                                <div class="min-w-0 rounded-xl bg-white/80 px-3 py-2 ring-1 ring-yellow-100" title="{{ rank_summary.tip }}" aria-label="Store rankings">
+                                    <p class="truncate text-[11px] font-extrabold leading-tight">
+                                        {% for r in rank_summary.ranks %}{% if not forloop.first %}{% if forloop.last %}, and {% else %}, {% endif %}{% endif %}<span class="{% if r.hot %}text-amber-700{% else %}text-slate-900{% endif %}">#{{ r.rank }}</span>{% endfor %}{% if rank_summary.remaining_ranks %}<span class="text-slate-700"> +{{ rank_summary.remaining_ranks }} other</span>{% endif %} in Top 100
+                                    </p>
+                                    <p class="truncate text-[10px] font-medium leading-tight text-slate-500">
+                                        in {% for scope in rank_summary.scopes %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ scope }}{% endfor %}{% if rank_summary.remaining_scopes %} +{{ rank_summary.remaining_scopes }} categories{% endif %}
+                                    </p>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+
+                            <!-- Description -->
+                            <p class="mt-4 line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-slate-600">{% firstof store.store_description store.bio "Explore this creator's page, links and offerings." %}</p>
+
+                            <!-- Footer -->
+                            <span class="mt-auto inline-flex items-center gap-2 border-t border-yellow-100 pt-4 text-xs font-bold text-slate-700">
+                                {{ store.products.count }} product{{ store.products.count|pluralize }} <span class="text-yellow-800 transition group-hover:translate-x-1">Visit page →</span>
+                            </span>
+                        </a>
+                    {% endwith %}
+                    {% endwith %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="rounded-2xl border border-dashed border-yellow-200 bg-yellow-50/50 p-8 text-center text-sm text-slate-600">Creator spotlights will appear here as pages become public.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    {# TESTIMONIALS #}
+    {% comment %} <section class="bg-yellow-50 py-16 sm:py-20">
+        <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+            <div class="mx-auto mb-10 max-w-2xl text-center">
+                <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-yellow-800">Community voices</p>
+                <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">What customers are saying</h2>
+            </div>
+            {% if public_testimonials %}
+                <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                    {% for testimonial in public_testimonials %}
+                        <figure class="flex h-full flex-col rounded-3xl border border-yellow-200 bg-white p-6 shadow-sm">
+                            <i data-lucide="quote" class="h-6 w-6 text-yellow-600" aria-hidden="true"></i>
+                            <blockquote class="mt-4 flex-1 text-sm leading-6 text-slate-700">“{{ testimonial.quote }}”</blockquote>
+                            <figcaption class="mt-5 border-t border-yellow-100 pt-4">
+                                <p class="text-sm font-extrabold text-slate-950">{{ testimonial.author_name }}</p>
+                                {% if testimonial.author_title %}<p class="mt-1 text-xs text-slate-500">{{ testimonial.author_title }}</p>{% endif %}
+                                <a href="{% url 'public_profile' username_slug=testimonial.profile.username_slug %}" class="mt-2 inline-flex items-center gap-1 text-xs font-bold text-yellow-800 hover:underline">{{ testimonial.profile.display_name }} <i data-lucide="arrow-up-right" class="h-3 w-3"></i></a>
+                            </figcaption>
+                        </figure>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="rounded-2xl border border-dashed border-yellow-200 bg-white/70 p-8 text-center text-sm text-slate-600">Customer testimonials will appear here when creators publish them.</p>
+            {% endif %}
+        </div>
+    </section> {% endcomment %}
+
+    <!-- ── Testimonials (two-row auto-scrolling marquee) ── -->
+    <section id="testimonials" class="py-14 sm:py-20 overflow-hidden">
+    <style>
+        .tm-marquee { position: relative; overflow: hidden; padding: 4px 0;
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+                mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
+        .tm-track { display: flex; gap: 14px; width: max-content; will-change: transform; }
+        .tm-left  { animation: tm-scroll-left 55s linear infinite; }
+        .tm-right { animation: tm-scroll-right 55s linear infinite; }
+        .tm-marquee:hover .tm-track,
+        .tm-marquee:focus-within .tm-track { animation-play-state: paused; }
+
+        @keyframes tm-scroll-left  { from { transform: translateX(0); }    to { transform: translateX(-50%); } }
+        @keyframes tm-scroll-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+
+        .tm-card { flex: 0 0 auto; width: 250px; padding: 16px; border-radius: 18px;
+        background: #f7f7f9; border: 1px solid #ececf1; display: flex; flex-direction: column;
+        justify-content: space-between; gap: 16px; }
+        .tm-quote-icon { width: 22px; height: 22px; color: #f59e0b; }
+        .tm-right .tm-quote-icon { color: #e63946; }
+        .tm-text { font-size: 13px; line-height: 1.55; color: #111827; font-weight: 500; }
+        .tm-avatar { width: 34px; height: 34px; border-radius: 9999px; flex-shrink: 0; display: flex;
+        align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; overflow: hidden; }
+        .tm-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 9999px; }
+        .tm-name  { font-size: 13px; font-weight: 600; color: #111827; line-height: 1.2; }
+        .tm-title { font-size: 11px; color: #6b7280; line-height: 1.3; }
+
+        @media (min-width: 640px)  { .tm-track { gap: 18px; } .tm-card { width: 290px; padding: 20px; }
+        .tm-text { font-size: 14px; } .tm-avatar { width: 38px; height: 38px; } }
+        @media (min-width: 1024px) { .tm-track { gap: 22px; } .tm-card { width: 330px; padding: 24px; }
+        .tm-text { font-size: 15px; } .tm-avatar { width: 42px; height: 42px; } .tm-quote-icon { width: 26px; height: 26px; } }
+
+        @media (prefers-reduced-motion: reduce) {
+        .tm-track { animation: none !important; }
+        .tm-marquee { overflow-x: auto; }
+        }
+    </style>
+
+    {% comment %} <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-8 sm:mb-12">
+        <h2 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-gray-950 leading-tight">
+        Community voices<br class="hidden sm:block" /> What customers are saying.
+        </h2>
+    </div> {% endcomment %}
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-4 text-center mb-8 sm:mb-12">
+        <h2 class="text-2xl sm:text-3xl lg:text-3xl font-extrabold tracking-tight text-gray-950 leading-tight">
+            Community voices<br class="hidden sm:block" />
+            <span class="relative mt-1 inline-block text-yellow-500">
+                What customers are saying.
+                <svg class="pointer-events-none absolute -bottom-2 left-0 h-2.5 w-full sm:-bottom-3 sm:h-3.5"
+                    viewBox="0 0 300 14" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                    <path d="M3 9 C 50 2, 100 2, 150 8 S 250 13, 297 4"
+                        stroke="currentColor" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                </svg>
+            </span>
+        </h2>
     </div>
 
-    <!-- Mini preview card -->
-    <div class="mt-16 relative mx-auto max-w-xs">
-      <div class="bg-white rounded-3xl shadow-xl border border-yellow-200 p-6 text-left">
-        <div class="flex flex-col items-center text-center mb-4">
-          <div class="w-16 h-16 rounded-2xl bg-yellow-200 text-yellow-800 flex items-center justify-center text-xl font-bold mb-3 shadow-sm">
-            AC
-          </div>
-          <p class="font-extrabold text-gray-950">@alexcreates</p>
-          <p class="text-xs text-gray-500 mt-0.5">Designer, author & coach</p>
+    <!-- Row 1: scrolls LEFT -->
+    <div class="tm-marquee mb-3.5 sm:mb-5" data-tm-marquee>
+        <div class="tm-track tm-left">
+        {% for t in seller_testimonials %}
+        <article class="tm-card">
+            <div>
+            <svg class="tm-quote-icon mb-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.2 4C5.8 5.5 3 8.7 3 13.2 3 16.4 4.9 18.5 7.4 18.5c2 0 3.5-1.5 3.5-3.4 0-1.8-1.3-3.2-3.1-3.3.2-2 1.5-3.6 3.4-4.7L9.2 4zm9.6 0c-3.4 1.5-6.2 4.7-6.2 9.2 0 3.2 1.9 5.3 4.4 5.3 2 0 3.5-1.5 3.5-3.4 0-1.8-1.3-3.2-3.1-3.3.2-2 1.5-3.6 3.4-4.7L18.8 4z"/></svg>
+            <p class="tm-text">“{{ t.quote }}”</p>
+            </div>
+            <div class="flex items-center gap-3">
+            <span class="tm-avatar" style="background:#f59e0b">{% if t.profile.avatar %}<img src="{{ t.profile.avatar.url }}" alt="{{ t.author_name }}" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/avatar-placeholder.svg' %}';">{% else %}{{ t.author_display_name|first|upper }}{% endif %}</span>
+            <div><p class="tm-name">{{ t.author_display_name }}</p><p class="tm-title">{{ t.author_title|default:t.profile.display_name }}</p></div>
+            </div>
+        </article>
+        {% endfor %}
         </div>
-
-        <div class="space-y-2.5">
-          <!-- Digital item -->
-          <div class="flex items-center gap-2.5 bg-yellow-50 border border-yellow-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-800">
-            <i data-lucide="download" class="w-3.5 h-3.5 text-blue-600"></i>
-            <span class="truncate flex-1">Figma UI Kit</span>
-            <span class="font-bold text-gray-950">$19</span>
-          </div>
-
-          <!-- Physical item -->
-          <div class="flex items-center gap-2.5 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-800">
-            <i data-lucide="truck" class="w-3.5 h-3.5 text-amber-700"></i>
-            <span class="truncate flex-1">Hardcover Guide Book</span>
-            <span class="font-bold text-gray-950">$35</span>
-          </div>
-
-          <!-- Social link -->
-          <div class="flex items-center gap-2.5 bg-white border border-gray-100 rounded-xl px-3 py-2 text-xs text-gray-700">
-            <i data-lucide="youtube" class="w-3.5 h-3.5 text-red-500"></i>
-            <span>YouTube Masterclasses</span>
-          </div>
-
-          <!-- AI Chat button -->
-          <div class="flex items-center justify-center gap-1.5 bg-yellow-400/90 text-gray-950 font-bold rounded-xl px-3 py-2 text-[11px]">
-            <i data-lucide="bot" class="w-3.5 h-3.5"></i>
-            <span>Ask Alex's AI Assistant</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── Features Grid ── -->
-<section class="py-20 bg-white">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="text-center mb-14">
-      <h2 class="text-3xl font-extrabold text-gray-950 mb-3">Complete Toolkit to Monetize Your Audience</h2>
-      <p class="text-gray-500 text-sm max-w-xl mx-auto">Built for creators, freelancers, consultants, and makers.</p>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <!-- Feature 1 -->
-      <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
-        <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center mb-4">
-          <i data-lucide="link-2" class="w-5 h-5"></i>
+    <!-- Row 2: scrolls RIGHT -->
+    <div class="tm-marquee" data-tm-marquee>
+        <div class="tm-track tm-right">
+        {% for r in buyer_reviews %}
+        <article class="tm-card">
+            <div>
+            <svg class="tm-quote-icon mb-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.2 4C5.8 5.5 3 8.7 3 13.2 3 16.4 4.9 18.5 7.4 18.5c2 0 3.5-1.5 3.5-3.4 0-1.8-1.3-3.2-3.1-3.3.2-2 1.5-3.6 3.4-4.7L9.2 4zm9.6 0c-3.4 1.5-6.2 4.7-6.2 9.2 0 3.2 1.9 5.3 4.4 5.3 2 0 3.5-1.5 3.5-3.4 0-1.8-1.3-3.2-3.1-3.3.2-2 1.5-3.6 3.4-4.7L18.8 4z"/></svg>
+            <p class="tm-text">“{{ r.comment }}”</p>
+            </div>
+            <div class="flex items-center gap-3">
+            <span class="tm-avatar" style="background:#10b981">{% if r.author_avatar_url %}<img src="{{ r.author_avatar_url }}" alt="{{ r.reviewer_name }}" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/avatar-placeholder.svg' %}';">{% else %}{{ r.author_display_name|first|upper }}{% endif %}</span>
+            <div><p class="tm-name">{{ r.author_display_name }}</p><p class="tm-title">{{ r.product.title }} · {{ r.rating }}★</p></div>
+            </div>
+        </article>
+        {% endfor %}
         </div>
-        <h3 class="text-base font-bold text-gray-950 mb-1">Custom Link-in-Bio</h3>
-        <p class="text-gray-600 text-xs leading-relaxed">Share all your social channels, blogs, videos, and portfolio links from one high-converting profile page.</p>
-      </div>
-
-      <!-- Feature 2 -->
-      <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
-        <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center mb-4">
-          <i data-lucide="package" class="w-5 h-5"></i>
-        </div>
-        <h3 class="text-base font-bold text-gray-950 mb-1">Digital & Physical Store</h3>
-        <p class="text-gray-600 text-xs leading-relaxed">Sell instant digital downloads (PDFs, templates, presets) or physical merchandise with built-in shipping address collection.</p>
-      </div>
-
-      <!-- Feature 3 -->
-      <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
-        <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center mb-4">
-          <i data-lucide="bot" class="w-5 h-5"></i>
-        </div>
-        <h3 class="text-base font-bold text-gray-950 mb-1">24/7 AI Customer Assistant</h3>
-        <p class="text-gray-600 text-xs leading-relaxed">Buyers can chat directly with your AI assistant to answer questions about shipping, product details, orders, and downloads instantly.</p>
-      </div>
-
-      <!-- Feature 4 -->
-      <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
-        <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center mb-4">
-          <i data-lucide="file-text" class="w-5 h-5"></i>
-        </div>
-        <h3 class="text-base font-bold text-gray-950 mb-1">Invoices & Generator</h3>
-        <p class="text-gray-600 text-xs leading-relaxed">Automated tax invoices for every sale, plus a dedicated interactive invoice generator tool to bill external clients with PDF export.</p>
-      </div>
-
-      <!-- Feature 5 -->
-      <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
-        <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center mb-4">
-          <i data-lucide="star" class="w-5 h-5"></i>
-        </div>
-        <h3 class="text-base font-bold text-gray-950 mb-1">Ratings & Verified Reviews</h3>
-        <p class="text-gray-600 text-xs leading-relaxed">Build trust with customer star ratings, verified purchase tags, and transparent reviews directly on your product pages.</p>
-      </div>
-
-      <!-- Feature 6 -->
-      <div class="bg-yellow-50/60 rounded-3xl p-7 border border-yellow-200 hover:border-yellow-400 transition-all shadow-sm">
-        <div class="w-10 h-10 rounded-2xl bg-yellow-100 text-yellow-800 flex items-center justify-center mb-4">
-          <i data-lucide="truck" class="w-5 h-5"></i>
-        </div>
-        <h3 class="text-base font-bold text-gray-950 mb-1">Buyer Purchase Portal</h3>
-        <p class="text-gray-600 text-xs leading-relaxed">Buyers get a dedicated tracking dashboard to monitor shipment status, view carrier tracking codes, and re-download files anytime.</p>
-      </div>
     </div>
-  </div>
-</section>
 
-<!-- ── CTA ── -->
-<section class="py-20 bg-yellow-400">
-  <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-    <h2 class="text-3xl md:text-4xl font-extrabold text-gray-950 mb-3">Ready to launch your page?</h2>
-    <p class="text-gray-800 text-sm mb-8">Create your free Linkhive page and start selling products today.</p>
-    <a href="{% url 'register' %}"
-       class="inline-flex items-center gap-2 bg-gray-950 hover:bg-gray-800 text-white font-bold text-base px-8 py-4 rounded-2xl transition-all shadow-lg hover:-translate-y-0.5">
-      <span>Get started free</span>
-      <i data-lucide="arrow-right" class="w-4 h-4"></i>
-    </a>
-  </div>
-</section>
+    <script>
+        // Duplicate each row's cards once so the -50% / 0 loop is seamless.
+        // Repeat the set first if it's narrower than the viewport (wide screens).
+        (function () {
+        document.querySelectorAll('[data-tm-marquee]').forEach(function (marquee) {
+            var track = marquee.querySelector('.tm-track');
+            var originals = Array.from(track.children);
+            var setWidth = function () { return track.scrollWidth; };
+            // make one "set" at least as wide as the container
+            var set = originals.slice();
+            while (set.length && track.scrollWidth < marquee.clientWidth) {
+            originals.forEach(function (card) {
+                var c = card.cloneNode(true); c.setAttribute('aria-hidden', 'true'); track.appendChild(c); set.push(c);
+            });
+            if (set.length > 60) break;
+            }
+            // now duplicate the whole set for the seamless loop
+            Array.from(track.children).forEach(function (card) {
+            var c = card.cloneNode(true); c.setAttribute('aria-hidden', 'true'); track.appendChild(c);
+            });
+        });
+        })();
+    </script>
+    </section>
 
+    {# PRICING #}
+    <section class="bg-white py-16 sm:py-20">
+        <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+            <div class="mx-auto mb-10 max-w-2xl text-center">
+                <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-yellow-800">Straightforward plans</p>
+                <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Start free. Grow when you’re ready.</h2>
+                <p class="mt-4 text-sm leading-6 text-slate-600">Start with the essentials, then upgrade for more room as your creator business grows.</p>
+            </div>
+            <div class="mx-auto grid max-w-5xl gap-5 md:grid-cols-3">
+                <article class="flex flex-col rounded-3xl border-2 border-yellow-300 bg-yellow-50/60 p-6 sm:p-7">
+                    <p class="text-xs font-extrabold uppercase tracking-wide text-yellow-800">A simple start</p>
+                    <h3 class="mt-2 text-xl font-extrabold text-slate-950">Free</h3>
+                    <p class="mt-2 text-3xl font-black text-slate-950">Free <span class="text-sm font-semibold text-slate-500">to start</span></p>
+                    <ul class="mt-5 flex-1 space-y-2 text-sm text-slate-700">
+                        <li>One creator store</li><li>Up to 3 products</li><li>One custom link</li><li>50 chat messages per rolling 30 days</li>
+                    </ul>
+                    <a href="{% url 'register' %}" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-yellow-400 px-4 py-3 text-sm font-extrabold text-slate-950 hover:bg-yellow-500">Create your free page</a>
+                </article>
+                <article class="flex flex-col rounded-3xl border border-indigo-200 bg-white p-6 shadow-sm sm:p-7">
+                    <p class="text-xs font-extrabold uppercase tracking-wide text-indigo-700">More room to grow</p>
+                    <h3 class="mt-2 text-xl font-extrabold text-slate-950">Creator Monthly</h3>
+                    {% if monthly_plan_configured %}
+                        <p class="mt-2 text-2xl font-black text-slate-950">{{ monthly_intro_price }} <span class="text-sm font-semibold text-slate-500">per month</span></p>
+                    {% else %}
+                        <p class="mt-2 text-sm font-semibold text-slate-600">Monthly billing option</p>
+                    {% endif %}
+                    <ul class="mt-5 flex-1 space-y-2 text-sm text-slate-700">
+                        <li>Unlimited products and custom links</li><li>Unlimited customer messages</li><li>All 7 storefront themes</li><li>Manual monthly renewal</li>
+                    </ul>
+                    <a href="{% url 'subscription_plans' %}" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-4 py-3 text-sm font-extrabold text-white hover:bg-indigo-700">See monthly plan</a>
+                </article>
+                <article class="flex flex-col rounded-3xl border border-emerald-200 bg-white p-6 shadow-sm sm:p-7">
+                    <p class="text-xs font-extrabold uppercase tracking-wide text-emerald-700">Best value</p>
+                    <h3 class="mt-2 text-xl font-extrabold text-slate-950">Creator Yearly</h3>
+                    {% if yearly_plan_configured %}
+                        <p class="mt-2 text-2xl font-black text-slate-950">{{ yearly_intro_price }} <span class="text-sm font-semibold text-slate-500">per year</span></p>
+                    {% else %}
+                        <p class="mt-2 text-sm font-semibold text-slate-600">Yearly billing option</p>
+                    {% endif %}
+                    <ul class="mt-5 flex-1 space-y-2 text-sm text-slate-700">
+                        <li>Everything in Creator Monthly</li><li>Unlimited products and custom links</li><li>Unlimited customer messages</li><li>Manual yearly renewal</li>
+                    </ul>
+                    <a href="{% url 'subscription_plans' %}" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white hover:bg-emerald-700">See yearly plan</a>
+                </article>
+            </div>
+            <p class="mt-6 text-center text-xs text-slate-500">Subscriptions are billed manually through Paystack. <a href="{% url 'subscription_plans' %}" class="font-bold text-yellow-800 underline">View full plan details</a>.</p>
+        </div>
+    </section>
+
+    {# FAQ #}
+    <section id="faqs" class="scroll-mt-24 bg-yellow-50 py-16 sm:py-20">
+        <div class="mx-auto max-w-2xl px-5 sm:px-8">
+            <div class="mx-auto mb-10 max-w-2xl text-center">
+                <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-yellow-800">Good to know</p>
+                <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Frequently asked questions</h2>
+            </div>
+            <div class="space-y-3">
+                <details class="group rounded-2xl border border-yellow-200 bg-white p-5">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-slate-950">What can I add to my Whosestore page?<i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-yellow-800 transition group-open:rotate-180"></i></summary>
+                    <p class="mt-3 pr-7 text-sm leading-6 text-slate-600">Add your bio links and sell physical products, digital downloads or courses. Your page can also include customer messaging and other store details.</p>
+                </details>
+                <details class="group rounded-2xl border border-yellow-200 bg-white p-5">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-slate-950">Do I need to pay to get started?<i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-yellow-800 transition group-open:rotate-180"></i></summary>
+                    <p class="mt-3 pr-7 text-sm leading-6 text-slate-600">No. You can start on the free plan, which includes one store, up to three products, one custom link and 50 chat messages per rolling 30 days. Paid plans are available as you grow.</p>
+                </details>
+                <details class="group rounded-2xl border border-yellow-200 bg-white p-5">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-slate-950">Can I sell both physical and digital products?<i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-yellow-800 transition group-open:rotate-180"></i></summary>
+                    <p class="mt-3 pr-7 text-sm leading-6 text-slate-600">Yes. You can offer physical products, downloadable products and online courses from your store.</p>
+                </details>
+                <details class="group rounded-2xl border border-yellow-200 bg-white p-5">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-slate-950">Can buyers get help with products or orders?<i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-yellow-800 transition group-open:rotate-180"></i></summary>
+                    <p class="mt-3 pr-7 text-sm leading-6 text-slate-600">Customers can message a store. Creators can configure an AI assistant for store questions and can join a conversation when a buyer needs direct help.</p>
+                </details>
+                <details class="group rounded-2xl border border-yellow-200 bg-white p-5">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-slate-950">Can I change my plan later?<i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-yellow-800 transition group-open:rotate-180"></i></summary>
+                    <p class="mt-3 pr-7 text-sm leading-6 text-slate-600">You can review the available plans and billing options on the <a href="{% url 'subscription_plans' %}" class="font-bold text-yellow-800 underline">plans page</a>.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    {# FINAL CTA #}
+    <section class="bg-yellow-400 py-16 sm:py-20">
+        <div class="mx-auto max-w-2xl px-5 text-center sm:px-8">
+            <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-yellow-950/70">Start building today</p>
+            <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Ready to launch your page?</h2>
+            <p class="mx-auto mt-4 max-w-xl text-sm leading-6 text-slate-800 sm:text-base">Create your free Whosestore page and bring your content, products and customers together.</p>
+            <a href="{% url 'register' %}" class="mt-8 inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-slate-950 px-8 py-4 text-base font-extrabold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-yellow-200">
+                <span>Get started free</span>
+                <i data-lucide="arrow-right" class="h-5 w-5"></i>
+            </a>
+        </div>
+    </section>
+
+</main>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        function scrollCarousel(carouselId, direction) {
+            var carousel = document.getElementById(carouselId);
+            if (!carousel) return;
+            var scrollAmount = carousel.clientWidth * 0.75 * direction;
+            carousel.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+        }
+    </script>
 {% endblock %}

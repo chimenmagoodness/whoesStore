@@ -1,0 +1,338 @@
+{% extends "accounts/admin_base.html" %}
+{% load currency %}
+{% block admin_content %}
+{% if section == 'overview' %}
+  <div><p class="admin-label">Platform snapshot</p><h2 class="mt-1 text-2xl font-extrabold tracking-tight">Welcome back, {{ request.user.get_short_name|default:request.user.username }}</h2><p class="mt-1 text-sm text-slate-500">A live overview of activity across Whosestore.</p></div>
+  <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="admin-card p-4"><p class="admin-label">Accounts</p><p class="mt-2 text-3xl font-extrabold">{{ user_count }}</p><p class="mt-1 text-xs text-slate-500">{{ active_users }} active accounts</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-accounts" data-spark-key="accounts" aria-label="Accounts joined in the last 14 days"></canvas></div><select data-spark-type-for="accounts" aria-label="Accounts chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+    <div class="admin-card p-4"><p class="admin-label">Stores</p><p class="mt-2 text-3xl font-extrabold">{{ store_count }}</p><p class="mt-1 text-xs text-slate-500">{{ hidden_stores }} hidden</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-stores" data-spark-key="stores" aria-label="Stores created in the last 14 days"></canvas></div><select data-spark-type-for="stores" aria-label="Stores chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+    <div class="admin-card p-4"><p class="admin-label">Subscriptions</p><p class="mt-2 text-3xl font-extrabold">{{ paid_subscriptions }}</p><p class="mt-1 text-xs text-slate-500">Active or in good standing</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-subscriptions" data-spark-key="subscriptions" aria-label="Subscriptions started in the last 14 days"></canvas></div><select data-spark-type-for="subscriptions" aria-label="Subscriptions chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+    <div class="admin-card p-4"><p class="admin-label">Products</p><p class="mt-2 text-3xl font-extrabold">{{ product_count }}</p><p class="mt-1 text-xs text-slate-500">{{ inactive_products }} unlisted</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-products" data-spark-key="products" aria-label="Products created in the last 14 days"></canvas></div><select data-spark-type-for="products" aria-label="Products chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+    <div class="admin-card p-4"><p class="admin-label">Orders</p><p class="mt-2 text-3xl font-extrabold">{{ order_count }}</p><p class="mt-1 text-xs text-slate-500">{{ paid_order_count }} paid</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-orders" data-spark-key="orders" aria-label="Orders in the last 14 days"></canvas></div><select data-spark-type-for="orders" aria-label="Orders chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+    <div class="admin-card p-4"><p class="admin-label">Gross order revenue by currency</p><div class="mt-2 space-y-1">{% for row in revenue_by_currency %}<p class="text-3xl font-extrabold text-green-600">{{ row.total|local_price:row.currency_code }}</p>{% empty %}<p class="text-2xl font-extrabold">0.00</p>{% endfor %}</div><p class="mt-1 text-xs text-slate-500">Paid sales; currencies kept separate</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-revenue" data-spark-key="revenue" aria-label="Daily paid revenue in {{ spark_revenue_currency }} for the last 14 days"></canvas></div><select data-spark-type-for="revenue" aria-label="Revenue chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+    <div class="admin-card p-4"><p class="admin-label">Conversations</p><p class="mt-2 text-3xl font-extrabold">{{ conversation_count }}</p><p class="mt-1 text-xs text-slate-500">{{ open_handoffs }} handoffs need attention</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-conversations" data-spark-key="conversations" aria-label="Conversations started in the last 14 days"></canvas></div><select data-spark-type-for="conversations" aria-label="Conversations chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+    <div class="admin-card p-4"><p class="admin-label">Engagement</p><p class="mt-2 text-3xl font-extrabold">{{ link_clicks }}</p><p class="mt-1 text-xs text-slate-500">Link clicks · {{ message_count }} chat messages</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-engagement" data-spark-key="engagement" aria-label="Link clicks in the last 14 days"></canvas></div><select data-spark-type-for="engagement" aria-label="Engagement chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+  </section>
+  {% include 'accounts/admin_pages/_platform_earnings.html' %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    (function () {
+      if (!window.Chart) return;
+      var series = {
+        accounts: {{ spark_accounts|safe }},
+        stores: {{ spark_stores|safe }},
+        subscriptions: {{ spark_subscriptions|safe }},
+        products: {{ spark_products|safe }},
+        orders: {{ spark_orders|safe }},
+        revenue: {{ spark_revenue|safe }},
+        conversations: {{ spark_conversations|safe }},
+        engagement: {{ spark_engagement|safe }}
+      };
+      var revenueCurrency = '{{ spark_revenue_currency|escapejs }}';
+      var GROWING = '#16a34a', FALLING = '#f59e0b';
+      function segmentBorder(ctx) {
+        if (!ctx.p0 || !ctx.p1) {
+          var pointData = (ctx.dataset && ctx.dataset.data) || [];
+          var idx = ctx.dataIndex || 0;
+          var prevValue = idx > 0 ? pointData[idx - 1] : pointData[idx];
+          return pointData[idx] >= prevValue ? GROWING : FALLING;
+        }
+        return ctx.p1.parsed.y > ctx.p0.parsed.y ? GROWING : FALLING;
+      }
+      function barColor(ctx) {
+        var data = ctx.dataset.data, i = ctx.dataIndex;
+        var prev = i > 0 ? data[i - 1] : 0;
+        return data[i] > prev ? GROWING : FALLING;
+      }
+      function pointColor(ctx) {
+        var data = ctx.dataset.data, i = ctx.dataIndex;
+        var prev = i > 0 ? data[i - 1] : data[i];
+        return data[i] >= prev ? GROWING : FALLING;
+      }
+      function areaFill(ctx) {
+        var chart = ctx.chart, area = chart.chartArea;
+        if (!area || !chart.ctx || !chart.ctx.createLinearGradient) return FALLING + '1a';
+        var meta = chart.getDatasetMeta(0);
+        var pts = (meta && meta.data) || [];
+        var data = ctx.dataset.data || [];
+        var gradient = chart.ctx.createLinearGradient(area.left, 0, area.right, 0);
+        if (!pts.length || area.right === area.left) {
+          gradient.addColorStop(0, FALLING + '1a');
+          gradient.addColorStop(1, FALLING + '1a');
+          return gradient;
+        }
+        var stopsAdded = 0;
+        pts.forEach(function (pt, i) {
+          var rawStop = (pt.x - area.left) / (area.right - area.left);
+          if (!isFinite(rawStop)) return;
+          var prev = data[i - 1];
+          var rising = i === 0 ? (data[1] > data[0]) : (data[i] > prev);
+          var stop = Math.min(1, Math.max(0, rawStop));
+          gradient.addColorStop(stop, (rising ? GROWING : FALLING) + '26');
+          stopsAdded++;
+        });
+        if (!stopsAdded) {
+          gradient.addColorStop(0, FALLING + '1a');
+          gradient.addColorStop(1, FALLING + '1a');
+        }
+        return gradient;
+      }
+      function applyChartType(chart, type) {
+        var ds = chart.data.datasets[0];
+        if (type === 'bar') {
+          chart.config.type = 'bar';
+          ds.borderColor = 'transparent'; ds.backgroundColor = barColor;
+          ds.fill = false; ds.tension = 0; ds.borderWidth = 0;
+          ds.borderRadius = 4; ds.pointRadius = 0;
+        } else {
+          chart.config.type = 'line';
+          ds.borderColor = segmentBorder; ds.backgroundColor = areaFill;
+          ds.borderWidth = 2; ds.borderRadius = 0; ds.tension = 0.35;
+          ds.pointRadius = 0; ds.pointHoverRadius = 3;
+          ds.fill = type === 'area';
+        }
+        chart.update();
+      }
+      var charts = {};
+      Object.keys(series).forEach(function (key) {
+        var canvas = document.querySelector('[data-spark-key="' + key + '"]');
+        var data = series[key];
+        if (!canvas || !data || !data.length) return;
+        charts[key] = new Chart(canvas, {
+          type: 'line',
+          data: {
+            labels: data.map(function () { return ''; }),
+            datasets: [{
+              data: data, borderColor: segmentBorder, backgroundColor: areaFill,
+              fill: true, tension: 0.35, borderWidth: 2,
+              pointRadius: 0, pointHoverRadius: 3, pointBackgroundColor: pointColor
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, animation: false,
+            interaction: { intersect: false, mode: 'index' },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                displayColors: false,
+                callbacks: {
+                  title: function () { return ''; },
+                  label: function (ctx) {
+                    if (key === 'revenue') return revenueCurrency + ' ' + Number(ctx.parsed.y).toLocaleString(undefined, { maximumFractionDigits: 2 });
+                    return ctx.parsed.y + ' in a day';
+                  }
+                }
+              }
+            },
+            scales: { x: { display: false }, y: { display: false, beginAtZero: true } }
+          }
+        });
+        var typeSelect = document.querySelector('[data-spark-type-for="' + key + '"]');
+        if (typeSelect) applyChartType(charts[key], typeSelect.value);
+      });
+      document.querySelectorAll('[data-spark-type-for]').forEach(function (select) {
+        select.addEventListener('change', function () {
+          var chart = charts[select.getAttribute('data-spark-type-for')];
+          if (chart) applyChartType(chart, select.value);
+        });
+      });
+    })();
+  </script>
+  <section class="grid gap-5 xl:grid-cols-2">
+    <div class="admin-card p-5"><div class="mb-3 flex items-center justify-between"><div><p class="admin-label">Commerce</p><h3 class="mt-1 text-lg font-extrabold">Latest orders</h3></div><a class="text-xs font-bold text-amber-700" href="{% url 'custom_platform_orders' %}">All orders →</a></div><div class="admin-scroll"><table class="admin-table"><thead><tr><th>Order</th><th>Buyer / product</th><th>Amount</th><th>Status</th></tr></thead><tbody>{% for order in recent_orders %}<tr><td>#{{ order.pk }}<div class="text-xs text-slate-500">{{ order.created_at|date:'M j, H:i' }}</div></td><td>{{ order.buyer_name|default:order.buyer_email }}<div class="text-xs text-slate-500">{{ order.product.title }}</div></td><td>{{ order.amount_paid|local_price:order.display_currency }}</td><td><span class="admin-pill {% if order.is_paid %}bg-emerald-50 text-emerald-700{% else %}bg-amber-50 text-amber-700{% endif %}">{% if order.is_paid %}Paid{% else %}Pending{% endif %}</span></td></tr>{% empty %}<tr><td colspan="4">No orders yet.</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="admin-card p-5"><div class="mb-3 flex items-center justify-between"><div><p class="admin-label">Customer support</p><h3 class="mt-1 text-lg font-extrabold">Recent conversations</h3></div><a class="text-xs font-bold text-amber-700" href="{% url 'custom_platform_support' %}">Open support →</a></div><div class="space-y-2">{% for conversation in recent_conversations %}<div class="flex items-center justify-between gap-3 border-b border-slate-100 py-2.5 last:border-0"><div><p class="text-sm font-bold">@{{ conversation.seller.username_slug }}</p><p class="text-xs text-slate-500">{{ conversation.updated_at|date:'M j, Y H:i' }}</p></div>{% if conversation.handoff_requested %}<span class="admin-pill bg-amber-100 text-amber-800">Needs attention</span>{% else %}<span class="admin-pill bg-slate-100 text-slate-600">Active</span>{% endif %}</div>{% empty %}<p class="text-sm text-slate-500">No conversations yet.</p>{% endfor %}</div></div>
+  </section>
+  <section class="admin-card flex flex-wrap items-center justify-between gap-4 p-5"><div><p class="admin-label">Moderation queue</p><h3 class="mt-1 text-lg font-extrabold">{{ reported_count }} reported reviews</h3><p class="text-sm text-slate-500">Review reports waiting for an admin decision.</p></div><a class="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white" href="{% url 'custom_platform_marketplace' %}">Review marketplace</a></section>
+
+{% elif section == 'accounts' %}
+  <div class="flex flex-wrap items-end justify-between gap-3"><div><p class="admin-label">People & storefronts</p><h2 class="mt-1 text-2xl font-extrabold">Accounts and stores</h2><p class="mt-1 text-sm text-slate-500">Search accounts, manage access, and control store visibility.</p></div><form method="get" class="flex gap-2" data-live-search data-live-target="#admin-accounts-results"><input class="admin-input !w-56" name="q" value="{{ query }}" placeholder="Search accounts or stores"><button class="rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold">Search</button></form></div>
+  <section class="grid gap-3 sm:grid-cols-2">
+    <div class="admin-card p-4"><p class="admin-label">Accounts</p><p class="mt-2 text-3xl font-extrabold">{{ accounts_total }}</p><p class="mt-1 text-xs text-slate-500">{{ accounts_active }} active accounts · joined last 14 days</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-accounts" data-spark-key="accounts" aria-label="Accounts joined in the last 14 days"></canvas></div><select data-spark-type-for="accounts" aria-label="Accounts chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+    <div class="admin-card p-4"><p class="admin-label">Stores</p><p class="mt-2 text-3xl font-extrabold">{{ stores_total }}</p><p class="mt-1 text-xs text-slate-500">{{ stores_visible }} visible stores · created last 14 days</p><div class="mt-3 flex items-end gap-2"><div class="relative h-10 min-w-0 flex-1"><canvas id="spark-stores" data-spark-key="stores" aria-label="Stores created in the last 14 days"></canvas></div><select data-spark-type-for="stores" aria-label="Stores chart type" class="w-16 shrink-0 rounded-md border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-600"><option value="line">Line</option><option value="area">Area</option><option value="bar">Bar</option></select></div></div>
+  </section>
+  <section class="admin-card p-5"><div class="mb-3 flex items-center justify-between gap-3"><div><p class="admin-label">User management</p><h3 class="mt-1 text-lg font-extrabold">Accounts</h3></div><div class="flex shrink-0 items-center gap-2"><input type="search" data-section-search="panel-accounts" placeholder="Search accounts..." aria-label="Search accounts" class="admin-input !w-44"><button type="button" data-toggle-panel="panel-accounts" aria-expanded="true" aria-controls="panel-accounts" aria-label="Toggle accounts section" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50"><i data-lucide="chevron-down" class="h-4 w-4 transition-transform duration-200"></i></button></div></div><div id="panel-accounts" data-panel><div class="admin-scroll" id="admin-accounts-results" data-live-results><table class="admin-table"><thead><tr><th>Account</th><th>Store</th><th>Joined</th><th>Status</th><th>Action</th></tr></thead><tbody>{% for account in accounts %}<tr data-live-item data-live-text="{{ account.username }} {{ account.email }} @{{ account.profile.username_slug }}"><td><strong>{{ account.username }}</strong><div class="text-xs text-slate-500">{{ account.email|default:'No email' }}</div></td><td>{% if account.profile %}<div class="flex items-center gap-2">{% if account.profile.store_logo %}<img src="{{ account.profile.store_logo.url }}" alt="{{ account.profile.username_slug }} store logo" class="h-7 w-7 rounded-xl object-cover shrink-0" loading="lazy">{% endif %}<a class="font-semibold text-amber-700" href="{% url 'public_profile' username_slug=account.profile.username_slug %}" target="_blank">@{{ account.profile.username_slug }}</a></div>{% else %}<span class="text-slate-400">No profile</span>{% endif %}</td><td>{{ account.date_joined|date:'M j, Y' }}</td><td><span class="admin-pill {% if account.is_active %}bg-emerald-50 text-emerald-700{% else %}bg-red-50 text-red-700{% endif %}">{% if account.is_active %}Active{% else %}Suspended{% endif %}</span></td><td>{% if not account.is_superuser %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_user"><input type="hidden" name="object_id" value="{{ account.pk }}"><button class="admin-btn {% if account.is_active %}bg-red-50 text-red-700{% else %}bg-emerald-50 text-emerald-700{% endif %}">{% if account.is_active %}Suspend{% else %}Enable{% endif %}</button></form>{% else %}<span class="text-xs text-slate-400">Protected</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No matching accounts.</td></tr>{% endfor %}<tr data-no-results class="hidden"><td colspan="5" class="py-3 text-center text-xs text-slate-400">No accounts match your search.</td></tr></tbody></table></div></div></section>
+  <section class="admin-card p-5"><div class="mb-3 flex items-center justify-between gap-3"><div><p class="admin-label">Store directory</p><h3 class="mt-1 text-lg font-extrabold">Store visibility</h3></div><div class="flex shrink-0 items-center gap-2"><input type="search" data-section-search="panel-stores" placeholder="Search stores..." aria-label="Search stores" class="admin-input !w-44"><button type="button" data-toggle-panel="panel-stores" aria-expanded="true" aria-controls="panel-stores" aria-label="Toggle stores section" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50"><i data-lucide="chevron-down" class="h-4 w-4 transition-transform duration-200"></i></button></div></div><div id="panel-stores" data-panel><div class="admin-scroll"><table class="admin-table"><thead><tr><th>Store</th><th>Owner</th><th>Catalog</th><th>Visibility</th><th>Action</th></tr></thead><tbody>{% for store in stores %}<tr data-live-item data-live-text="@{{ store.username_slug }} {{ store.display_name }} {{ store.user.username }} {{ store.user.email }}"><td><div class="flex items-center gap-2.5">{% if store.store_logo %}<img src="{{ store.store_logo.url }}" alt="{{ store.username_slug }} store logo" class="h-9 w-9 rounded-xl object-cover shrink-0" loading="lazy">{% endif %}<div><strong>@{{ store.username_slug }}</strong><div class="text-xs text-slate-500">{{ store.display_name }}</div></div></div></td><td>{{ store.user.username }}<div class="text-xs text-slate-500">{{ store.user.email }}</div></td><td>{{ store.products_total }} products · {{ store.orders_total }} orders</td><td><span class="admin-pill {% if store.store_visible %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-600{% endif %}">{% if store.store_visible %}Visible{% else %}Hidden{% endif %}</span></td><td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_store"><input type="hidden" name="object_id" value="{{ store.pk }}"><button class="admin-btn {% if store.store_visible %}bg-slate-100 text-slate-700{% else %}bg-emerald-50 text-emerald-700{% endif %}">{% if store.store_visible %}Hide store{% else %}Show store{% endif %}</button></form></td></tr>{% empty %}<tr><td colspan="5">No stores found.</td></tr>{% endfor %}<tr data-no-results class="hidden"><td colspan="5" class="py-3 text-center text-xs text-slate-400">No stores match your search.</td></tr></tbody></table></div></div></section>
+  <script>
+    document.querySelectorAll('[data-toggle-panel]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var panel = document.getElementById(button.getAttribute('data-toggle-panel'));
+        if (!panel) return;
+        var open = button.getAttribute('aria-expanded') === 'true';
+        button.setAttribute('aria-expanded', String(!open));
+        panel.classList.toggle('hidden', open);
+        var icon = button.querySelector('svg, i');
+        if (icon) icon.style.transform = open ? 'rotate(180deg)' : '';
+      });
+    });
+    document.querySelectorAll('[data-section-search]').forEach(function (input) {
+      input.addEventListener('input', function () {
+        var panel = document.getElementById(input.getAttribute('data-section-search'));
+        if (!panel) return;
+        var q = input.value.trim().toLowerCase();
+        var rows = panel.querySelectorAll('[data-live-item]');
+        var visible = 0;
+        rows.forEach(function (row) {
+          var text = (row.getAttribute('data-live-text') || row.textContent || '').toLowerCase();
+          var show = !q || text.indexOf(q) !== -1;
+          row.style.display = show ? '' : 'none';
+          if (show) visible++;
+        });
+        var noResults = panel.querySelector('[data-no-results]');
+        if (noResults) noResults.classList.toggle('hidden', !(rows.length && visible === 0));
+      });
+    });
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    (function () {
+      if (!window.Chart) return;
+      var series = {
+        accounts: {{ spark_accounts|safe }},
+        stores: {{ spark_stores|safe }}
+      };
+      var GROWING = '#16a34a', FALLING = '#f59e0b';
+      function segmentBorder(ctx) {
+        if (!ctx.p0 || !ctx.p1) {
+          var pointData = (ctx.dataset && ctx.dataset.data) || [];
+          var idx = ctx.dataIndex || 0;
+          var prevValue = idx > 0 ? pointData[idx - 1] : pointData[idx];
+          return pointData[idx] >= prevValue ? GROWING : FALLING;
+        }
+        return ctx.p1.parsed.y > ctx.p0.parsed.y ? GROWING : FALLING;
+      }
+      function barColor(ctx) {
+        var data = ctx.dataset.data, i = ctx.dataIndex;
+        var prev = i > 0 ? data[i - 1] : 0;
+        return data[i] > prev ? GROWING : FALLING;
+      }
+      function pointColor(ctx) {
+        var data = ctx.dataset.data, i = ctx.dataIndex;
+        var prev = i > 0 ? data[i - 1] : data[i];
+        return data[i] >= prev ? GROWING : FALLING;
+      }
+      function areaFill(ctx) {
+        var chart = ctx.chart, area = chart.chartArea;
+        if (!area || !chart.ctx || !chart.ctx.createLinearGradient) return FALLING + '1a';
+        var meta = chart.getDatasetMeta(0);
+        var pts = (meta && meta.data) || [];
+        var data = ctx.dataset.data || [];
+        var gradient = chart.ctx.createLinearGradient(area.left, 0, area.right, 0);
+        if (!pts.length || area.right === area.left) {
+          gradient.addColorStop(0, FALLING + '1a');
+          gradient.addColorStop(1, FALLING + '1a');
+          return gradient;
+        }
+        var stopsAdded = 0;
+        pts.forEach(function (pt, i) {
+          var rawStop = (pt.x - area.left) / (area.right - area.left);
+          if (!isFinite(rawStop)) return;
+          var prev = data[i - 1];
+          var rising = i === 0 ? (data[1] > data[0]) : (data[i] > prev);
+          var stop = Math.min(1, Math.max(0, rawStop));
+          gradient.addColorStop(stop, (rising ? GROWING : FALLING) + '26');
+          stopsAdded++;
+        });
+        if (!stopsAdded) {
+          gradient.addColorStop(0, FALLING + '1a');
+          gradient.addColorStop(1, FALLING + '1a');
+        }
+        return gradient;
+      }
+      function applyChartType(chart, type) {
+        var ds = chart.data.datasets[0];
+        if (type === 'bar') {
+          chart.config.type = 'bar';
+          ds.borderColor = 'transparent'; ds.backgroundColor = barColor;
+          ds.fill = false; ds.tension = 0; ds.borderWidth = 0;
+          ds.borderRadius = 4; ds.pointRadius = 0;
+        } else {
+          chart.config.type = 'line';
+          ds.borderColor = segmentBorder; ds.backgroundColor = areaFill;
+          ds.borderWidth = 2; ds.borderRadius = 0; ds.tension = 0.35;
+          ds.pointRadius = 0; ds.pointHoverRadius = 3;
+          ds.fill = type === 'area';
+        }
+        chart.update();
+      }
+      var charts = {};
+      Object.keys(series).forEach(function (key) {
+        var canvas = document.querySelector('[data-spark-key="' + key + '"]');
+        var data = series[key];
+        if (!canvas || !data || !data.length) return;
+        charts[key] = new Chart(canvas, {
+          type: 'line',
+          data: {
+            labels: data.map(function () { return ''; }),
+            datasets: [{
+              data: data, borderColor: segmentBorder, backgroundColor: areaFill,
+              fill: true, tension: 0.35, borderWidth: 2,
+              pointRadius: 0, pointHoverRadius: 3, pointBackgroundColor: pointColor
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, animation: false,
+            interaction: { intersect: false, mode: 'index' },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                displayColors: false,
+                callbacks: {
+                  title: function () { return ''; },
+                  label: function (ctx) { return ctx.parsed.y + ' in a day'; }
+                }
+              }
+            },
+            scales: { x: { display: false }, y: { display: false, beginAtZero: true } }
+          }
+        });
+        var typeSelect = document.querySelector('[data-spark-type-for="' + key + '"]');
+        if (typeSelect) applyChartType(charts[key], typeSelect.value);
+      });
+      document.querySelectorAll('[data-spark-type-for]').forEach(function (select) {
+        select.addEventListener('change', function () {
+          var chart = charts[select.getAttribute('data-spark-type-for')];
+          if (chart) applyChartType(chart, select.value);
+        });
+      });
+    })();
+  </script>
+
+{% elif section == 'marketplace' %}
+  <div><p class="admin-label">Catalog oversight</p><h2 class="mt-1 text-2xl font-extrabold">Marketplace</h2><p class="mt-1 text-sm text-slate-500">Manage listing visibility and review reported customer feedback.</p></div>
+  <section class="admin-card p-5"><div class="mb-3 flex flex-wrap items-center justify-between gap-3"><div><p class="admin-label">Products</p><h3 class="mt-1 text-lg font-extrabold">Catalog listings</h3></div><form method="get" class="flex gap-2" data-live-search data-live-target="#admin-products-results"><input class="admin-input !w-56" name="q" value="{{ query }}" placeholder="Search products or stores"><button class="rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold">Search</button></form></div><div class="admin-scroll" id="admin-products-results" data-live-results><table class="admin-table"><thead><tr><th>Product</th><th>Store</th><th>Price</th><th>Created</th><th>Status</th><th>Action</th></tr></thead><tbody>{% for product in products %}<tr data-live-item data-live-text="{{ product.title }} @{{ product.profile.username_slug }}"><td><strong>{{ product.title }}</strong><div class="text-xs text-slate-500">{{ product.get_product_type_display }}</div></td><td><div class="flex items-center gap-2">{% if product.profile.store_logo %}<img src="{{ product.profile.store_logo.url }}" alt="{{ product.profile.username_slug }} store logo" class="h-7 w-7 rounded-xl object-cover shrink-0" loading="lazy">{% endif %}@{{ product.profile.username_slug }}</div></td><td>{{ product.price|local_price:product.currency }}</td><td>{{ product.created_at|date:'M j, Y' }}</td><td><span class="admin-pill {% if product.is_active %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-600{% endif %}">{% if product.is_active %}Live{% else %}Unlisted{% endif %}</span></td><td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_product"><input type="hidden" name="object_id" value="{{ product.pk }}"><button class="admin-btn {% if product.is_active %}bg-slate-100 text-slate-700{% else %}bg-emerald-50 text-emerald-700{% endif %}">{% if product.is_active %}Unlist{% else %}List product{% endif %}</button></form></td></tr>{% empty %}<tr><td colspan="6">No products found.</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class="admin-card p-5"><div class="mb-3"><p class="admin-label">Trust & safety</p><h3 class="mt-1 text-lg font-extrabold">Reported reviews</h3></div><div class="admin-scroll"><table class="admin-table"><thead><tr><th>Review</th><th>Product / store</th><th>Rating</th><th>Moderation</th></tr></thead><tbody>{% for review in reported_reviews %}<tr><td>{{ review.reviewer_name }}<div class="max-w-sm truncate text-xs text-slate-500">{{ review.comment }}</div></td><td>{{ review.product.title }}<div class="text-xs text-slate-500">@{{ review.product.profile.username_slug }}</div></td><td>{{ review.rating }} / 5</td><td><div class="flex gap-2"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="review_action"><input type="hidden" name="object_id" value="{{ review.pk }}"><input type="hidden" name="decision" value="approve"><button class="admin-btn bg-emerald-50 text-emerald-700">Approve</button></form><form method="post">{% csrf_token %}<input type="hidden" name="action" value="review_action"><input type="hidden" name="object_id" value="{{ review.pk }}"><input type="hidden" name="decision" value="remove"><button class="admin-btn bg-red-50 text-red-700">Dismiss</button></form></div></td></tr>{% empty %}<tr><td colspan="4">No reported reviews. You're all caught up.</td></tr>{% endfor %}</tbody></table></div></section>
+
+{% elif section == 'orders' %}
+  <div><p class="admin-label">Commerce operations</p><h2 class="mt-1 text-2xl font-extrabold">Orders & revenue</h2><p class="mt-1 text-sm text-slate-500">Review payment status and order activity across all stores.</p></div>
+  <section class="grid gap-3 sm:grid-cols-3"><div class="admin-card p-4"><p class="admin-label">All orders</p><p class="mt-2 text-3xl font-extrabold">{{ orders_total }}</p></div><div class="admin-card p-4"><p class="admin-label">Paid orders</p><p class="mt-2 text-3xl font-extrabold">{{ paid_order_count }}</p></div><div class="admin-card p-4"><p class="admin-label">Paid sales by currency</p><div class="mt-2 space-y-1">{% for row in revenue_by_currency %}<p class="text-sm font-extrabold">{{ row.total|local_price:row.currency_code }}</p>{% empty %}<p class="text-2xl font-extrabold">0.00</p>{% endfor %}</div></div></section>
+  <section class="admin-card p-5"><div class="mb-3"><p class="admin-label">Latest activity</p><h3 class="mt-1 text-lg font-extrabold">Orders</h3></div><div class="admin-scroll"><table class="admin-table"><thead><tr><th>Order</th><th>Buyer</th><th>Product / store</th><th>Amount</th><th>Payment</th><th>Fulfillment</th><th>Date</th></tr></thead><tbody>{% for order in orders %}<tr><td>#{{ order.pk }}</td><td>{{ order.buyer_name|default:order.buyer_email }}<div class="text-xs text-slate-500">{{ order.buyer_email }}</div></td><td>{{ order.product.title }}<div class="text-xs text-slate-500">@{{ order.product.profile.username_slug }}</div></td><td>{{ order.amount_paid|local_price:order.display_currency }}</td><td><span class="admin-pill {% if order.is_paid %}bg-emerald-50 text-emerald-700{% else %}bg-amber-50 text-amber-700{% endif %}">{% if order.is_paid %}Paid{% else %}Pending{% endif %}</span></td><td>{{ order.get_fulfillment_status_display }}</td><td>{{ order.created_at|date:'M j, Y H:i' }}</td></tr>{% empty %}<tr><td colspan="7">No orders yet.</td></tr>{% endfor %}</tbody></table></div></section>
+
+{% elif section == 'support' %}
+  <div><p class="admin-label">Customer care & trust</p><h2 class="mt-1 text-2xl font-extrabold">Support & moderation</h2><p class="mt-1 text-sm text-slate-500">Monitor conversations and prioritize AI escalations.</p></div>
+  <section class="admin-card p-5"><div class="mb-3 flex items-center justify-between"><div><p class="admin-label">Conversation inbox</p><h3 class="mt-1 text-lg font-extrabold">Recent conversations</h3></div><span class="admin-pill bg-amber-100 text-amber-800">{{ open_handoffs }} handoffs</span></div><div class="admin-scroll"><table class="admin-table"><thead><tr><th>Store</th><th>Customer</th><th>Last activity</th><th>Handoff</th></tr></thead><tbody>{% for conversation in conversations %}<tr><td>@{{ conversation.seller.username_slug }}</td><td>{{ conversation.buyer_name|default:conversation.buyer_email|default:'Customer' }}<div class="text-xs text-slate-500">{{ conversation.buyer_email }}</div></td><td>{{ conversation.updated_at|date:'M j, Y H:i' }}</td><td>{% if conversation.handoff_requested %}<span class="admin-pill bg-amber-100 text-amber-800">Needs attention</span>{% else %}<span class="admin-pill bg-slate-100 text-slate-600">No handoff</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="4">No conversations yet.</td></tr>{% endfor %}</tbody></table></div></section>
+
+{% elif section == 'settings' %}
+  <div><p class="admin-label">Global configuration</p><h2 class="mt-1 text-2xl font-extrabold">Platform settings</h2><p class="mt-1 text-sm text-slate-500">Control platform access, maintenance, and the public announcement.</p></div>
+  <section class="admin-card max-w-3xl p-5 sm:p-7"><div class="mb-5 flex items-start justify-between gap-3"><div><p class="admin-label">Platform controls</p><h3 class="mt-1 text-lg font-extrabold">Availability and communication</h3></div><span class="admin-pill bg-slate-100 text-slate-600">Updated {{ platform_settings.updated_at|date:'M j, Y H:i' }}</span></div>
+    <form method="post" class="space-y-5">{% csrf_token %}<input type="hidden" name="action" value="platform_settings"><label class="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-sm font-semibold"><span>{{ form.registrations_enabled }}</span><span><strong class="block">Allow new registrations</strong><small class="font-normal text-slate-500">Let new users create Whosestore accounts.</small></span></label><label class="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-sm font-semibold"><span>{{ form.maintenance_mode }}</span><span><strong class="block">Enable maintenance mode</strong><small class="font-normal text-slate-500">Show the maintenance screen to visitors.</small></span></label><label class="block"><span class="admin-label mb-2 block">Platform announcement</span>{{ form.announcement }}{% if form.announcement.errors %}<span class="mt-1 block text-xs text-red-600">{{ form.announcement.errors.0 }}</span>{% endif %}</label><label class="block"><span class="admin-label mb-2 block">Announcement duration</span>{{ form.announcement_duration }}<small class="mt-1 block font-normal text-slate-500">How long the platform announcement stays visible to everyone. “Keep current end date” leaves the existing end date unchanged.</small>{% if form.announcement_duration.errors %}<span class="mt-1 block text-xs text-red-600">{{ form.announcement_duration.errors.0 }}</span>{% endif %}</label><div class="grid gap-3 sm:grid-cols-4"><label class="block"><span class="admin-label mb-2 block">Background color</span>{{ form.announcement_bg_color }}{% if form.announcement_bg_color.errors %}<span class="mt-1 block text-xs text-red-600">{{ form.announcement_bg_color.errors.0 }}</span>{% endif %}</label><label class="block"><span class="admin-label mb-2 block">Text color</span>{{ form.announcement_text_color }}{% if form.announcement_text_color.errors %}<span class="mt-1 block text-xs text-red-600">{{ form.announcement_text_color.errors.0 }}</span>{% endif %}</label><label class="block"><span class="admin-label mb-2 block">Border color</span>{{ form.announcement_border_color }}{% if form.announcement_border_color.errors %}<span class="mt-1 block text-xs text-red-600">{{ form.announcement_border_color.errors.0 }}</span>{% endif %}</label><label class="block"><span class="admin-label mb-2 block">Height</span>{{ form.announcement_height }}{% if form.announcement_height.errors %}<span class="mt-1 block text-xs text-red-600">{{ form.announcement_height.errors.0 }}</span>{% endif %}</label></div><label class="block"><span class="admin-label mb-2 block">Image URL</span>{{ form.announcement_image }}{% if form.announcement_image.errors %}<span class="mt-1 block text-xs text-red-600">{{ form.announcement_image.errors.0 }}</span>{% endif %}</label><label class="block"><span class="admin-label mb-2 block">Home video URL (embed)</span>{{ form.home_video_url }}{% if form.home_video_url.errors %}<span class="mt-1 block text-xs text-red-600">{{ form.home_video_url.errors.0 }}</span>{% endif %}</label><div class="border-t border-slate-100 pt-5"><p class="admin-label">Marketplace finance</p><h4 class="mt-1 font-extrabold">Commission & payment policy</h4><p class="mb-4 mt-1 text-xs text-slate-500">These rules apply to new marketplace payments.</p><div class="grid gap-4 sm:grid-cols-2"><label><span class="admin-label mb-2 block">Platform commission (%)</span>{{ commission_form.commission_percent }}{% if commission_form.commission_percent.errors %}<span class="mt-1 block text-xs text-red-600">{{ commission_form.commission_percent.errors.0 }}</span>{% endif %}</label><label><span class="admin-label mb-2 block">Supported payment currencies</span>{{ commission_form.supported_currencies }}{% if commission_form.supported_currencies.errors %}<span class="mt-1 block text-xs text-red-600">{{ commission_form.supported_currencies.errors.0 }}</span>{% endif %}<small class="mt-1 block text-xs text-slate-500">Comma-separated ISO codes, for example NGN,GHS,KES,ZAR.</small></label><label><span class="admin-label mb-2 block">Supported settlement countries</span>{{ commission_form.supported_countries }}{% if commission_form.supported_countries.errors %}<span class="mt-1 block text-xs text-red-600">{{ commission_form.supported_countries.errors.0 }}</span>{% endif %}<small class="mt-1 block text-xs text-slate-500">Comma-separated Paystack country codes: NG,GH,KE,ZA.</small></label><label><span class="admin-label mb-2 block">Payment processing fees</span>{{ commission_form.payment_fee_allocation }}</label><label class="flex items-center gap-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold"><span>{{ commission_form.payouts_suspended }}</span><span><strong class="block">Suspend seller payouts</strong><small class="font-normal text-slate-500">Keep payouts blocked until settlement operations are ready.</small></span></label></div></div><button class="rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white hover:bg-slate-700">Save platform controls</button></form>
+  </section>
+{% elif section == 'payments' %}
+  {% include 'accounts/admin_pages/payments.html' %}
+{% elif section == 'subaccounts' %}
+  {% include 'accounts/admin_pages/subaccounts.html' %}
+{% elif section == 'subscriptions' %}
+  {% include 'accounts/admin_pages/subscriptions.html' %}
+{% elif section == 'ads' %}
+  {% include 'accounts/admin_pages/ads.html' %}
+{% elif section == 'audit' %}
+  {% include 'accounts/admin_pages/audit.html' %}
+{% elif section == 'requests' %}
+  {% include 'accounts/admin_pages/requests.html' %}
+{% elif section == 'reports' %}
+  {% include 'accounts/admin_pages/reports.html' %}
+{% elif section == 'domains' %}
+  {% include 'accounts/admin_pages/domains.html' %}
+{% elif section == 'rankings' %}
+  {% include 'accounts/admin_pages/rankings.html' %}
+{% endif %}
+{% endblock %}

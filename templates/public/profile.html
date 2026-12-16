@@ -1,163 +1,628 @@
 {% extends "base.html" %}
-{% block title %}{{ profile.display_name }} (@{{ profile.username_slug }}) — Linkhive{% endblock %}
-{% block meta_description %}{{ profile.bio|default:"Check out my links and digital products on Linkhive." }}{% endblock %}
+{% load static currency badge_extras %}
+{% block title %}{{ profile.display_name }} (@{{ profile.username_slug }}) — Whosestore{% endblock %}
+{% block meta_description %}{{ profile.bio|default:"Check out my links and digital products on Whosestore." }}{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-yellow-50/60 py-12 px-4">
-  <div class="max-w-lg mx-auto">
+  <style>
+    /* Theme-aware secondary text (dark themes get lighter text) */
+    .lh-muted { color: #4b5563; }
+    .lh-faint { color: #6b7280; }
+    .lh-dark .lh-muted { color: #cbd5e1; }
+    .lh-dark .lh-faint { color: #94a3b8; }
 
-    <!-- ── Profile Card ── -->
-    <div class="text-center mb-8">
-      <!-- Avatar -->
-      {% if profile.avatar %}
-        <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}"
-             class="w-24 h-24 rounded-3xl object-cover border-4 border-yellow-300 shadow-md mx-auto mb-4" />
-      {% else %}
-        <div class="w-24 h-24 rounded-3xl bg-yellow-200 border-4 border-yellow-300 shadow-md flex items-center justify-center text-4xl font-extrabold text-yellow-800 mx-auto mb-4">
-          {{ profile.display_name|first|upper }}
-        </div>
-      {% endif %}
+    /* "See more" expandable panel (animates height smoothly) */
+    .lh-expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; }
+    .lh-expand.is-open { grid-template-rows: 1fr; }
+    .lh-expand > div { min-height: 0; overflow: hidden; }
+    .lh-see-more .lh-chev { transition: transform .25s ease; }
+    .lh-see-more[aria-expanded="true"] .lh-chev { transform: rotate(180deg); }
 
-      <!-- Name + username -->
-      <h1 class="text-2xl font-extrabold text-gray-950">{{ profile.display_name }}</h1>
-      <p class="text-xs text-yellow-700 font-bold mt-0.5">@{{ profile.username_slug }}</p>
+    /* Testimonial carousel */
+    .lh-no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .lh-no-scrollbar::-webkit-scrollbar { display: none; }
+    .lh-dot { height: .5rem; width: .5rem; border-radius: 9999px; background: #fde68a; transition: width .2s, background .2s; }
+    .lh-dot.is-active { width: 1.5rem; background: #eab308; }
 
-      <!-- Bio -->
-      {% if profile.bio %}
-        <p class="text-gray-700 text-xs mt-3 leading-relaxed max-w-sm mx-auto">{{ profile.bio }}</p>
-      {% endif %}
+    @media (prefers-reduced-motion: reduce) {
+      .lh-expand, .lh-see-more .lh-chev { transition: none; }
+    }
+  </style>
 
-      <!-- Social icons -->
-      <div class="flex items-center justify-center gap-3 mt-4">
-        {% if profile.website %}
-          <a href="{{ profile.website }}" target="_blank" rel="noopener"
-             class="w-8 h-8 rounded-xl bg-white border border-yellow-200 text-gray-600 hover:text-yellow-700 hover:border-yellow-400 flex items-center justify-center transition-all shadow-sm" title="Website">
-            <i data-lucide="globe" class="w-4 h-4"></i>
-          </a>
-        {% endif %}
-        {% if profile.twitter %}
-          <a href="https://twitter.com/{{ profile.twitter }}" target="_blank" rel="noopener"
-             class="w-8 h-8 rounded-xl bg-white border border-yellow-200 text-gray-600 hover:text-yellow-700 hover:border-yellow-400 flex items-center justify-center transition-all shadow-sm" title="Twitter">
-            <i data-lucide="twitter" class="w-4 h-4"></i>
-          </a>
-        {% endif %}
-        {% if profile.instagram %}
-          <a href="https://instagram.com/{{ profile.instagram }}" target="_blank" rel="noopener"
-             class="w-8 h-8 rounded-xl bg-white border border-yellow-200 text-gray-600 hover:text-yellow-700 hover:border-yellow-400 flex items-center justify-center transition-all shadow-sm" title="Instagram">
-            <i data-lucide="instagram" class="w-4 h-4"></i>
-          </a>
-        {% endif %}
+  <div class="min-h-screen py-8 px-4 {% if profile.theme == 'midnight' or profile.theme == 'forest' or profile.theme == 'charcoal' %}lh-dark{% endif %} {% if profile.theme == 'midnight' %}bg-slate-900{% elif profile.theme == 'forest' %}bg-emerald-950{% elif profile.theme == 'charcoal' %}bg-neutral-950{% elif profile.theme == 'ocean' %}bg-sky-50{% elif profile.theme == 'rose' %}bg-rose-50{% elif profile.theme == 'lavender' %}bg-violet-50{% else %}bg-yellow-50/60{% endif %}">
+    <div class="mx-auto max-w-7xl md:px-12">
 
-        <!-- Direct AI & Support Chat button -->
-        <a href="{% url 'start_conversation' %}?seller={{ profile.username_slug }}"
-           class="h-8 px-3 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-gray-950 text-xs font-bold inline-flex items-center gap-1.5 transition-all shadow-sm"
-           title="Message the creator or ask their AI assistant">
-          <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
-          <span>Ask Me / AI</span>
-        </a>
-      </div>
-    </div>
+      <!-- ── Back button ── -->
+      <a href="{{ back_url|default:'/' }}" id="store-back"
+         class="mb-6 inline-flex items-center gap-2 rounded-xl border border-yellow-200 bg-white/90 px-4 py-2.5 text-sm font-bold text-gray-800 shadow-sm transition-colors hover:bg-yellow-100">
+        <i data-lucide="arrow-left" class="h-4 w-4"></i>
+        Back
+      </a>
 
-    <!-- ── Links Section ── -->
-    {% if links %}
-      <div class="space-y-3 mb-10">
-        {% for link in links %}
-          <a href="{% url 'track_link' link.pk %}"
-             class="flex items-center gap-3 w-full bg-white hover:bg-yellow-100/60 border border-yellow-200 hover:border-yellow-400 rounded-2xl px-5 py-3.5 transition-all shadow-sm hover:shadow-md group"
-             target="_blank" rel="noopener">
-            <div class="w-8 h-8 rounded-xl bg-yellow-100 text-yellow-800 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-              <i data-lucide="{{ link.lucide_icon }}" class="w-4 h-4"></i>
+      <!-- ── Two-column layout: store (left) + sponsored (right, sticky) ── -->
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] lg:items-start">
+
+        <!-- ═══════════ LEFT: store details + products ═══════════ -->
+        <main class="min-w-0 {% if profile.theme == 'midnight' or profile.theme == 'forest' or profile.theme == 'charcoal' %}text-slate-100{% else %}text-gray-900{% endif %}">
+
+          <!-- ── Cover image with avatar centered on its bottom edge ── -->
+          <div class="relative mb-20">
+            <div class="h-56 overflow-hidden rounded-3xl shadow-sm sm:h-72 lg:h-80 {% if not profile.cover_image %}bg-gradient-to-br {% if profile.theme == 'midnight' %}from-slate-700 to-slate-800{% elif profile.theme == 'forest' %}from-emerald-800 to-emerald-900{% elif profile.theme == 'charcoal' %}from-neutral-700 to-neutral-800{% elif profile.theme == 'ocean' %}from-sky-200 to-sky-100{% elif profile.theme == 'rose' %}from-rose-200 to-rose-100{% elif profile.theme == 'lavender' %}from-violet-200 to-violet-100{% else %}from-yellow-200 via-amber-100 to-yellow-300{% endif %}{% else %}bg-yellow-200{% endif %}">
+              {% if profile.cover_image %}
+                <img src="{{ profile.cover_image.url }}" alt="{{ profile.display_name }} store cover" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/product-placeholder.svg' %}';" class="h-full w-full object-cover" />
+              {% endif %}
             </div>
-            <span class="font-bold text-gray-900 text-xs flex-1 text-left group-hover:text-yellow-900 transition-colors">
-              {{ link.title }}
-            </span>
-            <i data-lucide="arrow-up-right" class="w-4 h-4 text-gray-300 group-hover:text-yellow-600 transition-colors flex-shrink-0"></i>
-          </a>
-        {% endfor %}
-      </div>
-    {% endif %}
 
-    <!-- ── Products Section ── -->
-    {% if products %}
-      <div class="mb-8">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-base font-extrabold text-gray-950 flex items-center gap-2">
-            <i data-lucide="package" class="w-4 h-4 text-yellow-600"></i>
-            <span>Products & Merch</span>
-          </h2>
-          <span class="text-xs bg-yellow-200 text-yellow-900 font-bold px-2 py-0.5 rounded-full">{{ products.count }} item{{ products.count|pluralize }}</span>
-        </div>
+            <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2">
+              {% if profile.avatar %}
+                <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/avatar-placeholder.svg' %}';"
+                     class="h-28 w-28 rounded-3xl border-4 object-cover shadow-lg {% if profile.theme == 'ocean' %}border-sky-300{% elif profile.theme == 'midnight' %}border-slate-500{% else %}border-yellow-300{% endif %}" />
+              {% else %}
+                <div class="flex h-28 w-28 items-center justify-center rounded-3xl border-4 text-5xl font-extrabold shadow-lg {% if profile.theme == 'forest' %}bg-emerald-800 text-emerald-50 border-emerald-600{% elif profile.theme == 'charcoal' %}bg-neutral-800 text-neutral-50 border-neutral-600{% elif profile.theme == 'midnight' %}bg-slate-700 text-slate-100 border-slate-500{% elif profile.theme == 'ocean' %}bg-sky-200 text-sky-900 border-sky-300{% elif profile.theme == 'rose' %}bg-rose-200 text-rose-900 border-rose-300{% elif profile.theme == 'lavender' %}bg-violet-200 text-violet-900 border-violet-300{% else %}bg-yellow-200 text-yellow-900 border-yellow-300{% endif %}">
+                  {{ profile.display_name|first|upper }}
+                </div>
+              {% endif %}
+            </div>
+          </div>
 
-        <div class="space-y-4">
-          {% for product in products %}
-            <div class="bg-white rounded-3xl border border-yellow-200 shadow-sm overflow-hidden hover:border-yellow-400 hover:shadow-md transition-all p-4">
-              <div class="flex gap-4">
-                <!-- Cover Image -->
-                {% if product.thumbnail %}
-                  <img src="{{ product.thumbnail.url }}" alt="{{ product.title }}"
-                       class="w-20 h-20 rounded-2xl object-cover flex-shrink-0" />
-                {% else %}
-                  <div class="w-20 h-20 rounded-2xl bg-yellow-100 text-yellow-700 flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="package" class="w-8 h-8"></i>
-                  </div>
-                {% endif %}
+          <!-- ── Profile Card ── -->
+          <div class="mb-8 text-center">
 
-                <!-- Content -->
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-center gap-1.5 mb-1">
-                    {% if product.is_physical %}
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.2 rounded-full">
-                        <i data-lucide="truck" class="w-2.5 h-2.5"></i> Physical
-                      </span>
-                    {% else %}
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.2 rounded-full">
-                        <i data-lucide="download" class="w-2.5 h-2.5"></i> Digital
-                      </span>
-                    {% endif %}
+            <!-- Store logo, name, username (always visible) -->
+            {% if profile.store_logo %}<img src="{{ profile.store_logo.url }}" alt="{{ profile.store_name|default:profile.display_name }} store logo" class="mx-auto mb-3 h-16 max-w-48 rounded-xl object-contain" />{% endif %}
+            <h1 class="text-2xl font-extrabold {% if profile.theme == 'midnight' or profile.theme == 'forest' or profile.theme == 'charcoal' %}text-white{% else %}text-gray-950{% endif %}">{{ profile.store_name|default:profile.display_name }}</h1>
+            {% if profile.store_description %}<p class="lh-muted mx-auto mt-2 max-w-sm text-sm">{{ profile.store_description }}</p>{% endif %}
+            <p class="mt-0.5 text-xs font-bold text-yellow-700">@{{ profile.username_slug }}</p>
 
-                    {% if product.review_count > 0 %}
-                      <span class="inline-flex items-center gap-0.5 text-[10px] font-bold text-yellow-700">
-                        <i data-lucide="star" class="w-2.5 h-2.5 fill-yellow-400 text-yellow-500"></i>
-                        {{ product.average_rating }}
-                      </span>
-                    {% endif %}
-                  </div>
-
-                  <h3 class="font-bold text-gray-900 text-xs mb-1 leading-snug line-clamp-1">{{ product.title }}</h3>
-                  <p class="text-[11px] text-gray-500 mb-3 line-clamp-1">{{ product.description }}</p>
-
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-sm font-extrabold text-gray-950 font-mono">
-                      {% if product.is_free %}Free{% else %}${{ product.price }}{% endif %}
+            {% with profile_badges=profile.badges|badge_icons:50 %}
+              {% if profile_badges %}
+                <section id="store-achievements" class="mx-auto mt-4 max-w-xl rounded-xl border border-yellow-100 bg-white text-left" aria-label="Store achievements">
+                  <button type="button" id="store-achievements-toggle" aria-expanded="true" aria-controls="store-achievements-body"
+                          class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-yellow-50/60">
+                    <span class="flex items-center gap-2">
+                      <span class="text-xs font-extrabold text-gray-950">Achievements</span>
+                      <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-yellow-100 px-1 text-[10px] font-extrabold text-yellow-900">{{ profile_badges|length }}</span>
                     </span>
-                    <a href="{% url 'product_detail' product.pk %}"
-                       class="inline-flex items-center gap-1 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs px-3.5 py-1.5 rounded-xl transition-colors shadow-sm">
-                      {% if product.is_free %}
-                        <span>Get Free</span>
-                      {% else %}
-                        <span>Buy Now</span>
-                      {% endif %}
-                      <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                    <span class="flex items-center gap-1.5 text-[10px] font-bold text-gray-500">
+                      <span id="store-achievements-toggle-label">Hide</span>
+                      <svg id="store-achievements-chevron" class="h-4 w-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+                    </span>
+                  </button>
+                  <div id="store-achievements-body" class="px-3 pb-3">
+                    <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {% for b in profile_badges %}
+                        {% if not b.overflow %}
+                          <li class="flex items-center gap-2.5 rounded-lg bg-yellow-50/60 px-2 py-1.5" title="{{ b.tip }}">
+                            <span class="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white {% if b.medal == 'gold' %}ring-2 ring-amber-400{% elif b.medal == 'silver' %}ring-2 ring-slate-400{% elif b.medal == 'bronze' %}ring-2 ring-orange-700{% endif %}">
+                              <svg class="h-full w-full p-0.5" width="36" height="36" viewBox="0 0 64 64" role="img" aria-label="{{ b.title }}"><use href="#lh-b-{{ b.symbol }}"/></svg>
+                            </span>
+                            <span class="min-w-0">
+                              <span class="block truncate text-[11px] font-extrabold text-gray-900">{{ b.title }}</span>
+                              <span class="block truncate text-[10px] font-medium text-gray-500">
+                                {% if b.rank %}
+                                  <span class="font-bold {% if b.hot %}text-amber-700{% else %}text-gray-800{% endif %}">#{{ b.rank }}</span>{% if b.scope %} in {{ b.scope }}{% endif %}
+                                {% elif b.scope %}{{ b.scope }}{% else %}Whosestore verified{% endif %}
+                              </span>
+                            </span>
+                          </li>
+                        {% else %}
+                          <li class="flex items-center justify-center rounded-lg bg-yellow-50/60 px-2 py-1.5 text-[10px] font-extrabold text-gray-700" title="{{ b.tip }}">+{{ b.overflow }} more badges</li>
+                        {% endif %}
+                      {% endfor %}
+                    </ul>
+                  </div>
+                </section>
+              {% endif %}
+            {% endwith %}
+
+            <!-- See more toggle -->
+            <button type="button" id="store-more-toggle" aria-expanded="false" aria-controls="store-more"
+                    class="lh-see-more mt-4 inline-flex items-center gap-1.5 rounded-full border border-yellow-200 bg-white px-4 py-2 text-xs font-bold text-gray-800 shadow-sm transition-colors hover:border-yellow-400 hover:bg-yellow-50">
+              <span class="lh-see-more-label">See more</span>
+              <span class="lh-chev inline-flex"><i data-lucide="chevron-down" class="h-3.5 w-3.5"></i></span>
+            </button>
+
+            <!-- Expandable: remaining store details + testimonials -->
+            <div id="store-more" class="lh-expand">
+              <div class="px-1 pb-1">
+                <div class="pt-4">
+
+                  <!-- Bio -->
+                  {% if profile.bio %}
+                    <p class="lh-muted mx-auto max-w-sm text-xs leading-relaxed">{{ profile.bio }}</p>
+                  {% endif %}
+                  {% if profile.store_announcement_active %}<p style="background: {{ profile.store_announcement_bg_color }}; color: {{ profile.store_announcement_text_color }}; border: 1px solid {{ profile.store_announcement_border_color }}; height: {{ profile.store_announcement_height }}; min-height: 40px; border-radius: 0.75rem; padding: 0.75rem 1rem; font-size: 0.75rem; font-weight: 600; text-align: center; box-sizing: border-box; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px;" class="mx-auto mt-3 max-w-sm">{% if profile.store_announcement_image %}<img src="{{ profile.store_announcement_image }}" alt="" style="height: 100%; width: auto; max-height: 24px; object-fit: contain; flex-shrink: 0; margin-right: 6px;">{% endif %}{{ profile.store_announcement }}</p>{% endif %}
+
+                  <!-- Store details -->
+                  {% if profile.store_location or profile.store_hours or profile.store_open_day or profile.store_contact_email or profile.store_phone %}
+                    <div class="lh-muted mx-auto mt-4 max-w-sm space-y-1 text-xs">
+                      {% if profile.store_location %}<p>{{ profile.store_location }}</p>{% endif %}
+                      {% if profile.store_open_day and profile.store_close_day %}<p>Open days: {{ profile.get_store_open_day_display }} – {{ profile.get_store_close_day_display }}</p>{% endif %}
+                      {% if profile.store_hours %}<p>Hours: {{ profile.store_hours }}</p>{% endif %}
+                      {% if profile.store_contact_email %}<p><a class="underline" href="mailto:{{ profile.store_contact_email }}">{{ profile.store_contact_email }}</a></p>{% endif %}
+                      {% if profile.store_phone %}<p>{{ profile.store_phone }}</p>{% endif %}
+                    </div>
+                  {% endif %}
+
+                  <!-- Social icons -->
+                  <div class="mt-4 flex items-center justify-center gap-3">
+                    {% if profile.website %}<a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" aria-label="Website" title="Website" class="flex h-9 w-9 items-center justify-center rounded-xl border border-yellow-200 bg-white text-gray-700 shadow-sm"><svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.4 2.6 3.6 5.8 3.6 9.5s-1.2 6.9-3.6 9.5c-2.4-2.6-3.6-5.8-3.6-9.5s1.2-6.9 3.6-9.5z"/></svg></a>{% endif %}
+                    {% if profile.twitter %}<a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer" aria-label="X / Twitter" title="X / Twitter" class="flex h-9 w-9 items-center justify-center rounded-xl border border-yellow-200 bg-white text-gray-700 shadow-sm"><svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-7.6L5.4 22H2.2l7.3-8.4L1.7 2h6.5l4.4 7 6.3-7zm-1.1 18h1.7L7.2 3.9H5.4L17.8 20z"/></svg></a>{% endif %}
+                    {% if profile.instagram %}<a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram" class="flex h-9 w-9 items-center justify-center rounded-xl border border-yellow-200 bg-white text-gray-700 shadow-sm"><svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/></svg></a>{% endif %}
+                  </div>
+
+                  <!-- Profile-type extras -->
+                  {% if profile.profile_type == 'personal' or profile.profile_type == 'portfolio' %}
+                    {% if profile.skills %}<section class="mt-6 text-left"><h2 class="lh-faint text-xs font-extrabold uppercase tracking-wide">Skills</h2><p class="lh-muted mt-2 whitespace-pre-line text-sm">{{ profile.skills }}</p></section>{% endif %}
+                    {% if profile.experience %}<section class="mt-5 text-left"><h2 class="lh-faint text-xs font-extrabold uppercase tracking-wide">Experience &amp; portfolio</h2><p class="lh-muted mt-2 whitespace-pre-line text-sm">{{ profile.experience }}</p></section>{% endif %}
+                    {% if profile.is_hiring %}<p class="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800"><i data-lucide="briefcase" class="h-4 w-4"></i>Available for work</p>{% endif %}
+                  {% endif %}
+                  {% if profile.profile_type == 'bookstore' %}<p class="mt-5 inline-flex items-center gap-2 rounded-full bg-blue-100 px-3 py-1.5 text-xs font-bold text-blue-800"><i data-lucide="book-open" class="h-4 w-4"></i>Books &amp; Courses</p>{% endif %}
+                  {% if profile.profile_type == 'business' %}<p class="mt-5 inline-flex items-center gap-2 rounded-full bg-yellow-100 px-3 py-1.5 text-xs font-bold text-yellow-900"><i data-lucide="store" class="h-4 w-4"></i>Business &amp; Store</p>{% endif %}
+
+                  <!-- Direct AI & Support Chat button -->
+                  <div class="mt-5">
+                    <a href="{% url 'start_conversation' %}?seller={{ profile.username_slug }}"
+                       class="inline-flex h-8 items-center gap-1.5 rounded-xl bg-yellow-400 px-3 text-xs font-bold text-gray-950 shadow-sm transition-all hover:bg-yellow-500 {% if not profile.has_paid_plan and message_count >= profile.FREE_MESSAGE_LIMIT %}pointer-events-none opacity-50{% endif %}"
+                       title="Message the creator or ask their AI assistant">
+                      <i data-lucide="message-square" class="h-3.5 w-3.5"></i>
+                      <span>Ask Me / AI</span>
                     </a>
                   </div>
+
+                  <!-- ── Testimonials carousel ── -->
+                  {% if testimonials %}
+                    <section class="mt-8 text-left" aria-label="Testimonials">
+                      <div class="mb-3 flex items-center justify-between gap-3">
+                        <h2 class="flex items-center gap-2 text-sm font-extrabold {% if profile.theme == 'midnight' or profile.theme == 'forest' or profile.theme == 'charcoal' %}text-white{% else %}text-gray-950{% endif %}">
+                          <i data-lucide="message-square-quote" class="h-4 w-4 text-yellow-600"></i>
+                          <span>What people are saying</span>
+                        </h2>
+                        {% if testimonials|length > 1 %}
+                          <div class="flex items-center gap-2">
+                            <button type="button" id="testimonial-prev" aria-label="Previous testimonial"
+                                    class="flex h-8 w-8 items-center justify-center rounded-full border border-yellow-200 bg-white text-gray-800 shadow-sm transition-colors hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-40">
+                              <i data-lucide="chevron-left" class="h-4 w-4"></i>
+                            </button>
+                            <button type="button" id="testimonial-next" aria-label="Next testimonial"
+                                    class="flex h-8 w-8 items-center justify-center rounded-full border border-yellow-200 bg-white text-gray-800 shadow-sm transition-colors hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-40">
+                              <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                            </button>
+                          </div>
+                        {% endif %}
+                      </div>
+
+                      <div id="testimonial-track" class="lh-no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Customer testimonials">
+                        {% for testimonial in testimonials %}
+                          <figure class="min-w-full shrink-0 snap-center px-1 pb-4 pt-1">
+                            <blockquote class="relative h-full overflow-hidden rounded-3xl border border-yellow-100 bg-gradient-to-br from-white to-yellow-50/80 p-6 text-gray-900 shadow-lg">
+                              <i data-lucide="quote" class="absolute right-5 top-5 h-14 w-14 text-yellow-200"></i>
+                              <p class="relative pr-10 text-sm leading-relaxed text-gray-700">“{{ testimonial.quote }}”</p>
+                              <figcaption class="relative mt-5 flex items-center gap-3 border-t border-yellow-100 pt-4">
+                                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-yellow-300 to-amber-400 text-sm font-extrabold text-gray-950 shadow-sm">{{ testimonial.author_name|first|upper }}</span>
+                                <span class="min-w-0">
+                                  <span class="block truncate text-xs font-extrabold text-gray-950">{{ testimonial.author_name }}</span>
+                                  {% if testimonial.author_title %}<span class="block truncate text-[11px] text-gray-500">{{ testimonial.author_title }}</span>{% endif %}
+                                </span>
+                              </figcaption>
+                            </blockquote>
+                          </figure>
+                        {% endfor %}
+                      </div>
+
+                      {% if testimonials|length > 1 %}
+                        <div class="mt-1 flex items-center justify-center gap-1.5">
+                          {% for testimonial in testimonials %}
+                            <button type="button" class="lh-dot" data-index="{{ forloop.counter0 }}" aria-label="Go to testimonial {{ forloop.counter }}"></button>
+                          {% endfor %}
+                        </div>
+                      {% endif %}
+                    </section>
+                  {% endif %}
+
                 </div>
               </div>
             </div>
-          {% endfor %}
-        </div>
+            <!-- /Expandable -->
+
+          </div>
+          <!-- ── /Profile Card ── -->
+
+          <!-- ── Email subscribers ── -->
+          {% if profile.subscriber_form_enabled %}
+            <section class="mb-8 rounded-3xl border border-yellow-200 bg-white p-6 text-gray-900 shadow-sm">
+              <h2 class="text-lg font-extrabold">{{ profile.subscriber_heading }}</h2>
+              <p class="mt-1 text-sm text-gray-600">{{ profile.subscriber_description }}</p>
+              <form method="post" action="{% url 'subscribe' profile.username_slug %}" class="mt-4 space-y-3">
+                {% csrf_token %}
+                <div class="flex flex-col gap-2 sm:flex-row">
+                  <input type="email" name="email" required placeholder="Enter your email address" class="min-w-0 flex-1 rounded-xl border border-yellow-200 px-4 py-3 text-sm outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-200">
+                  <button class="rounded-xl bg-yellow-400 px-5 py-3 text-sm font-bold text-gray-950 transition-colors hover:bg-yellow-500">Subscribe</button>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" name="consent" required class="h-4 w-4 accent-yellow-500"> I agree to receive creator updates.</label>
+              </form>
+            </section>
+          {% endif %}
+
+          <!-- ── Links Section ── -->
+          {% if links %}
+            <div class="mb-10 space-y-3">
+              {% for link in links %}
+                <a href="{% url 'track_link' link.pk %}"
+                   class="group flex w-full items-center gap-3 rounded-2xl border px-5 py-3.5 shadow-sm transition-all hover:opacity-90 hover:shadow-md {% if profile.theme == 'midnight' %}bg-slate-800 border-slate-700 text-slate-100{% elif profile.theme == 'forest' %}bg-emerald-900 border-emerald-800 text-emerald-50{% elif profile.theme == 'charcoal' %}bg-neutral-800 border-neutral-700 text-neutral-50{% elif profile.theme == 'ocean' %}bg-white border-sky-200 text-sky-950{% elif profile.theme == 'rose' %}bg-white border-rose-200 text-rose-950{% elif profile.theme == 'lavender' %}bg-white border-violet-200 text-violet-950{% else %}bg-white border-yellow-200 text-gray-950{% endif %}"
+                   target="_blank" rel="noopener">
+                  <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 {% if profile.theme == 'forest' %}bg-emerald-800 text-emerald-50{% elif profile.theme == 'charcoal' %}bg-neutral-700 text-neutral-100{% elif profile.theme == 'midnight' %}bg-slate-700 text-slate-100{% elif profile.theme == 'ocean' %}bg-sky-100 text-sky-900{% elif profile.theme == 'rose' %}bg-rose-100 text-rose-900{% elif profile.theme == 'lavender' %}bg-violet-100 text-violet-900{% else %}bg-yellow-100 text-yellow-900{% endif %}">
+                    <i data-lucide="{{ link.lucide_icon }}" class="h-4 w-4"></i>
+                  </div>
+                  <span class="flex-1 text-left text-xs font-bold transition-colors group-hover:underline {% if profile.theme == 'midnight' or profile.theme == 'forest' or profile.theme == 'charcoal' %}text-slate-100{% else %}text-gray-900{% endif %}">
+                    {{ link.title }}
+                  </span>
+                  <i data-lucide="arrow-up-right" class="h-4 w-4 flex-shrink-0 text-gray-300 transition-colors group-hover:text-yellow-600"></i>
+                </a>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <!-- ── Products Section (always visible) ── -->
+
+          <!-- ── Products Section ── -->
+          {% if products %}
+          <section class="mb-8">
+              <div class="mb-4 flex items-center justify-between">
+                  <h2 class="flex items-center gap-2 text-base font-extrabold {% if profile.theme == 'midnight' or profile.theme == 'forest' or profile.theme == 'charcoal' %}text-white{% else %}text-gray-950{% endif %}">
+                      <i data-lucide="package" class="h-4 w-4 text-yellow-600"></i>
+                      <span>
+                          {% if profile.profile_type == 'bookstore' %}
+                              Books &amp; Courses
+                          {% elif profile.profile_type == 'portfolio' %}
+                              Services &amp; Work
+                          {% else %}
+                              Products &amp; Merch
+                          {% endif %}
+                      </span>
+                  </h2>
+
+                  <span class="rounded-full bg-yellow-200 px-2 py-0.5 text-xs font-bold text-yellow-900">
+                      {{ products.count }} item{{ products.count|pluralize }}
+                  </span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 md:grid-cols-3 items-stretch">
+                  {% for product in products %}
+                  <article class="flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-yellow-200 bg-white text-gray-900 shadow-sm transition-all duration-200 hover:border-yellow-400 hover:shadow-md">
+
+                      <!-- Product Image: identical height on every card -->
+                      <div class="h-32 w-full shrink-0 overflow-hidden bg-yellow-50 sm:h-40">
+                          {% include "products/_product_image.html" with product=product image_class="h-full w-full object-cover" placeholder_class="flex h-full w-full items-center justify-center bg-yellow-100 text-yellow-700" %}
+                      </div>
+
+                      <!-- Product Information -->
+                      <div class="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+
+                          <!-- Badges: reserved height -->
+                          <div class="mb-2 flex min-h-6 flex-wrap content-start items-center gap-1.5">
+                              {% if product.is_physical %}
+                                  <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                      <i data-lucide="truck" class="h-2.5 w-2.5"></i>
+                                      Physical
+                                  </span>
+                              {% elif product.is_course %}
+                                  <span class="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-900">
+                                      <i data-lucide="graduation-cap" class="h-2.5 w-2.5"></i>
+                                      Course
+                                  </span>
+                              {% else %}
+                                  <span class="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
+                                      <i data-lucide="download" class="h-2.5 w-2.5"></i>
+                                      Digital
+                                  </span>
+                              {% endif %}
+
+                              {% if product.review_count > 0 %}
+                                  <span class="inline-flex items-center gap-0.5 text-[10px] font-bold text-yellow-700">
+                                      <i data-lucide="star" class="h-2.5 w-2.5 fill-yellow-400 text-yellow-500"></i>
+                                      {{ product.average_rating }}
+                                  </span>
+                              {% endif %}
+
+                              {% if product.has_active_sponsored_campaign %}
+                                  <span class="rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800">
+                                      Sponsored
+                                  </span>
+                              {% endif %}
+                          </div>
+
+                          <!-- Title: same reserved height -->
+                          <h3 class="line-clamp-2 min-h-[2.5rem] text-xs font-bold leading-5 text-gray-900">
+                              {{ product.title }}
+                          </h3>
+
+                          <!-- Description: same reserved height -->
+                          <p class="mt-1 line-clamp-2 min-h-[2rem] text-[11px] leading-4 text-gray-500">
+                              {{ product.description|default:"Explore this product from the store." }}
+                          </p>
+
+                          <!-- Price and stock -->
+                          <div class="mt-3 flex min-h-8 items-center justify-between gap-2 border-t border-gray-100 pt-2">
+                              <div class="min-w-0">
+                                  {% if product.is_physical %}
+                                      <p class="truncate text-[10px] text-gray-500">
+                                          {{ product.inventory_count|default:'—' }} in stock
+                                      </p>
+                                  {% endif %}
+
+                                  <span class="block truncate font-mono text-sm font-extrabold text-gray-950">
+                                      {% if product.is_free %}
+                                          Free
+                                      {% else %}
+                                          {{ product.price|local_price:product.currency }}
+                                      {% endif %}
+                                  </span>
+                              </div>
+
+                              {% if user.is_authenticated %}
+                                  <form method="post" action="{% url 'toggle_product_bookmark' product.pk %}" class="shrink-0" data-bookmark-toggle data-product-id="{{ product.pk }}">
+                                      {% csrf_token %}
+                                      <button
+                                          type="submit"
+                                          aria-label="{% if product.pk in bookmarked_product_ids %}Remove {{ product.title }} from saved products{% else %}Save {{ product.title }}{% endif %}"
+                                          data-bookmark-icon-saved="bookmark-check"
+                                          data-bookmark-icon-unsaved="bookmark"
+                                          data-bookmark-saved-classes="bg-red-100 border-red-300 text-red-700"
+                                          data-bookmark-unsaved-classes="bg-transparent border-yellow-200 text-yellow-800"
+                                          data-bookmark-aria-saved="Remove {{ product.title }} from saved products"
+                                          data-bookmark-aria-unsaved="Save {{ product.title }}"
+                                          aria-pressed="{% if product.pk in bookmarked_product_ids %}true{% else %}false{% endif %}"
+                                          class="flex h-8 w-8 items-center justify-center rounded-lg border transition-colors hover:bg-yellow-50 {% if product.pk in bookmarked_product_ids %}bg-red-100 border-red-300 text-red-700{% else %}bg-transparent border-yellow-200 text-yellow-800{% endif %}"
+                                      >
+                                          <i data-bookmark-icon data-lucide="{% if product.pk in bookmarked_product_ids %}bookmark-check{% else %}bookmark{% endif %}" class="h-4 w-4"></i>
+                                      </button>
+                                  </form>
+                              {% endif %}
+                          </div>
+
+                          <!-- Button: always anchored at the bottom -->
+                          <a
+                              href="{% url 'product_detail' product.pk %}"
+                              class="mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-yellow-400 px-3 py-2 text-xs font-bold text-gray-950 transition-colors hover:bg-yellow-500"
+                          >
+                              {% if product.is_free %}
+                                  Get Free
+                              {% else %}
+                                  Buy Now
+                              {% endif %}
+                              <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                          </a>
+
+                      </div>
+                  </article>
+                  {% endfor %}
+              </div>
+          </section>
+          {% endif %}
+
+          <!-- ── Top rated products in this store's categories ── -->
+          <section class="mb-8">
+            <div class="mb-3">
+              <h2 class="text-base font-extrabold">Top rated products</h2>
+              <p class="lh-muted mt-1 text-xs">Highly rated products in the same categories as this store's products.</p>
+            </div>
+            {% if top_rated_products %}
+              <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {% for product in top_rated_products %}
+                  {% include "products/_discovery_product_card.html" with product=product %}
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="lh-muted rounded-xl border border-yellow-100 bg-white/70 p-4 text-xs">No reviewed products in these categories yet.</p>
+            {% endif %}
+          </section>
+
+          <section class="mb-8">
+            <div class="mb-3">
+              <h2 class="text-base font-extrabold">Recommended for you</h2>
+              <p class="lh-muted mt-1 text-xs">Based on this store's categories, your saved products, purchases, and recent product searches.</p>
+            </div>
+            {% if recommended_products %}
+              <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {% for product in recommended_products %}
+                  {% include "products/_discovery_product_card.html" with product=product %}
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="lh-muted rounded-xl border border-yellow-100 bg-white/70 p-4 text-xs">No matching recommendations are available yet.</p>
+            {% endif %}
+          </section>
+
+          <!-- ── Powered by Whosestore ── -->
+          <div class="pb-4 pt-8 text-center">
+            <a href="/" class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 transition-colors hover:text-yellow-700">
+              <div class="flex h-4 w-4 items-center justify-center rounded-md bg-yellow-400 text-gray-950">
+                <i data-lucide="layers" class="h-2.5 w-2.5"></i>
+              </div>
+              <span>Powered by <strong>Whosestore</strong></span>
+            </a>
+          </div>
+
+        </main>
+        <!-- ═══════════ /LEFT ═══════════ -->
+
+        <!-- ═══════════ RIGHT: sponsored (sticky on large screens, under the store on small) ═══════════ -->
+        <aside class="mb-8 w-full text-gray-900 lg:sticky lg:top-24 lg:mb-0 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
+          <div class="rounded-2xl border border-yellow-200 bg-white p-4 shadow-lg">
+
+            <div class="mb-3 flex items-center justify-between">
+              <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Sponsored</p>
+              <span class="rounded-full bg-yellow-100 px-2 py-1 text-[9px] font-bold text-yellow-800">Featured</span>
+            </div>
+
+            {% if featured_product_campaigns %}
+              <!-- Sponsored products: 2 per row -->
+              <div class="grid grid-cols-2 gap-3">
+                {% for campaign in featured_product_campaigns %}
+                  <!-- Card wrapper: holds the link AND the save button -->
+                  <div class="flex h-full flex-col overflow-hidden rounded-xl border border-yellow-100 transition-all hover:border-yellow-400 hover:shadow-md">
+
+                    <a href="{% url 'ad_click' campaign.pk %}" class="group flex flex-1 flex-col">
+                      {% if campaign.product.thumbnail_url %}
+                        <img src="{{ campaign.product.thumbnail_url }}" alt="{{ campaign.product.title }}" loading="lazy"
+                            onerror="this.onerror=null;this.src='{% static 'images/product-placeholder.svg' %}';"
+                            class="h-24 w-full object-cover sm:h-28" />
+                      {% else %}
+                        <div class="flex h-24 items-center justify-center bg-yellow-50 text-yellow-700 sm:h-28">
+                          <i data-lucide="package" class="h-7 w-7"></i>
+                        </div>
+                      {% endif %}
+
+                      <div class="flex flex-1 flex-col p-2.5">
+                        <span class="mb-1 inline-block self-start rounded-full bg-purple-100 px-2 py-0.5 text-[9px] font-bold text-purple-800">Sponsored</span>
+                        <h3 class="line-clamp-2 text-[11px] font-bold leading-snug text-gray-900">{{ campaign.product.title }}</h3>
+                        <p class="mt-1.5 text-xs font-extrabold text-gray-950">{{ campaign.product.price|local_price:campaign.product.currency }}</p>
+
+                        <div class="mt-auto pt-2.5">
+                          <div class="flex items-center justify-center gap-1 rounded-lg bg-yellow-400 py-1.5 text-[11px] font-bold text-gray-950 transition-colors group-hover:bg-yellow-500">
+                            View
+                            <i data-lucide="arrow-up-right" class="h-3 w-3"></i>
+                          </div>
+                        </div>
+                      </div>
+                    </a>
+
+                    {% if user.is_authenticated %}
+                      <form method="post" action="{% url 'toggle_product_bookmark' campaign.product.pk %}" class="px-2.5 pb-2.5" data-bookmark-toggle data-product-id="{{ campaign.product.pk }}">
+                        {% csrf_token %}
+                        <button type="submit" aria-label="{% if campaign.product.pk in bookmarked_product_ids %}Remove {{ campaign.product.title }} from saved products{% else %}Save {{ campaign.product.title }}{% endif %}" aria-pressed="{% if campaign.product.pk in bookmarked_product_ids %}true{% else %}false{% endif %}" data-bookmark-aria-saved="Remove {{ campaign.product.title }} from saved products" data-bookmark-aria-unsaved="Save {{ campaign.product.title }}" data-bookmark-icon-saved="bookmark-check" data-bookmark-icon-unsaved="bookmark" data-bookmark-saved-classes="bg-red-100 border-red-300 text-red-700" data-bookmark-unsaved-classes="bg-transparent border-yellow-200 text-gray-800" class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-bold {% if campaign.product.pk in bookmarked_product_ids %}bg-red-100 border-red-300 text-red-700{% else %}bg-transparent border-yellow-200 text-gray-800{% endif %}">
+                          <i data-bookmark-icon data-lucide="{% if campaign.product.pk in bookmarked_product_ids %}bookmark-check{% else %}bookmark{% endif %}" class="h-3.5 w-3.5"></i>
+                          <span data-bookmark-label>{% if campaign.product.pk in bookmarked_product_ids %}Saved{% else %}{% endif %}</span>
+                        </button>
+                      </form>
+                    {% endif %}
+
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="rounded-xl bg-yellow-50 p-4 text-xs leading-relaxed text-gray-600">
+                There are no live sponsored products to show right now.
+              </div>
+            {% endif %}
+
+            {% if featured_store_campaigns %}
+              <div class="relative mt-5 border-t border-yellow-100 pt-4">
+                <h2 class="mb-3 text-[10px] font-bold uppercase tracking-widest text-gray-400">Featured Stores</h2>
+                <div class="space-y-3">
+                  {% for campaign in featured_store_campaigns %}
+                    <a href="{% url 'ad_click' campaign.pk %}" class="flex items-center gap-3 rounded-xl border border-yellow-100 p-3 transition-colors hover:border-yellow-300 hover:bg-yellow-50">
+                      {% if campaign.seller.avatar %}
+                        <img src="{{ campaign.seller.avatar.url }}" alt="" loading="lazy" class="h-10 w-10 shrink-0 rounded-xl object-cover">
+                      {% else %}
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-200 font-extrabold text-yellow-900">{{ campaign.seller.display_name|first|upper }}</span>
+                      {% endif %}
+                      <span class="min-w-0">
+                        <span class="block truncate text-xs font-bold text-gray-900">{{ campaign.seller.store_name|default:campaign.seller.display_name }}</span>
+                        <span class="block truncate text-[11px] text-gray-500">@{{ campaign.seller.username_slug }}</span>
+                      </span>
+                      <i data-lucide="arrow-up-right" class="ml-auto h-4 w-4 shrink-0 text-yellow-700"></i>
+                    </a>
+                    <img src="{% url 'ad_impression' campaign.pk %}" alt="" width="1" height="1" class="absolute h-px w-px opacity-0">
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+
+          </div>
+        </aside>
+
+        <!-- ═══════════ /RIGHT ═══════════ -->
+
       </div>
-    {% endif %}
-
-    <!-- ── Powered by Linkhive ── -->
-    <div class="text-center pt-8 pb-4">
-      <a href="/" class="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-yellow-700 transition-colors font-medium">
-        <div class="w-4 h-4 rounded-md bg-yellow-400 flex items-center justify-center text-gray-950">
-          <i data-lucide="layers" class="w-2.5 h-2.5"></i>
-        </div>
-        <span>Powered by <strong>Linkhive</strong></span>
-      </a>
+      <!-- /grid -->
     </div>
-
+    <!-- /max-w-7xl -->
   </div>
-</div>
+  <!-- /min-h-screen -->
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+      /* ── Back button: return to the page the visitor came from ── */
+      const back = document.getElementById("store-back");
+      if (back) {
+        back.addEventListener("click", function (e) {
+          try {
+            const ref = document.referrer;
+            if (ref && new URL(ref).origin === location.origin && ref !== location.href && history.length > 1) {
+              e.preventDefault();
+              history.back();
+            }
+          } catch (err) { /* fall back to the normal link */ }
+        });
+      }
+
+      /* ── See more / See less ── */
+      const toggle = document.getElementById("store-more-toggle");
+      const panel = document.getElementById("store-more");
+      if (toggle && panel) {
+        const inner = panel.firstElementChild;
+        const label = toggle.querySelector(".lh-see-more-label");
+        inner.setAttribute("inert", "");   // keep hidden content out of tab order
+        toggle.addEventListener("click", function () {
+          const open = panel.classList.toggle("is-open");
+          toggle.setAttribute("aria-expanded", open ? "true" : "false");
+          label.textContent = open ? "See less" : "See more";
+          if (open) inner.removeAttribute("inert");
+          else inner.setAttribute("inert", "");
+        });
+      }
+
+      /* ── Store achievements show / hide ── */
+      const achievementsToggle = document.getElementById("store-achievements-toggle");
+      const achievementsBody = document.getElementById("store-achievements-body");
+      if (achievementsToggle && achievementsBody) {
+        const label = document.getElementById("store-achievements-toggle-label");
+        const chevron = document.getElementById("store-achievements-chevron");
+        achievementsToggle.addEventListener("click", function () {
+          const open = achievementsBody.hidden;
+          achievementsBody.hidden = !open;
+          achievementsToggle.setAttribute("aria-expanded", open ? "true" : "false");
+          label.textContent = open ? "Hide" : "Show";
+          chevron.classList.toggle("rotate-180", !open);
+        });
+      }
+
+      /* ── Testimonial carousel ── */
+      const track = document.getElementById("testimonial-track");
+      if (track) {
+        const slides = Array.from(track.children);
+        const dots = Array.from(document.querySelectorAll(".lh-dot"));
+        const prev = document.getElementById("testimonial-prev");
+        const next = document.getElementById("testimonial-next");
+
+        function current() { return Math.round(track.scrollLeft / track.clientWidth) || 0; }
+        function go(i) {
+          i = Math.max(0, Math.min(slides.length - 1, i));
+          track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" });
+        }
+        function update() {
+          const i = current();
+          dots.forEach(function (d, n) { d.classList.toggle("is-active", n === i); });
+          if (prev) prev.disabled = i === 0;
+          if (next) next.disabled = i === slides.length - 1;
+        }
+
+        track.addEventListener("scroll", function () { window.requestAnimationFrame(update); }, { passive: true });
+        window.addEventListener("resize", update);
+        if (prev) prev.addEventListener("click", function () { go(current() - 1); });
+        if (next) next.addEventListener("click", function () { go(current() + 1); });
+        dots.forEach(function (d) {
+          d.addEventListener("click", function () { go(parseInt(d.dataset.index, 10)); });
+        });
+        track.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowLeft") { e.preventDefault(); go(current() - 1); }
+          if (e.key === "ArrowRight") { e.preventDefault(); go(current() + 1); }
+        });
+        update();
+      }
+    });
+  </script>
 {% endblock %}

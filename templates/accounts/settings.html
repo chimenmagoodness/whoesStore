@@ -1,0 +1,675 @@
+{% extends "base.html" %}
+{% load static currency %}
+{% block title %}Account Settings — Whosestore{% endblock %}
+
+{% block content %}
+<style>
+  /* Shared field styling for every form on this page */
+  .lh-form input:not([type=checkbox]):not([type=radio]):not([type=file]),
+  .lh-form select,
+  .lh-form textarea {
+    width: 100%; border-radius: .75rem; border: 1px solid #fde68a;
+    background: rgba(254, 252, 232, .6); padding: .625rem .875rem;
+    font-size: .875rem; color: #111827; outline: none;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  .lh-form textarea { min-height: 6rem; resize: vertical; }
+  .lh-form input:focus, .lh-form select:focus, .lh-form textarea:focus {
+    border-color: #facc15; background: #fff; box-shadow: 0 0 0 3px #fef08a;
+  }
+  .lh-form input[type=file] {
+    width: 100%; border-radius: .75rem; border: 1px dashed #fcd34d;
+    background: #fffbeb; padding: .5rem; font-size: .75rem; color: #4b5563;
+  }
+  .lh-form input[type=file]::file-selector-button {
+    margin-right: .75rem; cursor: pointer; border: 0; border-radius: .5rem;
+    background: #facc15; padding: .4rem .75rem; font-size: .75rem;
+    font-weight: 700; color: #111827;
+  }
+  .lh-form input[type=file]::file-selector-button:hover { background: #eab308; }
+  .lh-form input[type=checkbox], .lh-form input[type=radio] {
+    width: 1rem; height: 1rem; accent-color: #eab308; flex-shrink: 0;
+  }
+  .lh-form .lh-danger input:not([type=checkbox]) { border-color: #fecaca; background: #fff; }
+  .lh-form .lh-danger input:focus { border-color: #f87171; box-shadow: 0 0 0 3px #fee2e2; }
+  .lh-form ul.errorlist { margin-top: .25rem; font-size: .6875rem; font-weight: 600; color: #dc2626; list-style: none; padding: 0; }
+  .lh-password-toggle { position: absolute; top: 50%; right: .75rem; display: inline-flex; width: 2rem; height: 2rem; align-items: center; justify-content: center; transform: translateY(-50%); border: 0; border-radius: .5rem; background: transparent; color: #6b7280; cursor: pointer; }
+  .lh-password-toggle:hover { background: #fef9c3; color: #374151; }
+  .lh-password-toggle:focus-visible { outline: 2px solid #ca8a04; outline-offset: 2px; }
+</style>
+
+<div class="lh-form mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+
+  <!-- Header -->
+  <div class="mb-6">
+    <h1 class="text-2xl font-extrabold text-gray-950">Account Settings</h1>
+    <p class="mt-0.5 text-xs text-gray-500">Manage your account, store, payments, assistant, and security.</p>
+  </div>
+
+  <div class="mt-6 grid items-start gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
+    <button type="button" data-sidebar-toggle="settings-sidebar" aria-controls="settings-sidebar" aria-expanded="false" class="inline-flex items-center justify-center gap-2 rounded-xl border border-yellow-200 bg-white px-4 py-3 text-sm font-bold text-gray-800 shadow-sm lg:hidden"><i data-lucide="menu" class="h-4 w-4"></i>Settings menu</button>
+    <div data-sidebar-backdrop="settings-sidebar" class="fixed inset-0 z-40 bg-slate-950/45 opacity-0 pointer-events-none transition-opacity lg:hidden" aria-hidden="true"></div>
+    <nav id="settings-sidebar" aria-label="Settings sections" class="fixed inset-y-0 left-0 z-50 w-[280px] -translate-x-full overflow-y-auto border-r border-yellow-200 bg-white p-4 shadow-xl transition-transform duration-200 ease-out lg:sticky lg:top-20 lg:col-start-1 lg:row-start-1 lg:h-auto lg:w-auto lg:translate-x-0 lg:rounded-2xl lg:border lg:p-3 lg:shadow-sm">
+      <div class="mb-3 flex items-center justify-between px-2 py-1 lg:hidden"><span class="text-sm font-extrabold text-gray-950">Settings</span><button type="button" data-sidebar-close="settings-sidebar" aria-label="Close settings navigation" class="flex h-9 w-9 items-center justify-center rounded-xl text-gray-600 hover:bg-yellow-50"><i data-lucide="x" class="h-5 w-5"></i></button></div>
+      <div class="space-y-1 text-sm font-bold">
+        <a href="#account" data-settings-section-link="account" aria-current="location" class="settings-nav-link flex items-center gap-3 rounded-xl bg-yellow-100 px-3 py-3 text-yellow-950"><i data-lucide="user-round" class="h-4 w-4"></i>Account &amp; Store</a>
+        <a href="{% url 'payout_settings' %}" class="settings-nav-link flex items-center gap-3 rounded-xl px-3 py-3 text-gray-700 hover:bg-yellow-50"><i data-lucide="wallet" class="h-4 w-4 text-yellow-700"></i>Payments &amp; Payouts</a>
+        <a href="{% url 'ai_assistant_settings' %}" class="settings-nav-link flex items-center gap-3 rounded-xl px-3 py-3 text-gray-700 hover:bg-yellow-50"><i data-lucide="sparkles" class="h-4 w-4 text-yellow-700"></i>AI Assistant</a>
+        <a href="#notifications" data-settings-section-link="notifications" class="settings-nav-link flex items-center gap-3 rounded-xl px-3 py-3 text-gray-700 hover:bg-yellow-50"><i data-lucide="bell" class="h-4 w-4 text-yellow-700"></i>Notifications</a>
+        <a href="#security" data-settings-section-link="security" class="settings-nav-link flex items-center gap-3 rounded-xl px-3 py-3 text-gray-700 hover:bg-yellow-50"><i data-lucide="shield-check" class="h-4 w-4 text-yellow-700"></i>Security</a>
+        {% if profile.account_type == 'seller' %}<a href="#billing" data-settings-section-link="billing" class="settings-nav-link flex items-center gap-3 rounded-xl px-3 py-3 text-gray-700 hover:bg-yellow-50"><i data-lucide="credit-card" class="h-4 w-4 text-yellow-700"></i>Subscription &amp; Billing</a>{% endif %}
+      </div>
+    </nav>
+    <div class="min-w-0 lg:col-start-2 lg:row-start-1">
+
+  <!-- ═══════════ Two-column area (stacks on small screens) ═══════════ -->
+  <div class="mt-8 grid gap-5 lg:grid-cols-2 lg:items-start">
+
+    <!-- ───────── LEFT COLUMN ───────── -->
+    <div class="space-y-5">
+
+      <!-- Account & Store -->
+      <section id="account" class="scroll-mt-6 rounded-3xl border border-yellow-200 bg-white p-6 shadow-sm sm:p-7">
+        <div class="mb-6 flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="user-round" class="h-5 w-5"></i></div>
+          <div>
+            <h2 class="text-base font-extrabold text-gray-950">Account and storefront</h2>
+            <p class="text-xs text-gray-500">Your profile details and what buyers see.</p>
+          </div>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="space-y-7">
+          {% csrf_token %}<input type="hidden" name="action" value="settings" />
+
+          <!-- Account -->
+          <div>
+            <h3 class="text-sm font-extrabold text-gray-950">Account</h3>
+            <p class="mt-0.5 text-xs text-gray-500">Your public name, username, email, and profile picture.</p>
+
+            <!-- Profile picture with live preview -->
+            {% with avatar_field=settings_form.avatar %}
+            <div class="mt-4 flex flex-wrap items-center gap-5 rounded-2xl border border-yellow-100 bg-yellow-50/40 p-4">
+              <div class="relative h-20 w-20 shrink-0">
+                <img id="avatar-preview"
+                     src="{% if profile.avatar %}{{ profile.avatar.url }}{% endif %}"
+                     alt="Profile picture"
+                     onerror="this.onerror=null;this.src='{% static 'images/avatar-placeholder.svg' %}';"
+                     class="h-20 w-20 rounded-3xl border-4 border-yellow-300 object-cover shadow-md {% if not profile.avatar %}hidden{% endif %}" />
+                <div id="avatar-initial"
+                     class="flex h-20 w-20 items-center justify-center rounded-3xl border-4 border-yellow-300 bg-yellow-200 text-3xl font-extrabold text-yellow-900 shadow-md {% if profile.avatar %}hidden{% endif %}">
+                  {{ profile.display_name|default:"?"|first|upper }}
+                </div>
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ avatar_field.id_for_label }}">{{ avatar_field.label }}</label>
+                <input type="file"
+                       name="{{ avatar_field.html_name }}"
+                       id="{{ avatar_field.id_for_label }}"
+                       accept="image/*" />
+                <p class="mt-1.5 text-[11px] text-gray-500">Square images work best. The preview updates before you save.</p>
+                {{ avatar_field.errors }}
+              </div>
+            </div>
+            {% endwith %}
+
+            <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              {% for field in settings_form %}
+                {% if field.name == 'email' or field.name == 'first_name' or field.name == 'last_name' or field.name == 'display_name' or field.name == 'username_slug' %}
+                  <div>
+                    <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}{{ field.errors }}
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+
+            <p class="mt-3 text-xs text-gray-500"><a class="font-bold text-yellow-800 underline" href="{% url 'edit_profile' %}">Edit full profile</a> to update your bio, social links, and cover image.</p>
+          </div>
+
+          <!-- Store -->
+          <div class="border-t border-yellow-100 pt-7">
+            <h3 class="text-sm font-extrabold text-gray-950">Store</h3>
+            <p class="mt-0.5 text-xs text-gray-500">Information shown to buyers and your public visitors.</p>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              {% for field in settings_form %}
+                {% if field.name == 'store_name' or field.name == 'store_contact_email' or field.name == 'store_phone' or field.name == 'store_location' or field.name == 'store_currency' %}
+                  <div>
+                    <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}{{ field.errors }}
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+
+            <div class="mt-4">
+              <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ settings_form.store_hours.id_for_label }}">{{ settings_form.store_hours.label }}</label>
+              {{ settings_form.store_hours }}{{ settings_form.store_hours.errors }}
+            </div>
+
+            <!-- Opening hours quick-set -->
+            <div class="mt-4 rounded-2xl border border-yellow-100 bg-yellow-50/40 p-4">
+              <p class="text-xs font-bold text-gray-700">Quick-set opening hours</p>
+              <p class="mt-0.5 text-[11px] text-gray-500">Choose the days and times and it fills in Store hours above. You can still edit the text.</p>
+              <div class="mt-3 grid grid-cols-2 gap-3">
+                <div>
+                  <label class="mb-1.5 block text-[11px] font-bold text-gray-600" for="{{ settings_form.store_open_day.id_for_label }}">Opens on</label>
+                  {{ settings_form.store_open_day }}
+                </div>
+                <div>
+                  <label class="mb-1.5 block text-[11px] font-bold text-gray-600" for="{{ settings_form.store_close_day.id_for_label }}">Closes on</label>
+                  {{ settings_form.store_close_day }}
+                </div>
+              </div>
+              {{ settings_form.store_open_day.errors }}{{ settings_form.store_close_day.errors }}
+              <div class="mt-3 grid grid-cols-2 gap-3">
+                <div>
+                  <label class="mb-1.5 block text-[11px] font-bold text-gray-600" for="store-open">Opens</label>
+                  <input type="text" id="store-open" placeholder="Select time" autocomplete="off" />
+                </div>
+                <div>
+                  <label class="mb-1.5 block text-[11px] font-bold text-gray-600" for="store-close">Closes</label>
+                  <input type="text" id="store-close" placeholder="Select time" autocomplete="off" />
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-yellow-100 bg-yellow-50/40 p-4">
+              <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-yellow-200 bg-white">
+                <img id="store-logo-preview"
+                     src="{% if profile.store_logo %}{{ profile.store_logo.url }}{% endif %}"
+                     alt="Store logo preview"
+                     class="h-full w-full object-contain p-1 {% if not profile.store_logo %}hidden{% endif %}" />
+                <span id="store-logo-placeholder" class="px-2 text-center text-xs font-semibold text-gray-400 {% if profile.store_logo %}hidden{% endif %}">No logo yet</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ settings_form.store_logo.id_for_label }}">{{ settings_form.store_logo.label }}</label>
+                <input type="file"
+                       name="{{ settings_form.store_logo.html_name }}"
+                       id="{{ settings_form.store_logo.id_for_label }}"
+                       accept="image/*" />
+                <p class="mt-1.5 text-[11px] text-gray-500">This logo appears on your public storefront. Preview updates before you save.</p>
+                {{ settings_form.store_logo.errors }}
+              </div>
+            </div>
+
+            <div class="mt-4 space-y-4">
+              <div>
+                <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ settings_form.store_description.id_for_label }}">Store description</label>
+                {{ settings_form.store_description }}{{ settings_form.store_description.errors }}
+              </div>
+              <div>
+                <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ settings_form.store_policies.id_for_label }}">Store policies</label>
+                {{ settings_form.store_policies }}{{ settings_form.store_policies.errors }}
+              </div>
+              <div>
+                <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ settings_form.store_announcement.id_for_label }}">Store announcement</label>
+                {{ settings_form.store_announcement }}{{ settings_form.store_announcement.errors }}
+              </div>
+              <div>
+                <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ settings_form.announcement_duration.id_for_label }}">Announcement duration</label>
+                {{ settings_form.announcement_duration }}{{ settings_form.announcement_duration.errors }}
+                <p class="mt-1.5 text-[11px] text-gray-500">How long the announcement stays on your public store. "Keep current end date" leaves the existing end date unchanged when you save other settings.</p>
+              </div>
+              <div class="grid gap-3 sm:grid-cols-4">
+                <div>
+                  <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ settings_form.announcement_bg_color.id_for_label }}">Background color</label>
+                  {{ settings_form.announcement_bg_color }}{{ settings_form.announcement_bg_color.errors }}
+                </div>
+                <div>
+                  <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ settings_form.announcement_text_color.id_for_label }}">Text color</label>
+                  {{ settings_form.announcement_text_color }}{{ settings_form.announcement_text_color.errors }}
+                </div>
+                <div>
+                  <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ settings_form.announcement_border_color.id_for_label }}">Border color</label>
+                  {{ settings_form.announcement_border_color }}{{ settings_form.announcement_border_color.errors }}
+                </div>
+                <div>
+                  <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ settings_form.announcement_height.id_for_label }}">Height</label>
+                  {{ settings_form.announcement_height }}{{ settings_form.announcement_height.errors }}
+                  <p class="mt-1 text-[11px] text-gray-500">e.g. auto, 60px</p>
+                </div>
+              </div>
+              <div>
+                <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ settings_form.announcement_image.id_for_label }}">Image URL</label>
+                {{ settings_form.announcement_image }}{{ settings_form.announcement_image.errors }}
+                <p class="mt-1 text-[11px] text-gray-500">Optional image shown inside the announcement banner.</p>
+              </div>
+
+              <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-yellow-200 bg-yellow-50/40 px-3.5 py-3 text-sm font-semibold text-gray-800">
+                {{ settings_form.store_visible }}<span>Store is publicly visible</span>
+              </label>
+
+              <div>
+                <label class="mb-1.5 block text-xs font-bold text-gray-700" for="id_theme">Storefront and dashboard theme</label>
+                {{ settings_form.theme }}{{ settings_form.theme.errors }}
+                <p class="mt-1.5 text-[11px] text-gray-500">Choose from Honey, Ocean, Midnight, Forest, Rose, Lavender, or Charcoal. Dark palettes use light text for contrast.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payments callout -->
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-yellow-200 bg-yellow-50 p-5">
+            <div class="flex items-start gap-3">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-yellow-800 shadow-sm"><i data-lucide="wallet" class="h-4 w-4"></i></div>
+              <div>
+                <p class="text-sm font-extrabold text-gray-950">Payments</p>
+                <p class="mt-0.5 text-xs text-gray-600">Connect a verified Paystack payout account and review sales in Payments &amp; Payouts.</p>
+              </div>
+            </div>
+            <a href="{% url 'payout_settings' %}" class="inline-flex items-center gap-1.5 rounded-xl border border-yellow-300 bg-white px-4 py-2.5 text-xs font-bold text-yellow-900 transition-colors hover:bg-yellow-100">Open Payments &amp; Payouts <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i></a>
+          </div>
+
+          <!-- Buyer payment options -->
+          <div class="rounded-2xl border border-yellow-200 p-5">
+            <h3 class="text-sm font-extrabold text-gray-950">Checkout and payment methods</h3>
+            <p class="mt-1 text-xs leading-relaxed text-gray-600">Whosestore controls checkout so confirmed orders and platform commission are recorded together. Paystack is used for local-currency checkout; buyers see the channels enabled for your Paystack account, region, and currency.</p>
+            <p class="mt-3 text-xs leading-relaxed text-gray-600">Connect and verify your Paystack bank account in Payments &amp; Payouts to receive eligible local-currency seller shares. Sellers never enter API keys. USD products currently use Whosestore's Stripe checkout and do not have automatic seller payouts yet.</p>
+            <a href="{% url 'payout_settings' %}" class="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white">Connect Paystack payout account <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i></a>
+          </div>
+
+          <!-- Subscriber form -->
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-yellow-200 bg-yellow-50 p-5">
+            <div>
+              <p class="text-sm font-extrabold text-gray-950">Subscriber form</p>
+              <p class="mt-0.5 text-xs text-gray-600">Change the form heading, description, and enable state from <a href="{% url 'edit_profile' %}" class="font-bold text-yellow-800 underline">Edit Profile</a>.</p>
+            </div>
+            {% if profile.subscriber_form_enabled %}
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1 text-[11px] font-bold text-green-800"><span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>Enabled on public page</span>
+            {% else %}
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-[11px] font-bold text-gray-500"><span class="h-1.5 w-1.5 rounded-full bg-gray-400"></span>Disabled on public page</span>
+            {% endif %}
+          </div>
+
+          <div class="border-t border-yellow-100 pt-5">
+            <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-yellow-400 px-5 py-2.5 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500">
+              <i data-lucide="check" class="h-4 w-4"></i><span>Save settings</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+    </div>
+    <!-- ───────── /LEFT COLUMN ───────── -->
+
+    <!-- ───────── RIGHT COLUMN ───────── -->
+    <div class="space-y-5">
+
+      <!-- AI Assistant -->
+      <section class="rounded-3xl border border-yellow-200 bg-white p-6 shadow-sm sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="sparkles" class="h-5 w-5"></i></div>
+            <div>
+              <h2 class="text-base font-extrabold text-gray-950">AI Store Assistant</h2>
+              <p class="text-xs text-gray-500">Configure grounded store answers, FAQs, and custom knowledge.</p>
+            </div>
+          </div>
+          <a href="{% url 'ai_assistant_settings' %}" class="inline-flex items-center gap-1.5 rounded-xl border border-yellow-300 px-4 py-2.5 text-xs font-bold text-yellow-900 transition-colors hover:bg-yellow-50">Manage assistant <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i></a>
+        </div>
+      </section>
+
+      <!-- Notifications -->
+      <section id="notifications" class="scroll-mt-6 rounded-3xl border border-yellow-200 bg-white p-6 shadow-sm sm:p-7">
+        <div class="mb-5 flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="bell" class="h-5 w-5"></i></div>
+          <div>
+            <h2 class="text-base font-extrabold text-gray-950">Notifications</h2>
+            <p class="text-xs text-gray-500">Choose which seller activity appears in your Whosestore notifications and email alerts.</p>
+          </div>
+        </div>
+        <form method="post" class="space-y-2.5">
+          {% csrf_token %}<input type="hidden" name="action" value="notifications" />
+          {% for field in notification_form %}
+            <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-yellow-100 bg-yellow-50/30 px-4 py-3 text-sm font-semibold text-gray-800 transition-colors hover:border-yellow-300 hover:bg-yellow-50">{{ field }}<span>{{ field.label }}</span></label>
+          {% endfor %}
+          <div class="pt-3">
+            <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-yellow-400 px-5 py-2.5 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500">
+              <i data-lucide="check" class="h-4 w-4"></i><span>Save notification preferences</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Security -->
+      <section id="security" class="scroll-mt-6 rounded-3xl border border-yellow-200 bg-white p-6 shadow-sm sm:p-7">
+        <div class="mb-6 flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="shield-check" class="h-5 w-5"></i></div>
+          <div>
+            <h2 class="text-base font-extrabold text-gray-950">Security &amp; Privacy</h2>
+            <p class="text-xs text-gray-500">Change your password, sign out other active sessions, or request account deletion.</p>
+          </div>
+        </div>
+
+        <!-- Change password -->
+        <h3 class="text-sm font-extrabold text-gray-950">Change password</h3>
+        <form method="post" class="mt-4 space-y-4">
+          {% csrf_token %}<input type="hidden" name="action" value="password" />
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            {% for field in password_form %}
+              <div>
+                <label class="mb-1.5 block text-xs font-bold text-gray-700" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<p class="mt-1 text-[11px] font-semibold text-red-600">{{ field.errors.0 }}</p>{% endif %}
+              </div>
+            {% endfor %}
+          </div>
+          <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-yellow-300 bg-white px-5 py-2.5 text-xs font-bold text-gray-800 transition-colors hover:bg-yellow-50">
+            <i data-lucide="key-round" class="h-4 w-4"></i><span>Change password</span>
+          </button>
+        </form>
+
+        <!-- Sessions -->
+        <div class="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-yellow-100 pt-6">
+          <div>
+            <h3 class="text-sm font-extrabold text-gray-950">Active sessions</h3>
+            <p class="mt-0.5 text-xs text-gray-500">{{ active_sessions }} active session(s), including this one.</p>
+          </div>
+          <form method="post">
+            {% csrf_token %}<input type="hidden" name="action" value="end_other_sessions" />
+            <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-yellow-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-800 transition-colors hover:bg-yellow-50">
+              <i data-lucide="log-out" class="h-3.5 w-3.5"></i><span>Sign out other sessions</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Danger zone -->
+        <div class="lh-danger mt-7 rounded-2xl border border-red-200 bg-red-50 p-5">
+          <div class="flex items-start gap-3">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-red-600 shadow-sm"><i data-lucide="triangle-alert" class="h-4 w-4"></i></div>
+            <div class="min-w-0 flex-1">
+              <h3 class="text-sm font-extrabold text-red-900">Request account deletion</h3>
+              <p class="mt-0.5 text-xs leading-relaxed text-red-800">Requests are reviewed by an administrator. This form does not immediately delete your account or financial records.</p>
+
+              {% if profile.account_deletion_requested_at %}
+                <p class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-red-900"><i data-lucide="clock" class="h-3.5 w-3.5"></i>Request submitted {{ profile.account_deletion_requested_at|date:"M d, Y" }}.</p>
+              {% else %}
+                <form method="post" class="mt-4 flex flex-wrap items-end gap-3">
+                  {% csrf_token %}<input type="hidden" name="action" value="request_deletion" />
+                  <div class="w-full sm:w-64">
+                    <label class="mb-1.5 block text-xs font-bold text-red-900" for="{{ deletion_form.password.id_for_label }}">{{ deletion_form.password.label }}</label>
+                    {{ deletion_form.password }}
+                    {% if deletion_form.password.errors %}<p class="mt-1 text-[11px] font-semibold text-red-700">{{ deletion_form.password.errors.0 }}</p>{% endif %}
+                  </div>
+                  <button type="submit" class="rounded-xl bg-red-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-red-800">Request deletion</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+    <!-- ───────── /RIGHT COLUMN ───────── -->
+
+  </div>
+  <!-- ═══════════ /Two-column area ═══════════ -->
+
+  {% if profile.account_type == 'seller' %}
+  <!-- ═══════════ Subscription & Billing (full width) ═══════════ -->
+  <section id="billing" class="mt-5 scroll-mt-6 rounded-3xl border border-yellow-200 bg-white p-6 shadow-sm sm:p-7">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-800"><i data-lucide="credit-card" class="h-5 w-5"></i></div>
+        <div>
+          <h2 class="text-base font-extrabold text-gray-950">Subscription &amp; Billing</h2>
+          <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-600">
+            Plan status:
+            <span class="rounded-full bg-yellow-100 px-2.5 py-0.5 text-[11px] font-bold text-yellow-900">{{ profile.subscription_status|title }}</span>
+            {% if profile.paystack_billing_period %}<span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-bold text-gray-600">{{ profile.paystack_billing_period|title }}</span>{% endif %}
+          </p>
+          {% if profile.paystack_renewal_at %}<p class="mt-1.5 text-xs text-gray-500">Next renewal: {{ profile.paystack_renewal_at|date:"M d, Y" }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="{% url 'subscription_dashboard' %}" class="inline-flex items-center gap-1.5 rounded-xl border border-yellow-300 bg-white px-4 py-2.5 text-xs font-bold text-yellow-950">Billing dashboard</a>
+        <a href="{% url 'subscription_plans' %}" class="inline-flex items-center gap-1.5 rounded-xl bg-yellow-400 px-4 py-2.5 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500">View plans <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></a>
+      </div>
+    </div>
+
+    <!-- Usage -->
+    <div class="mt-6 rounded-2xl border border-yellow-100 bg-yellow-50/50 p-5">
+      <p class="mb-4 text-[11px] font-extrabold uppercase tracking-wide text-gray-600">Current plan limits</p>
+      <div class="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+        <div>
+          <div class="mb-1.5 flex min-h-8 items-start justify-between gap-2 text-xs"><span class="min-w-0 font-bold text-gray-700">Products</span><span class="shrink-0 whitespace-nowrap font-mono text-gray-500">{{ product_count }}/{% if product_limit == None %}Unlimited{% else %}{{ product_limit }}{% endif %}</span></div>
+          {% if product_limit %}<div class="h-2 overflow-hidden rounded-full bg-yellow-100"><div class="h-full max-w-full rounded-full bg-yellow-400" style="width: {% widthratio product_count product_limit 100 %}%"></div></div>{% endif %}
+        </div>
+        <div>
+          <div class="mb-1.5 flex min-h-8 items-start justify-between gap-2 text-xs"><span class="min-w-0 font-bold text-gray-700">Links</span><span class="shrink-0 whitespace-nowrap font-mono text-gray-500">{{ link_count }}/{% if link_limit == None %}Unlimited{% else %}{{ link_limit }}{% endif %}</span></div>
+          {% if link_limit %}<div class="h-2 overflow-hidden rounded-full bg-yellow-100"><div class="h-full max-w-full rounded-full bg-yellow-400" style="width: {% widthratio link_count link_limit 100 %}%"></div></div>{% endif %}
+        </div>
+        <div>
+          <div class="mb-1.5 flex min-h-8 items-start justify-between gap-2 text-xs"><span class="min-w-0 font-bold text-gray-700">Chat messages</span><span class="shrink-0 whitespace-nowrap font-mono text-gray-500">{{ message_count }}/{% if message_limit == None %}Unlimited{% else %}{{ message_limit }}{% endif %}</span></div>
+          {% if message_limit %}<div class="h-2 overflow-hidden rounded-full bg-yellow-100"><div class="h-full max-w-full rounded-full bg-yellow-400" style="width: {% widthratio message_count message_limit 100 %}%"></div></div><p class="mt-1 text-[10px] text-gray-500">Rolling 30-day window</p>{% endif %}
+        </div>
+        <div>
+          <div class="mb-1.5 flex min-h-8 items-start justify-between gap-2 text-xs"><span class="min-w-0 font-bold text-gray-700">File storage</span><span class="shrink-0 whitespace-nowrap font-mono text-right text-gray-500">{% if storage_usage_mb == None %}Unavailable{% else %}{{ storage_usage_mb }}{% endif %}/{{ storage_limit_mb }} MB</span></div>
+          {% if storage_usage_mb != None and storage_limit_mb %}<div class="h-2 overflow-hidden rounded-full bg-yellow-100"><div class="h-full max-w-full rounded-full bg-yellow-400" style="width: {% widthratio storage_usage_mb storage_limit_mb 100 %}%"></div></div>{% endif %}
+        </div>
+        <div>
+          <div class="mb-1.5 flex min-h-8 items-start justify-between gap-2 text-xs"><span class="min-w-0 font-bold text-gray-700">AI requests this month</span><span class="shrink-0 whitespace-nowrap font-mono text-gray-500">{{ ai_usage.request_count|default:0 }}/{{ ai_usage_limit }}</span></div>
+          {% if ai_usage_limit %}<div class="h-2 overflow-hidden rounded-full bg-yellow-100"><div class="h-full max-w-full rounded-full bg-yellow-400" style="width: {% widthratio ai_usage.request_count|default:0 ai_usage_limit 100 %}%"></div></div>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if not subscription_configured %}
+      <p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800">Subscription billing is not configured. Add the Paystack secret key and set an active paid plan with a price in Platform Admin → Subscriptions.</p>
+    {% endif %}
+
+    <!-- Billing history -->
+    <div class="mt-7">
+      <h3 class="mb-3 text-sm font-extrabold text-gray-950">Billing history</h3>
+      <div class="overflow-hidden rounded-2xl border border-yellow-200">
+        <div class="border-b border-yellow-100 px-4 py-3">
+          <h4 class="text-xs font-bold text-gray-800">Subscription invoices</h4>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[660px] text-left text-xs">
+            <thead>
+              <tr class="bg-yellow-50 text-[11px] font-extrabold uppercase tracking-wide text-gray-600">
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Invoice</th>
+                <th class="px-4 py-3">Plan</th>
+                <th class="px-4 py-3">Amount</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Documents</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-yellow-100">
+              {% for invoice in subscription_invoices %}
+                <tr class="transition-colors hover:bg-yellow-50/50">
+                  <td class="px-4 py-3.5 text-gray-700">{{ invoice.issued_at|date:"Y-m-d" }}</td>
+                  <td class="px-4 py-3.5 font-mono text-gray-600">{{ invoice.invoice_number }}</td>
+                  <td class="px-4 py-3.5 text-gray-700">{{ invoice.subscription.plan.name }}</td>
+                  <td class="px-4 py-3.5 whitespace-nowrap font-mono font-bold text-gray-950">{{ invoice.amount|local_price:invoice.currency }}</td>
+                  <td class="px-4 py-3.5"><span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-bold text-gray-700">{{ invoice.get_status_display }}</span></td>
+                  <td class="px-4 py-3.5 whitespace-nowrap">
+                    <a href="{% url 'subscription_invoice' invoice.pk %}" class="font-semibold text-yellow-800 underline-offset-2 hover:underline">Invoice</a>
+                    {% if invoice.status == 'paid' and invoice.payment and invoice.payment.status == 'success' %}<span class="px-1 text-gray-300">·</span><a href="{% url 'subscription_receipt' invoice.pk %}" class="font-semibold text-yellow-800 underline-offset-2 hover:underline">Receipt</a>{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+              {% if not subscription_invoices %}
+                <tr><td colspan="6" class="px-4 py-6 text-center text-xs text-gray-500">No subscription invoices yet.</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+        <div class="border-y border-yellow-100 px-4 py-3">
+          <h4 class="text-xs font-bold text-gray-800">Paystack billing events</h4>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[560px] text-left text-xs">
+            <thead>
+              <tr class="bg-yellow-50 text-[11px] font-extrabold uppercase tracking-wide text-gray-600">
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Reference</th>
+                <th class="px-4 py-3">Billing period</th>
+                <th class="px-4 py-3">Amount</th>
+                <th class="px-4 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-yellow-100">
+              {% for event in billing_events %}
+                <tr class="transition-colors hover:bg-yellow-50/50">
+                  <td class="px-4 py-3.5 text-gray-700">{% if event.billed_at %}{{ event.billed_at|date:"Y-m-d" }}{% else %}{{ event.created_at|date:"Y-m-d" }}{% endif %}</td>
+                  <td class="px-4 py-3.5 font-mono text-gray-600">{{ event.reference }}</td>
+                  <td class="px-4 py-3.5 text-gray-700">{{ event.billing_period|default:"—"|title }}</td>
+                  <td class="px-4 py-3.5 whitespace-nowrap font-mono font-bold text-gray-950">{{ event.amount|local_price:event.currency }}</td>
+                  <td class="px-4 py-3.5"><span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-bold text-gray-700">{{ event.get_status_display }}</span></td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="px-4 py-6 text-center text-xs text-gray-500">No Paystack billing events yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".lh-form input[type=password]").forEach(function (input) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "relative";
+      input.parentNode.insertBefore(wrapper, input);
+      wrapper.appendChild(input);
+      input.style.paddingRight = "3rem";
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "lh-password-toggle";
+      button.setAttribute("aria-label", "Show password");
+      button.setAttribute("aria-controls", input.id);
+      button.setAttribute("aria-pressed", "false");
+      button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+      button.addEventListener("click", function () {
+        const isVisible = input.type === "text";
+        input.type = isVisible ? "password" : "text";
+        button.setAttribute("aria-label", isVisible ? "Show password" : "Hide password");
+        button.setAttribute("aria-pressed", String(!isVisible));
+        button.innerHTML = isVisible
+          ? '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>'
+          : '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a14.8 14.8 0 0 1-3.1 3.8"></path><path d="M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"></path></svg>';
+      });
+      wrapper.appendChild(button);
+    });
+  });
+</script>
+
+<!-- Avatar live preview -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const input = document.getElementById("{{ settings_form.avatar.id_for_label }}");
+    const img = document.getElementById("avatar-preview");
+    const initial = document.getElementById("avatar-initial");
+    if (!input || !img) return;
+
+    input.addEventListener("change", function () {
+      const file = input.files && input.files[0];
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        img.src = e.target.result;
+        img.classList.remove("hidden");
+        if (initial) initial.classList.add("hidden");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    const storeLogoInput = document.getElementById("{{ settings_form.store_logo.id_for_label }}");
+    const storeLogo = document.getElementById("store-logo-preview");
+    const storeLogoPlaceholder = document.getElementById("store-logo-placeholder");
+    if (!storeLogoInput || !storeLogo) return;
+
+    storeLogoInput.addEventListener("change", function () {
+      const file = storeLogoInput.files && storeLogoInput.files[0];
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        storeLogo.src = e.target.result;
+        storeLogo.classList.remove("hidden");
+        if (storeLogoPlaceholder) storeLogoPlaceholder.classList.add("hidden");
+      };
+      reader.readAsDataURL(file);
+    });
+  });
+</script>
+
+<!-- Time picker (Flatpickr) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
+
+<style>
+  .flatpickr-calendar { border-radius: 1.25rem; border: 1px solid #fde68a; box-shadow: 0 10px 30px rgba(0,0,0,.12); font-family: inherit; }
+  .flatpickr-time input:hover, .flatpickr-time .flatpickr-am-pm:hover,
+  .flatpickr-time input:focus, .flatpickr-time .flatpickr-am-pm:focus { background: #fef9c3; }
+  .flatpickr-time .numInputWrapper:hover { background: #fef9c3; }
+</style>
+
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const hoursInput = document.getElementById("{{ settings_form.store_hours.id_for_label }}");
+    const openEl = document.getElementById("store-open");
+    const closeEl = document.getElementById("store-close");
+    const openDay = document.getElementById("{{ settings_form.store_open_day.id_for_label }}");
+    const closeDay = document.getElementById("{{ settings_form.store_close_day.id_for_label }}");
+    if (!hoursInput || !openEl || !closeEl || !openDay || !closeDay) return;
+
+    // Read "9:00 AM - 5:30 PM" or "09:00-17:30" from the existing value (if any)
+    function to24h(h, m, ap) {
+      h = parseInt(h, 10);
+      if (ap) {
+        ap = ap.toUpperCase();
+        if (ap === "PM" && h < 12) h += 12;
+        if (ap === "AM" && h === 12) h = 0;
+      }
+      return String(h).padStart(2, "0") + ":" + m;
+    }
+    const found = [...hoursInput.value.matchAll(/(\d{1,2}):(\d{2})\s*(AM|PM)?/gi)];
+    const openDefault  = found[0] ? to24h(found[0][1], found[0][2], found[0][3]) : null;
+    const closeDefault = found[1] ? to24h(found[1][1], found[1][2], found[1][3]) : null;
+
+    const base = {
+      enableTime: true,
+      noCalendar: true,
+      dateFormat: "H:i",      // internal value
+      altInput: true,
+      altFormat: "h:i K",     // what the user sees, e.g. 09:00 AM
+      time_24hr: false,
+      minuteIncrement: 15,
+      disableMobile: true,
+      allowInput: false
+    };
+
+    function compose() {
+      const o = openPicker.selectedDates[0];
+      const c = closePicker.selectedDates[0];
+      if (!o || !c || !openDay.value || !closeDay.value) return;
+      const openLabel = openDay.options[openDay.selectedIndex].text;
+      const closeLabel = closeDay.options[closeDay.selectedIndex].text;
+      const dayRange = openDay.value === closeDay.value
+        ? openLabel
+        : openLabel + " – " + closeLabel;
+      hoursInput.value = dayRange + ", " +
+        openPicker.formatDate(o, "h:i K") + " – " + closePicker.formatDate(c, "h:i K");
+      hoursInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    const openPicker  = flatpickr(openEl,  Object.assign({}, base, { defaultDate: openDefault,  onChange: compose }));
+    const closePicker = flatpickr(closeEl, Object.assign({}, base, { defaultDate: closeDefault, onChange: compose }));
+    openDay.addEventListener("change", compose);
+    closeDay.addEventListener("change", compose);
+  });
+</script>
+{% endblock %}

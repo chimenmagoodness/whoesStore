@@ -1,0 +1,20 @@
+{% load badge_extras %}{% with m=badge|badge_meta %}{% if m.kind %}
+{% if size == "lg" %}
+<div class="lh-badge lh-badge--lg lh-badge--{{ m.kind }}{% if m.level %} lh-level--{{ m.level }}{% endif %}" role="img" aria-label="{{ m.title }}{% if m.detail %}, {{ m.detail }}{% endif %}">
+  <svg class="lh-emblem" width="72" height="72" aria-hidden="true"><use href="#lh-b-{{ m.symbol }}"/></svg>
+  <span class="lh-badge__overline">{{ m.detail|default:"Official ranking" }}</span>
+  <span class="lh-badge__label">{{ m.title }}</span>
+  <span class="lh-badge__verified"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Verified{% if m.period %} · {{ m.period }}{% endif %}</span>
+</div>
+{% elif size == "md" %}
+<span class="lh-badge lh-badge--md lh-badge--{{ m.kind }}{% if m.level %} lh-level--{{ m.level }}{% endif %}" title="{{ m.title }}{% if m.detail %} · {{ m.detail }}{% endif %}">
+  <svg class="lh-emblem" width="40" height="40" aria-hidden="true"><use href="#lh-b-{{ m.symbol }}"/></svg>
+  <span class="lh-badge__text"><span class="lh-badge__label">{{ m.title }}</span>{% if m.detail %}<span class="lh-badge__scope">{{ m.detail }}</span>{% endif %}</span>
+</span>
+{% else %}
+<span class="lh-badge lh-badge--sm lh-badge--{{ m.kind }}{% if m.level %} lh-level--{{ m.level }}{% endif %}" title="{{ m.title }}{% if m.detail %} · {{ m.detail }}{% endif %}">
+  <svg class="lh-emblem" width="22" height="22" aria-hidden="true"><use href="#lh-b-{{ m.symbol }}"/></svg>
+  <span class="lh-badge__text"><span class="lh-badge__label">{{ m.title }}</span>{% if m.detail %}<span class="lh-badge__scope">{{ m.detail }}</span>{% endif %}</span>
+</span>
+{% endif %}
+{% endif %}{% endwith %}

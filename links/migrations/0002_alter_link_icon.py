@@ -13,6 +13,6 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='link',
             name='icon',
-            field=models.CharField(choices=[('link', 'Generic Link'), ('globe', 'Website / Portfolio'), ('mail', 'Email'), ('phone', 'Phone / Contact'), ('twitter', 'Twitter / X'), ('instagram', 'Instagram'), ('linkedin', 'LinkedIn'), ('youtube', 'YouTube'), ('music', 'TikTok / Music'), ('github', 'GitHub / Code'), ('shopping-bag', 'Store / Merch'), ('file-text', 'Blog / Article'), ('mic', 'Podcast / Audio'), ('newspaper', 'Newsletter'), ('message-circle', 'Community / WhatsApp')], default='link', max_length=30),
+            field=models.CharField(choices=[('link', 'Generic Link'), ('globe', 'Website / Portfolio'), ('mail', 'Email'), ('phone', 'Phone / Contact'), ('twitter', 'Twitter / X'), ('instagram', 'Instagram'), ('linkedin', 'LinkedIn'), ('youtube', 'YouTube'), ('music', 'TikTok / Music'), ('github', 'GitHub / Code'), ('shopping-bag', 'Store / Merch'), ('file-text', 'Blog / Article'), ('mic', 'Podcast / Audio'), ('newspaper', 'Newsletter'), ('message-circle', 'Community / WhatsApp'), ('credit-card', 'Payment Link')], default='link', max_length=30),
         ),
     ]

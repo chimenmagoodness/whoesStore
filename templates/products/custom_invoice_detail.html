@@ -1,8 +1,9 @@
+{% load currency %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Invoice {{ invoice.invoice_number }} — Linkhive</title>
+  <title>Invoice {{ invoice.invoice_number }} — Whosestore</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -94,8 +95,8 @@
             <tr>
               <td class="py-3 font-medium text-gray-900">{{ item.desc }}</td>
               <td class="py-3 text-center text-gray-600">{{ item.qty }}</td>
-              <td class="py-3 text-right font-mono">${{ item.price|floatformat:2 }}</td>
-              <td class="py-3 text-right font-mono font-bold">${{ item.total|floatformat:2 }}</td>
+              <td class="py-3 text-right font-mono">{{ item.price|local_price:invoice.currency }}</td>
+              <td class="py-3 text-right font-mono font-bold">{{ item.total|local_price:invoice.currency }}</td>
             </tr>
           {% empty %}
             <tr>
@@ -111,26 +112,57 @@
       <div class="w-64 space-y-2 text-xs">
         <div class="flex justify-between text-gray-600">
           <span>Subtotal:</span>
-          <span class="font-mono font-bold">${{ invoice.subtotal }}</span>
+          <span class="font-mono font-bold">{{ invoice.subtotal|local_price:invoice.currency }}</span>
         </div>
         {% if invoice.discount_amount > 0 %}
           <div class="flex justify-between text-green-700">
             <span>Discount:</span>
-            <span class="font-mono">- ${{ invoice.discount_amount }}</span>
+            <span class="font-mono">- {{ invoice.discount_amount|local_price:invoice.currency }}</span>
           </div>
         {% endif %}
         {% if invoice.tax_rate > 0 %}
           <div class="flex justify-between text-gray-600">
             <span>Tax ({{ invoice.tax_rate }}%):</span>
-            <span class="font-mono">+ ${{ invoice.tax_amount }}</span>
+            <span class="font-mono">+ {{ invoice.tax_amount|local_price:invoice.currency }}</span>
           </div>
         {% endif %}
         <div class="pt-2 border-t border-gray-100 flex justify-between text-base font-extrabold text-gray-950">
           <span>Total Due:</span>
-          <span class="font-mono">${{ invoice.total_amount }} {{ invoice.currency }}</span>
+          <span class="font-mono">{{ invoice.total_amount|local_price:invoice.currency }}</span>
         </div>
       </div>
     </div>
+
+    {% if invoice.status == 'sent' %}
+      {% if invoice.bank_name or invoice.bank_account_name or invoice.bank_account_number or invoice.bank_routing_code or invoice.bank_iban or invoice.bank_swift_code %}
+        <section class="mt-6 rounded-2xl border border-yellow-200 bg-yellow-50/60 p-5 text-xs text-gray-700">
+          <h2 class="mb-3 text-sm font-extrabold text-gray-950">Payment details</h2>
+          <p class="mb-3 text-gray-600">Use these details to pay the outstanding invoice.</p>
+          <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {% if invoice.bank_name %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">Bank</dt><dd class="font-semibold">{{ invoice.bank_name }}</dd></div>{% endif %}
+            {% if invoice.bank_account_name %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">Account name</dt><dd class="font-semibold">{{ invoice.bank_account_name }}</dd></div>{% endif %}
+            {% if invoice.bank_account_number %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">Account number</dt><dd class="font-mono font-semibold">{{ invoice.bank_account_number }}</dd></div>{% endif %}
+            {% if invoice.bank_routing_code %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">Routing / sort code</dt><dd class="font-mono font-semibold">{{ invoice.bank_routing_code }}</dd></div>{% endif %}
+            {% if invoice.bank_iban %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">IBAN</dt><dd class="font-mono font-semibold">{{ invoice.bank_iban }}</dd></div>{% endif %}
+            {% if invoice.bank_swift_code %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">SWIFT / BIC</dt><dd class="font-mono font-semibold">{{ invoice.bank_swift_code }}</dd></div>{% endif %}
+          </dl>
+        </section>
+      {% endif %}
+    {% elif invoice.status == 'paid' %}
+      <section class="mt-6 rounded-2xl border border-green-200 bg-green-50/60 p-5 text-xs text-gray-700">
+        <h2 class="mb-3 text-sm font-extrabold text-gray-950">Payment received</h2>
+        {% if invoice.payment_method or invoice.payment_date or invoice.payment_reference or invoice.payment_note %}
+          <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {% if invoice.payment_method %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">Method</dt><dd class="font-semibold">{{ invoice.payment_method }}</dd></div>{% endif %}
+            {% if invoice.payment_date %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">Date received</dt><dd class="font-semibold">{{ invoice.payment_date|date:"M j, Y" }}</dd></div>{% endif %}
+            {% if invoice.payment_reference %}<div><dt class="text-[10px] font-bold uppercase text-gray-500">Transaction reference</dt><dd class="font-mono font-semibold">{{ invoice.payment_reference }}</dd></div>{% endif %}
+            {% if invoice.payment_note %}<div class="sm:col-span-2"><dt class="text-[10px] font-bold uppercase text-gray-500">Payment note</dt><dd class="whitespace-pre-line">{{ invoice.payment_note }}</dd></div>{% endif %}
+          </dl>
+        {% else %}
+          <p>No payment method or transaction reference was recorded on this invoice.</p>
+        {% endif %}
+      </section>
+    {% endif %}
 
     <!-- Notes & Terms -->
     <div class="pt-6 border-t border-gray-100 space-y-3 text-xs text-gray-600">
@@ -142,7 +174,7 @@
       {% endif %}
       {% if invoice.notes %}
         <div>
-          <p class="font-bold text-gray-900">Payment Instructions / Notes:</p>
+          <p class="font-bold text-gray-900">{% if invoice.status == 'paid' %}Notes:{% else %}Additional payment instructions / notes:{% endif %}</p>
           <p class="whitespace-pre-line">{{ invoice.notes }}</p>
         </div>
       {% endif %}
@@ -150,7 +182,7 @@
 
     <!-- Footer -->
     <div class="mt-8 pt-6 border-t border-gray-100 text-center text-[10px] text-gray-400">
-      <p>Invoice generated with Linkhive. Thank you for your partnership!</p>
+      <p>Invoice generated with Whosestore. Thank you for your partnership!</p>
     </div>
 
   </div>
