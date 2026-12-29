@@ -1,0 +1,73 @@
+<footer class="be-footer" role="contentinfo">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&family=Inter:wght@400;500&display=swap');
+  footer.be-footer{margin:0;padding:48px 0 0;background:#1f1f1f;border:0;font-family:'Inter',sans-serif;text-align:center;color:#bbb}
+  footer.be-footer .be-container{box-sizing:border-box;max-width:760px;margin:0 auto;padding:0 24px}
+  footer.be-footer .be-footer-grid{display:flex;flex-direction:column;align-items:center;gap:24px;margin:0}
+  footer.be-footer .be-footer-logo{font:700 26px 'Familjen Grotesk',sans-serif;color:#fff;text-decoration:none}
+  footer.be-footer .be-footer-logo::after{content:'.';color:#f08a3e}
+  footer.be-footer .be-footer-tagline{max-width:440px;margin:8px auto 16px;font-size:13px;line-height:1.6;color:#bbb}
+  footer.be-footer .be-footer-social{display:flex;justify-content:center;gap:10px}
+  footer.be-footer .be-footer-social-link{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:5px;background:#2e2e2e;color:#fff;transition:background .2s,color .2s}
+  footer.be-footer .be-footer-social-link:hover{background:#f08a3e;color:#1f1f1f}
+  footer.be-footer .be-footer-social-link svg{width:16px;height:16px}
+  footer.be-footer .be-footer-nav ul{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 24px;margin:0;padding:0;list-style:none}
+  footer.be-footer .be-footer-link{font-size:13px;font-weight:500;color:#eee;text-decoration:none}
+  footer.be-footer .be-footer-link:hover{color:#f08a3e}
+  footer.be-footer .be-footer-bottom{margin-top:32px;padding:18px 0;border-top:1px solid #383838}
+  footer.be-footer .be-footer-copyright{margin:0;font-size:12px;color:#999}
+  footer.be-footer .be-container{max-width:960px}
+  footer.be-footer{padding-top:56px;text-align:left;border-top:6px solid #f08a3e}
+  footer.be-footer .be-footer-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start;gap:40px}
+  footer.be-footer .be-footer-logo{font-size:36px}
+  footer.be-footer .be-footer-tagline{margin:10px 0 20px}
+  footer.be-footer .be-footer-social{justify-content:flex-start}
+  footer.be-footer .be-footer-social-link{border-radius:50%;background:transparent;border:1px solid #555}
+  footer.be-footer .be-footer-heading{margin:0 0 14px;font:700 16px 'Familjen Grotesk',sans-serif;color:#f08a3e}
+  footer.be-footer .be-footer-nav ul{display:grid;grid-template-columns:1fr 1fr;justify-content:start;gap:10px 20px}
+  footer.be-footer .be-footer-bottom{margin-top:40px}
+  @media(max-width:600px){footer.be-footer .be-footer-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+  <div class="be-container">
+    <div class="be-footer-grid">
+      <div class="be-footer-brand">
+        <a href="#" class="be-footer-logo" aria-label="Back to top">
+          <span class="be-footer-name">{{ profile.display_name|default:profile.username_slug }}</span>
+        </a>
+        <p class="be-footer-tagline">{% if profile.bio %}{{ profile.bio|truncatewords:20 }}{% else %}Portfolio showcasing work, skills, and experience.{% endif %}</p>
+        <div class="be-footer-social" role="list" aria-label="Social links">
+          {% if profile.website %}
+          <a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" class="be-footer-social-link" role="listitem" aria-label="Website"><i data-lucide="globe"></i></a>
+          {% endif %}
+          {% if profile.twitter %}
+          <a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer" class="be-footer-social-link" role="listitem" aria-label="Twitter"><i data-lucide="twitter"></i></a>
+          {% endif %}
+          {% if profile.instagram %}
+          <a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer" class="be-footer-social-link" role="listitem" aria-label="Instagram"><i data-lucide="instagram"></i></a>
+          {% endif %}
+          {% if profile.user.email %}
+          <a href="mailto:{{ profile.user.email }}" class="be-footer-social-link" role="listitem" aria-label="Email"><i data-lucide="mail"></i></a>
+          {% endif %}
+        </div>
+      </div>
+
+      <nav class="be-footer-nav" aria-label="Footer navigation">
+        <h4 class="be-footer-heading">Quick Links</h4>
+        <ul role="list">
+          <li><a href="#be-about" class="be-footer-link">About</a></li>
+          <li><a href="#be-skills" class="be-footer-link">Skills</a></li>
+          <li><a href="#be-work" class="be-footer-link">Work</a></li>
+          <li><a href="#be-experience" class="be-footer-link">Experience</a></li>
+          <li><a href="#be-contact" class="be-footer-link">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="be-footer-bottom">
+      <p class="be-footer-copyright">Whosestore. All rights reserved.</p>
+      <p class="ep-footer-attribution">Portfolio website powered by <a href="https://whosestore.com" target="_blank" rel="noopener noreferrer">Whosestore</a></p>
+    </div>
+  </div>
+</footer>

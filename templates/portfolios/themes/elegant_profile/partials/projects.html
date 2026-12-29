@@ -1,0 +1,52 @@
+<section id="ep-projects" class="ep-section ep-section-projects ep-stack" aria-labelledby="ep-projects-title">
+  <span class="ep-projects-dot" aria-hidden="true"></span>
+  <svg class="ep-projects-squiggle" viewBox="0 0 220 140" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true">
+    <path d="M6 22c26-8 40 0 46 14 6-20 24-24 36-14"/>
+    <path d="M70 40c26 28 42 56 52 84"/>
+    <path d="M120 120c30-20 56-34 92-40"/>
+    <path d="M122 60l24-18"/>
+  </svg>
+
+  <div class="ep-container">
+    <header class="ep-section-header">
+      <p class="ep-projects-eyebrow">Portfolio</p>
+      <h2 id="ep-projects-title" class="ep-section-title">Selected projects</h2>
+    </header>
+
+    <div class="ep-projects-grid">
+      {% for project in projects %}
+      <article class="ep-project-card{% if forloop.counter > 6 %} ep-project-card--more hidden{% endif %}">
+        <a href="{{ project.url }}" target="_blank" rel="noopener noreferrer" class="ep-project-image" aria-label="View {{ project.title }} project">
+          {% if project.image_url %}
+          <img src="{{ project.image_url }}" alt="{{ project.title }}" class="ep-project-img" loading="lazy">
+          {% else %}
+          <div class="ep-project-fallback">
+            <i data-lucide="image" class="ep-project-fallback-icon"></i>
+            <span class="ep-project-fallback-text">No preview</span>
+          </div>
+          {% endif %}
+        </a>
+
+        <div class="ep-project-content">
+          <div class="ep-project-text">
+            <h3 class="ep-project-title">{{ project.title }}</h3>
+            <p class="ep-project-subtitle">{% if project.description %}{{ project.description|truncatechars:48 }}{% else %}Project{% endif %}</p>
+          </div>
+          <a href="{{ project.url }}" target="_blank" rel="noopener noreferrer" class="ep-project-arrow" aria-label="Open {{ project.title }}">
+            <i data-lucide="arrow-up-right"></i>
+          </a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    {% if projects|length > 6 %}
+    <div class="ep-more">
+      <button id="ep-projects-more-btn" type="button" class="ep-btn ep-btn-outline ep-btn-sm ep-more-btn" data-more-section="ep-projects" data-more-text="Show more" data-less-text="Show less" aria-expanded="false">
+        <span class="ep-more-label">Show more</span>
+        <i data-lucide="chevron-down" class="ep-btn-icon"></i>
+      </button>
+    </div>
+    {% endif %}
+  </div>
+</section>

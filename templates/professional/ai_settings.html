@@ -144,8 +144,60 @@
         </div>
         <div class="sm:col-span-2">
           <label class="block text-xs font-bold text-gray-700 mb-1.5">Custom instructions</label>
-          <textarea name="custom_instructions" placeholder="Extra guidance for your assistant (e.g. how to describe your experience, what to emphasize)...">{{ config.custom_instructions }}</textarea>
+          <textarea id="custom-instructions" name="custom_instructions" maxlength="2000" placeholder="Extra guidance for your assistant (e.g. how to describe your experience, what to emphasize)...">{{ config.custom_instructions }}</textarea>
           <p class="mt-1 text-[11px] text-gray-500">Max 2,000 characters.</p>
+          {% if suggested_custom_instructions %}
+            <div class="mt-3 rounded-xl border border-yellow-200 bg-yellow-50/70 p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs font-bold text-gray-800">Suggested from your uploaded resume</p>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="retry-resume-instructions" class="rounded-lg border border-yellow-300 bg-white px-3 py-1.5 text-[11px] font-bold text-gray-800 hover:bg-yellow-100">Retry suggestion</button>
+                  <button type="button" id="use-resume-instructions" class="rounded-lg bg-yellow-400 px-3 py-1.5 text-[11px] font-bold text-gray-950 hover:bg-yellow-300">Use suggestion</button>
+                </div>
+              </div>
+              <p id="resume-instruction-suggestion" class="mt-1 whitespace-pre-line text-[11px] text-gray-600">{{ suggested_custom_instructions }}</p>
+              <p id="resume-instruction-status" class="mt-1 text-[11px] text-gray-500" role="status" aria-live="polite"></p>
+            </div>
+            {{ suggested_custom_instructions|json_script:"resume-ai-instructions" }}
+            <script>
+              (function () {
+                const useButton = document.getElementById('use-resume-instructions');
+                const retryButton = document.getElementById('retry-resume-instructions');
+                const field = document.getElementById('custom-instructions');
+                const suggestionNode = document.getElementById('resume-ai-instructions');
+                const suggestionDisplay = document.getElementById('resume-instruction-suggestion');
+                const status = document.getElementById('resume-instruction-status');
+                useButton?.addEventListener('click', function () {
+                  field.value = JSON.parse(suggestionNode.textContent);
+                  status.textContent = 'Suggestion copied into custom instructions. Save AI settings to keep it.';
+                });
+                retryButton?.addEventListener('click', async function () {
+                  retryButton.disabled = true;
+                  status.textContent = 'Generating a fresh suggestion from your latest uploaded resume…';
+                  try {
+                    const response = await fetch('{% url "professional_ai_instruction_suggestion" %}', {
+                      method: 'POST',
+                      headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+                        'X-Requested-With': 'XMLHttpRequest'
+                      }
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Could not regenerate suggestion.');
+                    suggestionNode.textContent = JSON.stringify(data.suggestion);
+                    suggestionDisplay.textContent = data.suggestion;
+                    status.textContent = 'Fresh suggestion generated from your latest resume. Use it to copy into the field.';
+                  } catch (error) {
+                    status.textContent = error.message;
+                  } finally {
+                    retryButton.disabled = false;
+                  }
+                });
+              })();
+            </script>
+          {% else %}
+            <p class="mt-1 text-[11px] text-gray-500">Upload a resume to get a tailored instruction suggestion here.</p>
+          {% endif %}
         </div>
       </div>
       <div class="mt-4 flex items-start gap-3">

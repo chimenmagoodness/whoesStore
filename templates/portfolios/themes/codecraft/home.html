@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% block title %}{{ profile.display_name|default:"Developer" }}, Web Developer{% endblock %}</title>
+<meta name="description" content="{{ profile.bio|default:'Web developer portfolio'|truncatechars:160 }}">
+<meta name="theme-color" content="#050716">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ profile.display_name|default:'Developer' }}, Web Developer">
+<meta property="og:description" content="{{ profile.bio|default:'Web developer portfolio'|truncatechars:160 }}">
+<meta property="og:url" content="{{ request.build_absolute_uri }}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{ request.build_absolute_uri }}">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style type="text/tailwindcss">
+    body{@apply bg-[#050716] text-slate-300 text-xs leading-[1.7];font-family:Inter,sans-serif}
+    section[id]{scroll-margin-top:70px}
+    .wrap{@apply max-w-[1024px] mx-auto px-6 lg:px-[70px]}
+    .alt{@apply bg-[#080b1c]}
+    .btn{@apply inline-flex items-center justify-center gap-3 rounded-md px-5 h-9 text-white text-[11px] font-medium border border-transparent transition hover:brightness-125}
+    .fill{@apply bg-gradient-to-r from-[#4f6bf5] to-[#8b55ee]}
+    .line{@apply border-slate-300}
+    .tag{@apply inline-block text-[10px] font-semibold text-violet-400 uppercase}
+    .chip{@apply bg-violet-500/15 px-2 py-1 rounded}
+    h2{@apply text-white font-bold text-xl leading-snug}
+    .bar::after{content:'';@apply block w-9 h-0.5 bg-violet-500 mx-auto mt-1}
+    .card{@apply rounded-md border border-white/10 bg-white/[.02] overflow-hidden p-4}
+    .ico{@apply w-[18px] h-[18px] fill-none stroke-current;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .stat{@apply flex items-center gap-4 p-5 bg-[#080b1c]}
+    .badge{@apply grid place-items-center shrink-0 w-10 h-10 rounded-lg text-white bg-gradient-to-br from-[#4f6bf5]/80 to-[#8b55ee]/80}
+    .stat b{@apply block text-white text-xl leading-tight}
+    input,textarea{@apply w-full rounded border border-white/15 bg-white/5 p-3 text-white focus:outline-violet-500}
+</style>
+
+<style>
+    #about{background:#080b1c}
+    #about .about-grid{max-width:1024px;margin:0 auto;padding:36px 24px;display:grid;gap:32px;align-items:center}
+    #about h2{margin-top:12px;font-size:22px;line-height:1.35;font-weight:600;color:#fff}
+    #about .about-text{margin-top:12px;max-width:330px;font-size:12px;line-height:1.6;color:#b9bccd}
+    #about .about-btn{display:inline-flex;align-items:center;gap:14px;margin-top:20px;height:32px;padding:0 17px;border:1px solid #cfd2e0;border-radius:6px;color:#fff;font-size:11px;font-weight:500}
+    #about .about-btn:hover{background:rgba(255,255,255,.08)}
+    #about svg.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    #about .about-btn svg.ico{width:14px;height:14px}
+    #about .stats{display:grid;grid-template-columns:1fr 1fr}
+    #about .stat{display:flex;align-items:center;gap:14px;padding:16px 8px;font-size:11px;color:#c3c6d6}
+    #about .stat:nth-child(even){border-left:1px solid #1c2038;padding-left:32px}
+    #about .stat:nth-child(n+3){border-top:1px solid #1c2038}
+    #about .stat b{display:block;font-size:20px;line-height:1.3;font-weight:600;color:#fff}
+    #about .badge{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:8px;color:#fff;background:linear-gradient(135deg,#8b63f6,#5b4fe0)}
+    #about .stat:nth-child(2) .badge{background:#343a8c}
+    #about .stat:nth-child(3) .badge{background:#141a3d;border:1px solid #39428a}
+    #about .stat:nth-child(4) .badge{background:linear-gradient(135deg,#5b7cf7,#4655d8)}
+    @media(min-width:768px){#about .about-grid{grid-template-columns:1fr 1fr}}
+    @media(min-width:1024px){#about .about-grid{padding-left:70px;padding-right:70px}}
+</style>
+
+<style>
+  #nav{display:flex;gap:30px;color:#fff}
+  #nav a:not(.hire){padding:4px 0;border-bottom:2px solid transparent}
+  #nav a.on:not(.hire){border-color:#8b5cf6}
+
+  @media (max-width:1023px){
+    #nav{position:fixed;z-index:1;top:0;bottom:0;right:0;box-sizing:border-box;width:min(300px,82vw);overflow-y:auto;flex-direction:column;gap:6px;padding:84px 18px 24px;background:#0b0f26;border-left:1px solid rgba(139,92,246,.3);border-radius:22px 0 0 22px;font-size:14px;transform:translateX(100%);visibility:hidden;transition:transform .3s,visibility .3s,box-shadow .3s}
+    #nav.open{transform:none;visibility:visible;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
+    #nav a:not(.hire){padding:11px 16px;border:0;border-radius:10px}
+    #nav a.on:not(.hire){background:rgba(139,92,246,.18);color:#c4b5fd}
+    #nav .hire{flex:none;margin-top:auto;height:40px}
+  }
+</style>
+
+</head>
+<body>
+<svg class="hidden">
+  <symbol id="i-exp" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14q4 4 8 0M9 9h.01M15 9h.01"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4q0 5 4 5M17 6h3q0 5-4 5M12 14v5M8 20h8"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3h4l2 5-3 2q2 4 6 6l2-3 5 2v4q-1 2-3 2C10 20 4 13 3 5q0-2 2-2z"/></symbol>
+  <symbol id="i-insta" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></symbol>
+  <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3q8 9 0 18-8-9 0-18"/></symbol>
+</svg>
+
+<header class="sticky top-0 z-30 bg-[#050716] border-b border-white/5">
+  <div class="wrap h-[69px] flex items-center justify-between">
+    <a href="#home" class="text-white font-semibold text-base"><b class="text-violet-500 text-lg mr-2">&lt;/&gt;</b>{{ profile.display_name|default:"CodeCraft" }}</a>
+    <nav id="nav">
+      <a href="#home">Home</a><a href="#about">About</a>{% if skills %}<a href="#skills">Skills</a>{% endif %}<a href="#projects">Projects</a>{% if services %}<a href="#services">Services</a>{% endif %}<a href="#contact">Contact</a>
+      <a href="#contact" class="hire btn fill lg:!hidden">Hire Me ↗</a>
+    </nav>
+    <a href="#contact" class="btn fill !hidden lg:!inline-flex !h-[30px]">Hire Me ↗</a>
+    <button id="menu" type="button" class="relative z-10 w-9 h-9 lg:hidden text-2xl leading-none text-white" aria-label="Menu" aria-controls="nav" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main>
+<section id="home" class="wrap grid md:grid-cols-2 md:h-[435px]">
+  <div class="py-12 relative z-10">
+    <span class="tag chip">I'm a web developer</span>
+    <h1 class="text-white font-bold mt-4 leading-tight"><span class="block text-[44px]">Hi, I’m <span class="text-violet-500">{{ profile.display_name|default:"Alex" }}</span></span><span class="text-[28px] md:text-[34px] md:whitespace-nowrap">I build things for the web.</span></h1>
+    <p class="mt-3 text-[13px] max-w-[360px]">{{ profile.bio|default:"I'm a passionate web developer specializing in building exceptional digital experiences with modern technologies." }}</p>
+    <div class="flex flex-wrap gap-4 mt-6"><a href="#projects" class="btn fill">View My Work ↗</a>{% if profile.cv %}<a href="{{ profile.cv.url }}" class="btn line" download>Download CV ⤓</a>{% endif %}</div>
+    <p class="mt-8 text-[10px] font-semibold text-slate-400">TECHNOLOGIES I WORK WITH</p>
+    <div id="tech" class="flex flex-wrap gap-[22px] mt-3"></div>
+  </div>
+  <div class="relative h-[400px] md:h-full">
+    <div class="absolute left-6 top-10 w-[320px] max-w-full aspect-square rounded-full bg-gradient-to-b from-[#8b6cf6] via-[#3b2a8c] to-[#050716]"></div>
+    <div class="absolute right-0 top-14 w-16 h-14 bg-[radial-gradient(#64748b_1px,transparent_1.5px)] [background-size:11px_11px]"></div>
+    {% if profile.avatar %}<img src="{{ profile.avatar.url }}" alt="Portrait of {{ profile.display_name }}" class="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-full object-contain object-bottom">{% endif %}
+    <svg class="hidden md:block absolute -left-6 bottom-10 w-14 h-20 fill-none stroke-slate-300" viewBox="0 0 56 80" aria-hidden="true"><path d="M44 74C28 70 24 52 36 50s14 16-2 16C10 66 0 34 36 8M26 9l11-2-3 11"/></svg>
+    <div class="hidden sm:block absolute right-0 lg:right-[-30px] top-[170px] w-[172px] rounded-md border border-white/20 bg-[#0c0f1f]/95 text-[9px]">
+      <div class="flex justify-between px-3 py-1 border-b border-white/10">&lt;/&gt; Code <span class="text-green-400">●</span></div>
+<pre class="p-3 whitespace-pre-wrap font-mono leading-[1.8]"><b class="text-violet-400">const</b> developer = {
+  name: <i class="not-italic text-orange-300">"{{ profile.display_name|default:'Alex' }}"</i>,
+  skills: [<i class="not-italic text-orange-300">"HTML", "CSS",
+    "JavaScript", "React"</i>],
+  passion: <i class="not-italic text-orange-300">"Building things
+    for the web"</i>
+};</pre>
+    </div>
+  </div>
+</section>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="ab-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/></symbol>
+  <symbol id="ab-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5m8-10l5 5-5 5M14 5l-4 14"/></symbol>
+  <symbol id="ab-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14q4 4 8 0M9 9v1m6-1v1"/></symbol>
+  <symbol id="ab-cup" viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4q0 5 4 5m8-5h4q0 5-4 5m-4 3v6m-4 0h8"/></symbol>
+  <symbol id="ab-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21q1-7 8-7t8 7"/></symbol>
+</svg>
+
+
+
+<section id="about">
+  <div class="about-grid">
+    <div>
+      <span class="tag chip">About me</span>
+      <h2>I’m passionate about<br>creating digital solutions</h2>
+      <p class="about-text">{{ profile.bio|default:"I help businesses and individuals bring their ideas to life through clean, efficient, and user-friendly code." }}</p>
+      <a href="#contact" class="about-btn">Learn More About Me <svg class="ico"><use href="#ab-user"/></svg></a>
+    </div>
+
+    <div class="stats">
+      {% if profile.years_experience or experience_items %}
+      <div class="stat"><span class="badge"><svg class="ico"><use href="#ab-cal"/></svg></span>
+        <p>{% if profile.years_experience %}<b>{{ profile.years_experience }}+</b>Years Experience{% else %}<b>{{ experience_items|length }}</b>Experience Highlights{% endif %}</p></div>
+      {% endif %}
+      {% if profile.projects_completed or projects %}
+      <div class="stat"><span class="badge"><svg class="ico"><use href="#ab-code"/></svg></span>
+        <p>{% if profile.projects_completed %}<b>{{ profile.projects_completed }}+</b>Projects Completed{% else %}<b>{{ projects|length }}</b>Featured Projects{% endif %}</p></div>
+      {% endif %}
+      {% if profile.happy_clients or services %}
+      <div class="stat"><span class="badge"><svg class="ico"><use href="#ab-smile"/></svg></span>
+        <p>{% if profile.happy_clients %}<b>{{ profile.happy_clients }}+</b>Happy Clients{% else %}<b>{{ services|length }}</b>Services{% endif %}</p></div>
+      {% endif %}
+      {% if profile.satisfaction or testimonials %}
+      <div class="stat"><span class="badge"><svg class="ico"><use href="#ab-cup"/></svg></span>
+        <p>{% if profile.satisfaction %}<b>{{ profile.satisfaction }}%</b>Client Satisfaction{% else %}<b>{{ testimonials|length }}</b>Testimonials{% endif %}</p></div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if skills %}
+<section id="skills" class="bg-[#5b3a9e] py-10 text-center [&_.tag]:text-violet-200 [&_.fill]:bg-none [&_.fill]:bg-violet-200">
+  <div class="wrap">
+    <span class="tag">My skills</span>
+    <h2 class="bar after:!bg-violet-200">Technologies I Master</h2>
+    <div id="bars" class="grid sm:grid-cols-2 md:grid-cols-3 gap-x-[60px] gap-y-4 mt-6 text-left"></div>
+  </div>
+</section>
+{% endif %}
+
+<section id="projects" class="alt"><div class="wrap py-4 text-center"><span class="tag">Featured projects</span><h2 class="bar">Some of My Recent Work</h2>
+  <div id="work" class="flex gap-8 overflow-x-auto snap-x snap-mandatory mt-3 text-left [scrollbar-width:none]">
+    {% for p in projects %}
+    <article class="card !p-0 snap-start shrink-0 w-[85%] sm:w-[calc((100%-64px)/3)]">
+      <div class="relative h-32 bg-gradient-to-br from-indigo-900 to-violet-700">{% if p.2 %}<img src="{{ p.2 }}" alt="" class="w-full h-full object-cover">{% endif %}<span class="absolute top-2 left-3 text-white [text-shadow:0_0_4px_#000]">{{ forloop.counter|stringformat:"02d" }}</span></div>
+      <div class="p-4"><b class="text-white">{{ p.0 }}</b><p class="text-[10px]">{{ p.1 }}</p><a href="#contact" class="block text-right text-[9px] text-indigo-400">View Project →</a></div>
+    </article>
+    {% endfor %}
+  </div>
+  <div id="dots" class="flex justify-center gap-2 mt-3"></div>
+</div></section>
+
+{% if experience_items %}
+<section id="experience" class="wrap py-9 text-center"><span class="tag">Experience</span><h2 class="bar">Professional Journey</h2>
+  <ul class="max-w-[600px] mx-auto text-left space-y-2 mt-3">{% for item in experience_items %}<li>▸ {{ item }}</li>{% endfor %}</ul></section>
+{% endif %}
+{% if services %}
+<section id="services" class="wrap py-9 text-center"><span class="tag">Services</span><h2 class="bar">Services I Provide</h2>
+  <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4 mt-3 text-left">{% for s in services %}<article class="card"><h3 class="text-white font-semibold text-sm">{{ s.0 }}</h3><p>{{ s.1 }}</p>{% if s.2 %}<b class="text-violet-400">From {{ s.2 }}</b>{% endif %}</article>{% endfor %}</div></section>
+{% endif %}
+{% if education_items %}
+<section id="education" class="wrap py-9 text-center"><span class="tag">Education</span><h2 class="bar">Education &amp; Certifications</h2>
+  <div class="grid sm:grid-cols-3 gap-4 mt-3 text-left">{% for e in education_items %}<article class="card"><h3 class="text-white font-semibold">{{ e.0 }}</h3><p>{{ e.1 }}</p><time class="text-violet-400">{{ e.2 }}</time></article>{% endfor %}</div></section>
+{% endif %}
+
+<section class="wrap py-5 grid md:grid-cols-[260px_330px_1fr] gap-9 items-start">
+  <div class="pt-3"><span class="tag">Let’s work together</span><h2>Have a project in mind?</h2><p class="text-[10px]">I’m always open to discussing new projects and opportunities. Let’s create something amazing together!</p><a href="#contact" class="btn fill mt-3 !h-7">Get In Touch ↗</a></div>
+  <div class="flex overflow-x-auto snap-x snap-mandatory gap-4 min-w-0">{% for t in testimonials %}
+    <figure class="card flex gap-4 shrink-0 w-full snap-start"><span class="text-6xl font-bold text-indigo-500 leading-none">“</span><div><blockquote class="text-[10px]">{{ t.quote }}</blockquote><figcaption class="flex items-center gap-3 mt-4"><span class="badge !w-8 !h-8 !rounded-full">{{ t.author_name|slice:":1" }}</span><span><b class="block text-white">{{ t.author_name }}</b>{{ t.author_title }}</span></figcaption></div></figure>
+  {% endfor %}</div>
+  <div class="pt-3 md:pl-6"><span class="tag">Follow me</span>
+    <div class="flex gap-5 my-3">
+      {% if profile.github %}<a href="https://github.com/{{ profile.github }}" aria-label="GitHub"><img class="w-5 h-5 invert" alt="" src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.16.0/icons/github/github-original.svg"></a>{% endif %}
+      {% if profile.linkedin %}<a href="https://linkedin.com/in/{{ profile.linkedin }}" aria-label="LinkedIn"><img class="w-5 h-5" alt="" src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.16.0/icons/linkedin/linkedin-original.svg"></a>{% endif %}
+      {% if profile.twitter %}<a href="https://x.com/{{ profile.twitter }}" aria-label="X" class="text-lg leading-5 text-white">𝕏</a>{% endif %}
+      {% if profile.instagram %}<a href="https://instagram.com/{{ profile.instagram }}" aria-label="Instagram" class="text-pink-500"><svg class="ico !w-5 !h-5"><use href="#i-insta"/></svg></a>{% endif %}
+      {% if profile.website %}<a href="{{ profile.website }}" aria-label="Website" class="text-sky-400"><svg class="ico !w-5 !h-5"><use href="#i-web"/></svg></a>{% endif %}
+    </div>
+    {% if profile.user.email %}<a class="flex items-center gap-3 mb-2 break-all" href="mailto:{{ profile.user.email }}"><svg class="ico shrink-0 text-indigo-400"><use href="#i-mail"/></svg>{{ profile.user.email }}</a>{% endif %}
+    {% if profile.store_phone %}<a class="flex items-center gap-3" href="tel:{{ profile.store_phone }}"><svg class="ico text-indigo-400"><use href="#i-phone"/></svg>{{ profile.store_phone }}</a>{% endif %}
+  </div>
+</section>
+
+<section id="contact" class="alt"><div class="wrap py-9 grid md:grid-cols-2 gap-10">
+  <div><span class="tag">Contact</span><h2>Send me a message</h2><p class="mt-2">Tell me what you’re building, your timeline and budget.</p></div>
+  <form id="form" class="grid gap-3" data-owner-email="{{ profile.user.email|default:'' }}">
+    <input name="name" placeholder="Your name" aria-label="Your name" required>
+    <input type="email" name="email" placeholder="Your email" aria-label="Your email" required>
+    <textarea name="message" rows="4" placeholder="Project details" aria-label="Project details" required></textarea>
+    <button class="btn fill" type="submit">Send Message ↗</button>
+  </form>
+  {% include 'portfolios/themes/_ai_chat_floating.html' %}
+</div></section>
+</main>
+
+<footer class="border-t border-white/10">
+  <div class="wrap py-3 flex flex-wrap justify-between gap-2 text-[10px]">
+    <span>© {% now "Y" %} Whosestore. All rights reserved.</span><span>Made with ❤️ by Whosestore 
+
+    </span>
+  </div>
+</footer>
+
+{# Platform link, moved from the old top bar so the header matches the design #}
+<a href="{% if request.user.is_authenticated %}{% url 'dashboard' %}{% else %}/{% endif %}" class="fixed left-3 bottom-3 z-40 flex items-center gap-2 rounded-full bg-white text-gray-900 pl-1 pr-3 py-1 font-semibold shadow-lg"><span class="grid place-items-center w-6 h-6 rounded-full bg-yellow-400">W</span>{% if request.user.is_authenticated %}Dashboard{% else %}Create your page{% endif %}</a>
+
+{{ skills|json_script:"skills-data" }}
+<script>
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const ICON = {'html':'html5/html5','css':'css3/css3','javascript':'javascript/javascript','typescript':'typescript/typescript','react':'react/react','react.js':'react/react','next.js':'nextjs/nextjs','node.js':'nodejs/nodejs','tailwind css':'tailwindcss/tailwindcss','git':'git/git','python':'python/python','django':'django/django','flask':'flask/flask'};
+  const icon = (n, size) => { const key = n.trim().toLowerCase(), k = ICON[key]; return k ? `<img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.16.0/icons/${k}-original.svg" alt="" title="${esc(n)}" width="${size}" height="${size}" class="${['next.js','flask'].includes(key) ? 'invert' : ''}">` : '<span></span>'; };
+
+  $('#tech').innerHTML = ['HTML','CSS','JavaScript','TypeScript','React','Node.js','Git'].map(n => icon(n, 28)).join('');
+
+  let skills = JSON.parse($('#skills-data').textContent) || [];
+  if (typeof skills === 'string') skills = skills ? JSON.parse(skills) : [];
+  const bars = $('#bars');
+  if (bars) {
+    bars.innerHTML = skills.map(s => { const [n, v] = s.split(':'), pct = parseInt(v) || 0; return `<div class="grid grid-cols-[20px_1fr] gap-x-3 items-center">${icon(n, 20)}<p class="flex justify-between text-white"><b>${esc(n)}</b><span class="text-[10px]">${pct ? pct + '%' : ''}</span></p>${pct ? `<div class="col-start-2 h-[5px] rounded bg-white/10"><div class="fill h-full rounded" style="width:${Math.min(pct, 100)}%"></div></div>` : ''}</div>`; }).join('');
+    // Fill top to bottom, then across, as in the design
+    const wide = matchMedia('(min-width:768px)');
+    const flow = () => { bars.style.gridAutoFlow = wide.matches ? 'column' : ''; bars.style.gridTemplateRows = wide.matches ? `repeat(${Math.ceil(skills.length / 3)},auto)` : ''; };
+    wide.addEventListener('change', flow); flow();
+  }
+
+  const work = $('#work'), dots = $('#dots');
+  const pages = () => Math.ceil((work.scrollWidth - 1) / work.clientWidth);
+  const mark = () => { const i = Math.round(work.scrollLeft / work.clientWidth); [...dots.children].forEach((d, j) => d.classList.toggle('!bg-violet-500', i === j)); };
+  const build = () => { dots.innerHTML = ''; if (pages() > 1) for (let i = 0; i < pages(); i++) { const b = document.createElement('button'); b.className = 'w-2 h-2 rounded-full bg-white/20'; b.ariaLabel = 'Projects page ' + (i + 1); b.onclick = () => work.scrollTo({left: i * work.clientWidth, behavior: 'smooth'}); dots.append(b); } mark(); };
+  work.addEventListener('scroll', mark); addEventListener('resize', build); build();
+
+  const nav = $('#nav'), menu = $('#menu');
+  menu.onclick = () => menu.setAttribute('aria-expanded', !nav.classList.toggle('hidden'));
+  nav.onclick = () => { nav.classList.add('hidden'); menu.setAttribute('aria-expanded', false); };
+  const spy = () => { let c = 'home'; document.querySelectorAll('section[id]').forEach(s => { if (s.getBoundingClientRect().top < 200) c = s.id; }); [...nav.children].forEach(a => { a.className = 'border-b-2 py-1 ' + (a.hash === '#' + c ? 'border-violet-500' : 'border-transparent'); }); };
+  addEventListener('scroll', spy); spy();
+
+  $('#form').onsubmit = e => {
+    e.preventDefault();
+    const d = new FormData(e.target);
+    location.href = `mailto:${e.target.dataset.ownerEmail}?subject=${encodeURIComponent('Project enquiry from ' + d.get('name'))}&body=${encodeURIComponent(d.get('message') + '\n\n' + d.get('email'))}`;
+  };
+
+  const nav = $('#nav'), menu = $('#menu');
+  const setMenu = open => {
+    nav.classList.toggle('open', open);
+    menu.setAttribute('aria-expanded', open);
+    menu.textContent = open ? '✕' : '☰';
+  };
+  menu.onclick = () => setMenu(!nav.classList.contains('open'));
+  nav.onclick = e => { if (e.target.closest('a')) setMenu(false); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+  document.addEventListener('click', e => {
+    if (nav.classList.contains('open') && !nav.contains(e.target) && !menu.contains(e.target)) {
+      e.preventDefault();
+      setMenu(false);
+    }
+  }, true);
+
+  const spy = () => {
+    let c = 'home';
+    document.querySelectorAll('section[id]').forEach(s => { if (s.getBoundingClientRect().top < 200) c = s.id; });
+    nav.querySelectorAll('a:not(.hire)').forEach(a => a.classList.toggle('on', a.hash === '#' + c));
+  };
+  addEventListener('scroll', spy); spy();
+</script>
+</body>
+</html>

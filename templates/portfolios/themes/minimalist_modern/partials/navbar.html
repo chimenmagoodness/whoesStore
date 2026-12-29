@@ -1,0 +1,92 @@
+{# Put this font link in <head> #}
+<link href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@700&family=Roboto:wght@300;400&display=swap" rel="stylesheet">
+
+<style>
+  .mm-nav{position:relative;background:#fff;border:0;box-shadow:none;margin:0;padding:0}
+  .mm-nav .mm-nav-container{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;max-width:980px;height:90px;margin:0 auto;padding:0 24px}
+  .mm-nav .mm-nav-brand{font:700 32px/1 'PT Serif',serif;color:#fdb913;text-decoration:none}
+  .mm-nav .mm-nav-menu{display:flex;align-items:center;gap:4px;margin:0;padding:0;list-style:none}
+  .mm-nav .mm-nav-link{display:block;padding:8px 17px;font:300 16px/1.4 'Roboto',sans-serif;color:#8a8a8a;text-decoration:none}
+  .mm-nav .mm-nav-link:hover,.mm-nav .mm-nav-link.is-active{color:#fdb913;background:transparent}
+  .mm-nav .mm-nav-cta{margin-left:32px;padding:9px 23px;border-radius:5px;background:#fdb913;color:#fff;font-size:18px}
+  .mm-nav .mm-nav-cta:hover,.mm-nav .mm-nav-cta.is-active{background:#e5a50a;color:#fff}
+  .mm-nav .mm-nav-toggle{display:none}
+
+  @media(max-width:768px){
+    .mm-nav .mm-nav-toggle{display:flex;flex-direction:column;gap:5px;padding:10px;background:none;border:0;cursor:pointer}
+    .mm-nav .mm-nav-toggle-bar{width:24px;height:2px;background:#333}
+    .mm-nav .mm-nav-menu{display:none;position:absolute;top:100%;left:0;right:0;z-index:20;flex-direction:column;align-items:stretch;padding:12px 24px;background:#fff;box-shadow:0 10px 20px rgba(0,0,0,.08);transform:none;opacity:1;visibility:visible}
+    .mm-nav .mm-nav-menu.is-open{display:flex}
+    .mm-nav .mm-nav-cta{margin:8px 0 0;text-align:center}
+  }
+
+  @media(max-width:768px){
+    .mm-nav .mm-nav-container{height:72px;padding:0 20px}
+    .mm-nav .mm-nav-brand{font-size:26px}
+
+    .mm-nav .mm-nav-toggle{position:relative;z-index:102;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:#f6f6f4;cursor:pointer}
+    .mm-nav .mm-nav-toggle-bar{width:20px;height:2px;border-radius:2px;background:#1f1f1f;transition:transform .3s,opacity .2s}
+    .mm-nav .mm-nav-toggle[aria-expanded="true"] .mm-nav-toggle-bar:nth-child(1){transform:translateY(7px) rotate(45deg)}
+    .mm-nav .mm-nav-toggle[aria-expanded="true"] .mm-nav-toggle-bar:nth-child(2){opacity:0}
+    .mm-nav .mm-nav-toggle[aria-expanded="true"] .mm-nav-toggle-bar:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+    .mm-nav .mm-nav-menu{position:fixed;z-index:101;top:10px;right:10px;bottom:10px;left:auto;display:flex;flex-direction:column;align-items:stretch;gap:4px;box-sizing:border-box;width:min(320px,calc(100vw - 20px));margin:0;padding:86px 16px 16px;overflow-y:auto;background:#fff;border:0;border-radius:24px;box-shadow:none;opacity:1;visibility:hidden;transform:translateX(calc(100% + 20px));transition:transform .4s cubic-bezier(.22,1,.36,1),visibility .4s,box-shadow .4s}
+    .mm-nav .mm-nav-menu.is-open{visibility:visible;transform:none;box-shadow:0 0 0 100vmax rgba(17,17,17,.4)}
+
+    .mm-nav .mm-nav-menu li{opacity:0;transform:translateX(16px);transition:opacity .3s,transform .3s}
+    .mm-nav .mm-nav-menu.is-open li{opacity:1;transform:none}
+    .mm-nav .mm-nav-menu.is-open li:nth-child(2){transition-delay:.05s}
+    .mm-nav .mm-nav-menu.is-open li:nth-child(3){transition-delay:.1s}
+    .mm-nav .mm-nav-menu.is-open li:nth-child(4){transition-delay:.15s}
+    .mm-nav .mm-nav-menu.is-open li:nth-child(5){transition-delay:.2s}
+
+    .mm-nav .mm-nav-link{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;border-radius:14px;font:400 17px/1.4 'Roboto',sans-serif;color:#1f1f1f}
+    .mm-nav .mm-nav-link::after{content:'→';color:#bbb}
+    .mm-nav .mm-nav-link:hover,.mm-nav .mm-nav-link.is-active{background:#fff6dd;color:#1f1f1f}
+
+    .mm-nav .mm-nav-menu li:has(.mm-nav-cta){margin-top:auto}{margin-bottom:60px}
+    .mm-nav .mm-nav-cta{justify-content:center;margin:0;padding:14px;border-radius:14px;background:#fdb913;font-size:16px}
+    .mm-nav .mm-nav-cta::after{content:none}
+    .mm-nav .mm-nav-cta:hover{background:#e5a50a}
+  }
+</style>
+{# ===== NAV ===== #}
+<nav class="mm-nav" role="navigation" aria-label="Portfolio navigation">
+  <div class="mm-nav-container">
+    <a href="#" class="mm-nav-brand" aria-label="Go to top">
+      <span class="mm-nav-name">{{ profile.display_name|default:profile.username_slug }}</span>
+    </a>
+
+    <button class="mm-nav-toggle" aria-expanded="false" aria-controls="mm-nav-menu" aria-label="Toggle navigation menu">
+      <span class="mm-nav-toggle-bar"></span>
+      <span class="mm-nav-toggle-bar"></span>
+      <span class="mm-nav-toggle-bar"></span>
+    </button>
+
+    <ul id="mm-nav-menu" class="mm-nav-menu" role="menubar">
+      <li role="none"><a href="#mm-hero" class="mm-nav-link mm-nav-home" role="menuitem">Home</a></li>
+      <li role="none"><a href="#mm-about" class="mm-nav-link" role="menuitem">About Me</a></li>
+      <li role="none"><a href="#mm-projects" class="mm-nav-link" role="menuitem">Projects</a></li>
+      <li role="none"><a href="#mm-experience" class="mm-nav-link" role="menuitem">Experience</a></li>
+      {% if profile.store_phone or profile.user.email %}<li role="none"><a href="#mm-contact" class="mm-nav-link mm-nav-cta" role="menuitem">Hire Me</a></li>{% endif %}
+    </ul>
+  </div>
+</nav>
+
+
+<script>
+  (() => {
+    const toggle = document.querySelector('.mm-nav-toggle');
+    const menu = document.getElementById('mm-nav-menu');
+    const setMenu = open => {
+      menu.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', open);
+    };
+    toggle.addEventListener('click', () => setMenu(!menu.classList.contains('is-open')));
+    document.addEventListener('click', e => {
+      if (toggle.contains(e.target)) return;
+      if (!menu.contains(e.target) || e.target.closest('a')) setMenu(false);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+  })();
+</script>

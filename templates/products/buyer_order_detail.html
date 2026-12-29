@@ -8,8 +8,7 @@
 
   <!-- Breadcrumbs & Header -->
   <div class="flex items-center justify-between mb-8">
-    <a href="{% url 'buyer_purchases' %}?email={{ order.buyer_email }}"
-       class="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-800 transition-colors">
+    <a href="{{ back_url }}" class="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-800 transition-colors">
       <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to My Purchases
     </a>
 

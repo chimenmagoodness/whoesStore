@@ -71,8 +71,8 @@
           {% if current_plan == 'free' %}<div class="mt-7 rounded-full bg-yellow-100 px-4 py-3 text-center text-sm font-extrabold text-yellow-950">You’re on this plan</div>{% else %}<p class="mt-7 rounded-full border border-yellow-200 px-4 py-3 text-center text-sm font-semibold text-gray-600">Included with every account</p>{% endif %}
         {% elif not user.is_authenticated %}
           <a class="mt-7 block rounded-full bg-yellow-400 px-5 py-3.5 text-center text-sm font-extrabold text-gray-950 shadow-sm transition hover:bg-yellow-500" href="{% url 'login' %}?next={% url 'subscription_plans' %}">Get started</a>
-        {% elif user.profile.account_type != 'seller' %}
-          <p class="mt-7 rounded-2xl bg-white/70 p-3 text-center text-xs text-gray-700">Creator subscriptions are available for seller accounts.</p>
+        {% elif user.profile.account_type != 'seller' and user.profile.account_type != 'professional' %}
+          <p class="mt-7 rounded-2xl bg-white/70 p-3 text-center text-xs text-gray-700">Creator subscriptions are available for seller and professional accounts.</p>
         {% else %}
           <div class="mt-7">
             {% if item.monthly_configured %}

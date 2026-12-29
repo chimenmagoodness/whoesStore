@@ -26,15 +26,15 @@
 
   <!-- Filter tabs -->
   <div class="flex items-center gap-2 mb-6 border-b border-yellow-200 pb-3 text-xs">
-    <a href="{% url 'chat:seller_inbox' %}"
+    <a href="{% url 'seller_inbox' %}"
        class="font-bold px-3.5 py-1.5 rounded-xl transition-colors {% if filter_status == 'all' %}bg-yellow-400 text-gray-950{% else %}text-gray-600 hover:bg-yellow-100{% endif %}">
       All Conversations ({{ profile.conversations.count }})
     </a>
-    <a href="{% url 'chat:seller_inbox' %}?status=open"
+    <a href="{% url 'seller_inbox' %}?status=open"
        class="font-bold px-3.5 py-1.5 rounded-xl transition-colors {% if filter_status == 'open' %}bg-yellow-400 text-gray-950{% else %}text-gray-600 hover:bg-yellow-100{% endif %}">
       Active / Open ({{ open_count }})
     </a>
-    <a href="{% url 'chat:seller_inbox' %}?status=resolved"
+    <a href="{% url 'seller_inbox' %}?status=resolved"
        class="font-bold px-3.5 py-1.5 rounded-xl transition-colors {% if filter_status == 'resolved' %}bg-yellow-400 text-gray-950{% else %}text-gray-600 hover:bg-yellow-100{% endif %}">
       Resolved
     </a>

@@ -1,10 +1,9 @@
 import os
 import csv
-import json
 from decimal import Decimal
 from datetime import date, timedelta
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
@@ -12,13 +11,16 @@ from django.views.decorators.http import require_POST
 from django.conf import settings
 from django.db.models import Avg, Case, CharField, Count, Exists, F, OuterRef, Q, Sum, When
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from .models import Product, ProductOption, ProductImage, Order, Review, CustomInvoice, ProductBookmark, ProductSearchEvent
 from .order_utils import save_product_options
 from .forms import ProductForm, CheckoutForm, ReviewForm, CustomInvoiceForm
-from payments.models import PaystackPayment
 from chat.models import Conversation
+from payments.models import PaystackPayment
 from accounts.models import PlatformSettings
 from accounts.access import buyer_required, seller_required
+import json
 
 
 # ── Product Management ──────────────────────────────────────────────
@@ -640,6 +642,24 @@ def export_sales_csv_view(request):
 
 # ── Buyer Purchases & Order Monitoring ──────────────────────────────
 
+def _safe_back_url(request, fallback_name):
+    """Use only same-site referrers for back navigation; otherwise use a named fallback."""
+    from django.urls import reverse
+
+    referrer = request.META.get('HTTP_REFERER', '')
+    if referrer and url_has_allowed_host_and_scheme(
+        referrer,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        parts = urlsplit(referrer)
+        safe_query = urlencode(
+            [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True) if key.casefold() != 'email'],
+        )
+        return urlunsplit((parts.scheme, parts.netloc, parts.path, safe_query, parts.fragment))
+    return reverse(fallback_name)
+
+
 def _buyer_orders(user):
     """Orders belonging to a buyer account.
 
@@ -661,6 +681,8 @@ def buyer_purchases_view(request):
     Dedicated buyer portal to search, monitor, and view all orders
     associated with their email.
     """
+    if request.GET.get('email'):
+        return redirect('buyer_purchases')
     email_query = request.user.email.strip()
     orders = _buyer_orders(request.user).filter(
         is_paid=True,
@@ -669,6 +691,7 @@ def buyer_purchases_view(request):
     context = {
         'orders': orders,
         'email_query': email_query,
+        'back_url': _safe_back_url(request, 'buyer_dashboard'),
     }
     return render(request, 'products/buyer_purchases.html', context)
 
@@ -691,6 +714,7 @@ def buyer_order_detail_view(request, token):
         'seller': seller,
         'review_form': review_form,
         'existing_review': existing_review,
+        'back_url': _safe_back_url(request, 'buyer_purchases'),
     }
     return render(request, 'products/buyer_order_detail.html', context)
 
@@ -1008,12 +1032,25 @@ def buyer_payments_view(request):
 
 @buyer_required
 def buyer_conversations_view(request):
-    """Buyer messages & conversations page."""
+    """Buyer messages page, including visitor chats for professional owners."""
     email = _get_buyer_email(request)
     conversations = []
-    if email:
-        conversations = Conversation.objects.filter(buyer_email__iexact=email).select_related('seller', 'product').order_by('-updated_at')
-    return render(request, _buyer_hub_template(request, 'professional/conversations.html', 'buyer/conversations.html'), {'email': email, 'conversations': conversations, 'current': 'buyer_conversations'})
+    if request.user.profile.account_type == 'professional':
+        conversations = Conversation.objects.filter(
+            Q(buyer_email__iexact=email) | Q(seller=request.user.profile),
+        ).select_related('seller', 'product').order_by('-updated_at')
+    elif email:
+        conversations = Conversation.objects.filter(
+            buyer_email__iexact=email,
+        ).select_related('seller', 'product').order_by('-updated_at')
+    context = {
+        'email': email,
+        'conversations': conversations,
+        'current': 'buyer_conversations',
+    }
+    if request.user.profile.account_type == 'professional':
+        context.update({'professional_messages': True, 'profile': request.user.profile})
+    return render(request, _buyer_hub_template(request, 'professional/conversations.html', 'buyer/conversations.html'), context)
 
 
 @buyer_required

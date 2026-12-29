@@ -1,0 +1,16 @@
+<!-- home.html -->
+{% extends "portfolios/themes/dark_modern/base.html" %}
+
+{% block title %}{{ profile.display_name }} — Professional Portfolio{% endblock %}
+{% block meta_description %}{{ profile.bio|truncatewords:30|default:profile.display_name }} — Professional portfolio showcasing skills, projects, and experience{% endblock %}
+
+{% block content %}
+{% include 'portfolios/themes/dark_modern/partials/hero.html' %}
+{% if profile.bio or profile.experience or skills %}{% include 'portfolios/themes/dark_modern/partials/about.html' %}{% endif %}
+{% if skills %}{% include 'portfolios/themes/dark_modern/partials/expertise.html' %}{% endif %}
+{% if projects %}{% include 'portfolios/themes/dark_modern/partials/projects.html' %}{% endif %}
+{% if experience_items %}{% include 'portfolios/themes/dark_modern/partials/experience.html' %}{% endif %}
+{% if services %}{% include 'portfolios/themes/dark_modern/partials/services.html' %}{% endif %}
+{% if testimonials %}{% include 'portfolios/themes/dark_modern/partials/testimonials.html' %}{% endif %}
+{% include 'portfolios/themes/dark_modern/partials/contact.html' %}
+{% endblock %}

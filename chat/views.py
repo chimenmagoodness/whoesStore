@@ -4,12 +4,12 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, JsonResponse, HttpResponseBadRequest
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from django.core.mail import send_mail
 from django.conf import settings
 from django.core.cache import cache
 from accounts.models import UserProfile
-from accounts.access import seller_required
+from accounts.access import seller_required, creator_required
 from products.models import Product, ProductBookmark, Order
 from .models import Conversation, ChatMessage, AssistantConfiguration, StoreFAQ
 from .forms import MessageForm
@@ -20,6 +20,11 @@ from .ai_assistant import (
     find_saved_answer,
     recommendations_need_confirmation,
     ai_configuration_for,
+)
+from .resolution_engine import (
+    log_knowledge_gap,
+    detect_intent,
+    LEVEL4,
 )
 
 
@@ -41,6 +46,40 @@ def _buyer_conversation_or_404(request, token):
         buyer_token=token,
         buyer_email__iexact=request.user.email,
     )
+
+
+@login_required
+@require_POST
+def buyer_typing_ping_view(request, token):
+    conversation = _buyer_conversation_or_404(request, token)
+    cache.set(f'chat:typing:{conversation.pk}:buyer', True, timeout=6)
+    return JsonResponse({'status': 'ok'})
+
+
+@login_required
+@require_GET
+def buyer_typing_status_view(request, token):
+    conversation = _buyer_conversation_or_404(request, token)
+    return JsonResponse({
+        'typing': bool(cache.get(f'chat:typing:{conversation.pk}:seller')),
+    })
+
+
+@creator_required
+@require_POST
+def seller_typing_ping_view(request, pk):
+    conversation = get_object_or_404(Conversation, pk=pk, seller=request.user.profile)
+    cache.set(f'chat:typing:{conversation.pk}:seller', True, timeout=6)
+    return JsonResponse({'status': 'ok'})
+
+
+@creator_required
+@require_GET
+def seller_typing_status_view(request, pk):
+    conversation = get_object_or_404(Conversation, pk=pk, seller=request.user.profile)
+    return JsonResponse({
+        'typing': bool(cache.get(f'chat:typing:{conversation.pk}:buyer')),
+    })
 
 
 def _start_or_resume_chat(request, seller, product, order, initial_message=None,
@@ -197,6 +236,7 @@ def start_profile_ai_chat_view(request):
 
     # Resume existing conversation by buyer token stored in session
     conversation = None
+    welcome_text = ''
     if conversation_id:
         conversation = Conversation.objects.filter(
             seller=profile,
@@ -212,12 +252,12 @@ def start_profile_ai_chat_view(request):
             subject='Portfolio AI Chat',
             ai_enabled=True,
         )
-        # Store welcome message
+        welcome_text = assistant.welcome_message or f"Hi! I'm {assistant.assistant_name}. Ask me anything about {profile.display_name}'s experience, skills, or projects."
         ChatMessage.objects.create(
             conversation=conversation,
             sender_type='ai',
             sender_name=assistant.assistant_name,
-            content=assistant.welcome_message or f"Hi! I'm {assistant.assistant_name}. Ask me anything about {profile.display_name}'s experience, skills, or projects.",
+            content=welcome_text,
         )
 
     if message:
@@ -254,6 +294,19 @@ def start_profile_ai_chat_view(request):
             recommendations = []
 
         if unanswered and assistant.human_handoff:
+            log_knowledge_gap(
+                conversation,
+                message,
+                type('Result', (), {
+                    'sources_searched': '',
+                    'missing_info': '',
+                    'resolution_attempts': '',
+                    'escalation_reason': 'AI could not resolve after Levels 1-3 investigation.',
+                    'should_escalate': True,
+                    'level': LEVEL4,
+                })(),
+                detected_intent=detect_intent(message),
+            )
             conversation.handoff_requested = True
             conversation.ai_enabled = False
             conversation.save(update_fields=['handoff_requested', 'ai_enabled', 'updated_at'])
@@ -274,9 +327,142 @@ def start_profile_ai_chat_view(request):
             ai_message.recommended_products.set(recommendations)
 
     return JsonResponse({
-        'message': ai_text if message else None,
+        'message': ai_text if message else welcome_text,
+        'sender_name': assistant.assistant_name,
         'conversation_id': str(conversation.buyer_token),
         'welcome': not message,
+    })
+
+
+@require_POST
+def chat_profile_send_view(request, token):
+    """Send a message in a profile AI chat conversation (guest accessible via token)."""
+    import json
+    conversation = get_object_or_404(Conversation, buyer_token=token)
+    profile = conversation.seller
+    assistant = ai_configuration_for(profile)
+    if not assistant or not assistant.enabled:
+        return JsonResponse({'error': 'AI assistant is not available for this profile'}, status=404)
+
+    try:
+        data = json.loads(request.body.decode() or '{}')
+    except json.JSONDecodeError:
+        data = {}
+    content = (data.get('content') or '').strip()
+    action = data.get('action')
+    if action == 'handoff':
+        if not profile.can_receive_message():
+            return JsonResponse({'error': 'This store has reached its message limit.'}, status=403)
+        conversation.handoff_requested = True
+        conversation.ai_enabled = False
+        conversation.save(update_fields=['handoff_requested', 'ai_enabled', 'updated_at'])
+        ChatMessage.objects.create(
+            conversation=conversation,
+            sender_type='buyer',
+            sender_name=conversation.buyer_name,
+            content='The visitor requested a direct conversation with you.',
+        )
+        _notify_owner_handoff(conversation, 'The visitor requested a direct conversation with you.')
+        return JsonResponse({'status': 'ok', 'handoff': True})
+    if action == 'switch_to_ai':
+        conversation.ai_enabled = True
+        conversation.handoff_requested = False
+        conversation.save(update_fields=['ai_enabled', 'handoff_requested', 'updated_at'])
+        ChatMessage.objects.create(
+            conversation=conversation,
+            sender_type='ai',
+            sender_name=assistant.assistant_name,
+            content="I'm back! How can I help you?",
+        )
+        return JsonResponse({'status': 'ok', 'switched_to_ai': True})
+    if not content:
+        return JsonResponse({'error': 'Message is required.'}, status=400)
+    if len(content) > 4000:
+        return JsonResponse({'error': 'Messages must be 4,000 characters or fewer.'}, status=400)
+    rate_key = f'chat:profile:{conversation.pk}'
+    from django.core.cache import cache
+    cache.add(rate_key, 0, timeout=3600)
+    if cache.incr(rate_key) > 30:
+        return JsonResponse({'error': 'Too many messages. Please wait before sending more.'}, status=429)
+    if not profile.can_receive_message(additional=2):
+        return JsonResponse({'error': 'This profile has reached its free-plan message limit.'}, status=403)
+    ChatMessage.objects.create(
+        conversation=conversation,
+        sender_type='buyer',
+        sender_name=conversation.buyer_name,
+        content=content,
+    )
+    try:
+        ai_text, unanswered, recommendations = generate_ai_reply_with_recommendations(
+            conversation, content, use_saved_answers=True,
+        )
+    except Exception as exc:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error('AI reply failed for profile chat: %s', exc, exc_info=True)
+        ai_text = "I'm having trouble answering right now. Please try again later."
+        unanswered = False
+        recommendations = []
+    if unanswered and assistant.human_handoff:
+        log_knowledge_gap(
+            conversation,
+            content,
+            type('Result', (), {
+                'sources_searched': '',
+                'missing_info': '',
+                'resolution_attempts': '',
+                'escalation_reason': 'AI could not resolve after Levels 1-3 investigation.',
+                'should_escalate': True,
+                'level': LEVEL4,
+            })(),
+            detected_intent=detect_intent(content),
+        )
+        conversation.handoff_requested = True
+        conversation.ai_enabled = False
+        conversation.save(update_fields=['handoff_requested', 'ai_enabled', 'updated_at'])
+        ai_text = "I've let the profile owner know you'd like to speak with them. They can reply here when available."
+    ai_message = ChatMessage.objects.create(
+        conversation=conversation,
+        sender_type='ai',
+        sender_name=assistant.assistant_name,
+        content=ai_text,
+        recommendations_pending=bool(
+            recommendations
+            and recommendations_need_confirmation(ai_text)
+            and not conversation.handoff_requested
+        ),
+    )
+    if recommendations and not conversation.handoff_requested:
+        ai_message.recommended_products.set(recommendations)
+    return JsonResponse({
+        'status': 'ok',
+        'conversation_id': str(conversation.buyer_token),
+        'ai_message': {
+            'content': ai_message.content,
+            'sender_name': ai_message.sender_name,
+            'created_at': ai_message.created_at.strftime('%H:%M'),
+        },
+        'handoff': conversation.handoff_requested,
+    })
+
+
+def chat_profile_messages_view(request, token):
+    """Return message history for a profile AI chat conversation (guest accessible via token)."""
+    conversation = get_object_or_404(Conversation, buyer_token=token)
+    messages_qs = conversation.messages.order_by('created_at')
+    data = []
+    for msg in messages_qs:
+        data.append({
+            'sender_type': msg.sender_type,
+            'sender_name': msg.sender_name,
+            'content': msg.content,
+            'created_at': msg.created_at.strftime('%H:%M'),
+        })
+    return JsonResponse({
+        'conversation_id': str(conversation.buyer_token),
+        'handoff_requested': conversation.handoff_requested,
+        'ai_enabled': conversation.ai_enabled,
+        'messages': data,
     })
 
 
@@ -346,6 +532,8 @@ def buyer_send_message_view(request, token):
     )
 
     if not content and not referenced_product:
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'error': 'Write a message before sending.'}, status=400)
         return redirect('buyer_chat', token=token)
     if len(content) > 4000:
         return JsonResponse({'error': 'Messages must be 4,000 characters or fewer.'}, status=400)
@@ -480,7 +668,22 @@ def buyer_send_message_view(request, token):
         buyer_message.is_unanswered = unanswered
         buyer_message.save(update_fields=['is_unanswered'])
         saved_answer = find_saved_answer(conversation.seller, content)
-        if not saved_answer and assistant.human_handoff and _needs_handoff(content, ai_text):
+        # Level 4 — genuine escalation need: log the knowledge gap and hand off.
+        # Ordinary questions are resolved at Levels 1-3 and never reach here.
+        if unanswered and assistant.human_handoff:
+            log_knowledge_gap(
+                conversation,
+                content,
+                type('Result', (), {
+                    'sources_searched': '',
+                    'missing_info': '',
+                    'resolution_attempts': '',
+                    'escalation_reason': 'AI could not resolve after Levels 1-3 investigation.',
+                    'should_escalate': True,
+                    'level': LEVEL4,
+                })(),
+                detected_intent=detect_intent(content),
+            )
             conversation.handoff_requested = True
             conversation.ai_enabled = False
             conversation.save(update_fields=['handoff_requested', 'ai_enabled', 'updated_at'])
@@ -561,7 +764,7 @@ def _notify_owner_handoff(conversation, reason):
     )
 
 
-@seller_required
+@creator_required
 def seller_inbox_view(request):
     """Seller's messages inbox in the dashboard."""
     profile = request.user.profile
@@ -577,16 +780,52 @@ def seller_inbox_view(request):
         'conversations': conversations,
         'profile': profile,
         'filter_status': filter_status or 'all',
-        'open_count': profile.conversations.filter(is_resolved=False).count(),
+        'open_count': conversations.filter(is_resolved=False).count(),
     }
-    return render(request, 'chat/seller_inbox.html', context)
+    template = 'professional/conversations.html' if profile.account_type == 'professional' else 'chat/seller_inbox.html'
+    if profile.account_type == 'professional':
+        context.update({'owner_inbox': True, 'current': 'buyer_conversations'})
+    return render(request, template, context)
 
 
-@seller_required
+@creator_required
 def seller_chat_view(request, pk):
     """Seller view of an active conversation."""
     profile = request.user.profile
     conversation = get_object_or_404(Conversation, pk=pk, seller=profile)
+
+    if profile.account_type == 'professional' and request.method == 'POST':
+        action = request.POST.get('action', 'send_reply')
+        if action == 'toggle_resolved':
+            conversation.is_resolved = not conversation.is_resolved
+            conversation.save(update_fields=['is_resolved', 'updated_at'])
+            messages.success(request, f"Conversation {'reopened' if not conversation.is_resolved else 'marked as resolved'}.")
+            return redirect('seller_chat', pk=pk)
+        content = request.POST.get('content', '').strip()
+        if not content:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'error': 'Write a message before replying.'}, status=400)
+            messages.error(request, 'Write a message before replying.')
+            return redirect('seller_chat', pk=pk)
+        if len(content) > 4000:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'error': 'Messages must be 4,000 characters or fewer.'}, status=400)
+            messages.error(request, 'Messages must be 4,000 characters or fewer.')
+            return redirect('seller_chat', pk=pk)
+        sender_name = profile.display_name or request.user.get_full_name() or request.user.get_username()
+        ChatMessage.objects.create(
+            conversation=conversation,
+            sender_type='seller',
+            sender_name=sender_name,
+            content=content,
+        )
+        conversation.ai_enabled = False
+        conversation.handoff_requested = True
+        conversation.save(update_fields=['ai_enabled', 'handoff_requested', 'updated_at'])
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'status': 'ok'})
+        messages.success(request, 'Your reply was sent as the portfolio owner.')
+        return redirect('seller_chat', pk=pk)
 
     if request.method == 'POST':
         action = request.POST.get('action')
@@ -603,18 +842,28 @@ def seller_chat_view(request, pk):
         else:
             form = MessageForm(request.POST, seller=profile)
             if not form.is_valid():
+                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return JsonResponse({
+                        'error': 'Enter a message and choose a product from this store if you want to attach a reference.'
+                    }, status=400)
                 messages.error(request, 'Enter a message and choose a product from this store if you want to attach a reference.')
                 return redirect('seller_chat', pk=pk)
             content = form.cleaned_data['content'].strip()
             if action == 'ask_store_ai':
                 referenced_product = form.cleaned_data['product_reference']
                 if not referenced_product:
+                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                        return JsonResponse({'error': 'Choose one of your active products to ask the store AI about.'}, status=400)
                     messages.error(request, 'Choose one of your active products to ask the store AI about.')
                     return redirect('seller_chat', pk=pk)
                 if len(content) > 4000:
+                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                        return JsonResponse({'error': 'Questions must be 4,000 characters or fewer.'}, status=400)
                     messages.error(request, 'Questions must be 4,000 characters or fewer.')
                     return redirect('seller_chat', pk=pk)
                 if not AssistantConfiguration.objects.filter(seller=profile, enabled=True).exists():
+                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                        return JsonResponse({'error': 'Enable the store AI in your assistant settings before asking a question.'}, status=400)
                     messages.error(request, 'Enable the store AI in your assistant settings before asking a question.')
                     return redirect('seller_chat', pk=pk)
                 try:
@@ -625,11 +874,19 @@ def seller_chat_view(request, pk):
                         raise_on_gemini_error=True,
                     )
                 except GeminiResponseError as exc:
+                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                        return JsonResponse({'error': str(exc)}, status=502)
                     messages.error(request, str(exc))
                 else:
+                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                        return JsonResponse({'status': 'ok', 'answer': answer})
                     messages.info(request, f'Private AI answer: {answer}')
                 return redirect('seller_chat', pk=pk)
             if not profile.can_receive_message(additional=2 if conversation.ai_enabled else 1):
+                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return JsonResponse({
+                        'error': 'This store has reached its free-plan 50-message limit for the rolling 30-day period.'
+                    }, status=403)
                 messages.error(request, 'This store has reached its free-plan 50-message limit for the rolling 30-day period.')
                 return redirect('seller_chat', pk=pk)
             message = form.save(commit=False)
@@ -641,6 +898,8 @@ def seller_chat_view(request, pk):
             conversation.ai_enabled = False
             conversation.handoff_requested = True
             conversation.save(update_fields=['ai_enabled', 'handoff_requested', 'updated_at'])
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'status': 'ok'})
             messages.success(request, "Message sent to buyer.")
             return redirect('seller_chat', pk=pk)
 
@@ -660,5 +919,6 @@ def seller_chat_view(request, pk):
         'product': conversation.product,
         'order': conversation.order,
         'is_buyer': False,
+        'is_professional_owner': profile.account_type == 'professional',
     }
     return render(request, 'chat/chat_room.html', context)

@@ -1,0 +1,49 @@
+<section id="mm-experience" class="mm-section mm-section-experience" aria-labelledby="mm-experience-title">
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&family=Inter:wght@400;500&display=swap');
+    #mm-experience{background:#fdb913;padding:64px 0;font-family:'Inter',sans-serif;text-align:center}
+    #mm-experience .mm-container{box-sizing:border-box;max-width:760px;margin:0 auto;padding:0 24px}
+    #mm-experience .mm-section-title{margin:0 0 32px;font:700 36px/1.2 'Familjen Grotesk',sans-serif;letter-spacing:0;color:#1f1f1f}
+    #mm-experience .mm-experience-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;text-align:left}
+    #mm-experience .mm-experience-item{display:flex;align-items:flex-start;gap:12px;margin:0;padding:12px 14px;background:#fff;border:0;border-radius:5px}
+    #mm-experience .mm-experience-item.hidden{display:none}
+    #mm-experience .mm-experience-number{display:grid;flex:none;place-items:center;width:24px;height:24px;border-radius:4px;background:#1f1f1f;color:#fff;font:700 12px 'Familjen Grotesk',sans-serif}
+    #mm-experience .mm-experience-description{min-width:0;margin:2px 0 0;font-size:13px;line-height:1.55;color:#1f1f1f;overflow-wrap:anywhere}
+    #mm-experience #mm-experience-toggle{display:inline-flex;align-items:center;gap:6px;margin-top:28px;padding:10px 24px;border:0;border-radius:5px;background:#1f1f1f;color:#fff;font-size:13px;font-weight:500;cursor:pointer}
+    @media(max-width:600px){#mm-experience{padding:48px 0}#mm-experience .mm-section-title{font-size:30px}}
+  </style>
+
+    <div class="mm-container">
+      <h2 id="mm-experience-title" class="mm-section-title">Experience</h2>
+
+      <div class="mm-experience-list">
+        {% for item in experience_items %}
+        <article class="mm-experience-item{% if forloop.counter > 4 %} mm-experience-item--more hidden{% endif %}">
+          <span class="mm-experience-number" aria-hidden="true">{{ forloop.counter }}</span>
+          <p class="mm-experience-description">{{ item }}</p>
+        </article>
+        {% endfor %}
+      </div>
+      {% if experience_items|length > 4 %}
+      <button id="mm-experience-toggle" type="button" aria-expanded="false" class="mm-btn mm-btn-outline">
+        <span>Show more experience</span>
+      </button>
+      {% endif %}
+    </div>
+    
+  <script>
+    (function () {
+      var btn = document.getElementById('mm-experience-toggle');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        var open = btn.getAttribute('aria-expanded') !== 'true';
+        document.querySelectorAll('#mm-experience .mm-experience-item--more').forEach(function (item) {
+          item.classList.toggle('hidden', !open);
+        });
+        btn.setAttribute('aria-expanded', String(open));
+        btn.querySelector('span').textContent = open ? 'Show less experience' : 'Show more experience';
+      });
+    })();
+  </script>
+</section>

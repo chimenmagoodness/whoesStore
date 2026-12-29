@@ -170,6 +170,8 @@ class UserProfile(models.Model):
     skills = models.TextField(blank=True, help_text='Skills separated by commas or lines')
     experience = models.TextField(blank=True, help_text='Experience, work history, or portfolio highlights')
     portfolio_projects = models.TextField(blank=True, help_text='One project per line: Project title | URL | Short description')
+    services = models.TextField(blank=True, help_text='One service per line: Service title | Description | Price (optional)')
+    education = models.TextField(blank=True, help_text='One education entry per line: Degree | Institution | Period (optional)')
     is_hiring = models.BooleanField(default=False, help_text='Show that you are available for work')
     subscriber_form_enabled = models.BooleanField(default=False)
     subscriber_heading = models.CharField(max_length=120, default='Stay in the loop')
@@ -188,6 +190,8 @@ class UserProfile(models.Model):
     stripe_customer_id = models.CharField(max_length=255, blank=True)
     stripe_subscription_id = models.CharField(max_length=255, blank=True)
     theme = models.CharField(max_length=20, choices=THEME_CHOICES, default='honey')
+    PORTFOLIO_THEME_CHOICES = [('default', 'Default'), ('dark_modern', 'Dark Modern Professional'), ('elegant_profile', 'Elegant Profile Card'), ('bold_editorial', 'Bold Editorial'), ('minimalist_modern', 'Minimalist Modern'), ('olivia_designer', 'Olivia Designer'), ('codecraft', 'CodeCraft Developer'), ('maya_web_studio', 'Maya Web Studio'), ('volume_one', 'Volume One Studios'), ('pixelcraft', 'PixelCraft')]
+    portfolio_theme = models.CharField(max_length=30, choices=PORTFOLIO_THEME_CHOICES, default='default')
     paystack_customer_code = models.CharField(max_length=100, blank=True)
     paystack_subscription_code = models.CharField(max_length=100, blank=True)
     paystack_renewal_at = models.DateTimeField(null=True, blank=True)

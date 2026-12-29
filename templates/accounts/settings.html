@@ -46,6 +46,33 @@
     <p class="mt-0.5 text-xs text-gray-500">Manage your account, store, payments, assistant, and security.</p>
   </div>
 
+  <!-- Platform Top Navigation Bar -->
+  <nav class="mb-6 sticky top-0 z-30 border-b border-yellow-100 bg-white/80 backdrop-blur-sm">
+    <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <div class="flex items-center gap-2">
+        <div class="h-7 w-7 rounded-xl bg-yellow-400 flex items-center justify-center shadow-sm">
+          <span class="text-xs font-bold text-yellow-950">W</span>
+        </div>
+        <span class="font-extrabold text-gray-950 text-sm tracking-tight">Whosestore</span>
+      </div>
+      <div class="hidden sm:flex items-center gap-6 text-xs font-bold text-gray-500 uppercase tracking-wider">
+        <a href="#" class="hover:text-yellow-700 transition-colors">Home</a>
+        <a href="#" class="hover:text-yellow-700 transition-colors">Discovery</a>
+        <a href="#" class="hover:text-yellow-700 transition-colors">Messages</a>
+        <a href="#" class="text-yellow-700">Portfolio</a>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-full border border-yellow-200 bg-yellow-50/50 overflow-hidden">
+          <img src="{% if profile.avatar %}{{ profile.avatar.url }}{% endif %}" alt="Profile" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+          <div class="w-full h-full flex items-center justify-center bg-yellow-100 text-yellow-800 text-xs font-bold" style="display:none;">{{ profile.display_name|default:profile.username_slug|first|upper }}</div>
+        </div>
+        <button type="button" class="hidden sm:inline-flex items-center gap-2 rounded-xl border border-yellow-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 hover:bg-yellow-50">
+          <i data-lucide="edit" class="h-3.5 w-3.5"></i><span>Edit Profile</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
   <div class="mt-6 grid items-start gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
     <button type="button" data-sidebar-toggle="settings-sidebar" aria-controls="settings-sidebar" aria-expanded="false" class="inline-flex items-center justify-center gap-2 rounded-xl border border-yellow-200 bg-white px-4 py-3 text-sm font-bold text-gray-800 shadow-sm lg:hidden"><i data-lucide="menu" class="h-4 w-4"></i>Settings menu</button>
     <div data-sidebar-backdrop="settings-sidebar" class="fixed inset-0 z-40 bg-slate-950/45 opacity-0 pointer-events-none transition-opacity lg:hidden" aria-hidden="true"></div>
@@ -245,6 +272,10 @@
                 {{ settings_form.theme }}{{ settings_form.theme.errors }}
                 <p class="mt-1.5 text-[11px] text-gray-500">Choose from Honey, Ocean, Midnight, Forest, Rose, Lavender, or Charcoal. Dark palettes use light text for contrast.</p>
               </div>
+
+              <div class="mt-6">
+                <!-- Portfolio theme preview is rendered as a standalone form below -->
+              </div>
             </div>
           </div>
 
@@ -327,6 +358,684 @@
             <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-yellow-400 px-5 py-2.5 text-xs font-bold text-gray-950 shadow-sm transition-colors hover:bg-yellow-500">
               <i data-lucide="check" class="h-4 w-4"></i><span>Save notification preferences</span>
             </button>
+          </div>
+        </form>
+
+        <!-- Portfolio theme preview & selection (standalone form) -->
+        <form method="post" class="space-y-4">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="portfolio_theme" />
+          <div class="grid grid-cols-1 gap-3">
+            <!-- Dark Modern Professional -->
+            <div class="group relative rounded-xl border p-4 transition-all hover:border-yellow-400/50 {% if profile.portfolio_theme == 'dark_modern' %}border-yellow-400 bg-yellow-50/10 shadow-[0_0_20px_rgba(245,158,11,0.15)]{% else %}border-gray-200 bg-white{% endif %}">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 rounded-lg bg-gray-900 flex items-center justify-center overflow-hidden shadow-sm">
+                    <span class="text-xs font-bold text-yellow-400">DM</span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900 leading-tight">Dark Modern Professional</h3>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">A premium dark portfolio featuring bold typography, sophisticated layouts, lime accents, and impressive project showcases.</p>
+                  </div>
+                </div>
+                {% if profile.portfolio_theme == 'dark_modern' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-yellow-400 px-2.5 py-1 text-[10px] font-bold text-gray-950"><i data-lucide="check" class="h-3.5 w-3.5"></i> Active theme</span>
+                {% else %}
+                <button type="submit" name="portfolio_theme" value="dark_modern" class="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 hover:border-gray-400">
+                  Select Theme <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </button>
+                {% endif %}
+              </div>
+
+              <!-- Desktop preview -->
+              <div class="mb-3 rounded-lg border border-gray-200 bg-gray-900 overflow-hidden aspect-video relative group">
+                <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                  <div class="absolute top-3 left-3 right-3 flex justify-between">
+                    <div class="flex items-center gap-2 bg-white/5 p-1 rounded">
+                      <div class="h-3 w-3 rounded-full bg-gray-600"></div>
+                      <div class="h-3 w-3 rounded-full bg-gray-600"></div>
+                      <div class="h-3 w-3 rounded-full bg-gray-600"></div>
+                    </div>
+                    <div class="text-xs text-gray-400 font-mono">@{{ profile.username_slug }}</div>
+                  </div>
+                  <div class="w-full h-24 bg-gray-800/50 mb-2 rounded overflow-hidden">
+                    <div class="absolute inset-0 flex items-center justify-center text-gray-500 text-[10px]">Hero</div>
+                  </div>
+                  <div class="mt-2 grid grid-cols-3 gap-1">
+                    <div class="h-8 bg-gray-700/50 rounded"></div>
+                    <div class="h-8 bg-gray-700/50 rounded"></div>
+                    <div class="h-8 bg-gray-700/50 rounded"></div>
+                    <div class="h-8 bg-gray-700/50 rounded"></div>
+                    <div class="h-8 bg-gray-700/50 rounded"></div>
+                    <div class="h-8 bg-gray-700/50 rounded"></div>
+                  </div>
+                  <div class="mt-2 p-1">
+                    <div class="flex items-center gap-2 mb-1">
+                      <div class="h-3 w-3 rounded-full bg-yellow-400"></div>
+                      <span class="text-[9px] font-bold text-gray-300">Skills</span>
+                    </div>
+                    <div class="flex gap-1">
+                      <div class="h-4 w-8 rounded bg-gray-700/50"></div>
+                      <div class="h-4 w-8 rounded bg-gray-700/50"></div>
+                      <div class="h-4 w-8 rounded bg-gray-700/50"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 flex items-center justify-center">
+                  <button type="submit" name="portfolio_theme" value="dark_modern" class="rounded-full bg-white px-4 py-2 text-xs font-bold text-gray-900 shadow-lg hover:bg-gray-100">Apply Theme</button>
+                </div>
+              </div>
+
+              <!-- Mobile preview -->
+              <div class="flex items-end gap-2">
+                <div class="flex-1 rounded-lg border border-gray-200 bg-gray-900/20 overflow-hidden aspect-[9/16] relative">
+                  <div class="absolute inset-0 flex items-center justify-center text-gray-400 text-[10px] font-mono">Mobile view</div>
+                  <div class="absolute bottom-2 left-2 right-2 flex justify-between px-3">
+                    <div class="h-1 w-8 rounded-full bg-gray-600/50"></div>
+                    <div class="h-1 w-4 rounded-full bg-gray-600/50"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Elegant Profile Card -->
+            <div class="group relative rounded-xl border p-4 transition-all hover:border-purple-400/50 {% if profile.portfolio_theme == 'elegant_profile' %}border-purple-400 bg-purple-50/10 shadow-[0_0_20px_rgba(167,139,250,0.15)]{% else %}border-gray-200 bg-white{% endif %}">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden shadow-sm">
+                    <span class="text-xs font-bold text-purple-600">EP</span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900 leading-tight">Elegant Profile Card</h3>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">A light, elegant portfolio featuring soft lavender accents, clean typography, and a refined card-based layout.</p>
+                  </div>
+                </div>
+                {% if profile.portfolio_theme == 'elegant_profile' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-purple-400 px-2.5 py-1 text-[10px] font-bold text-gray-950"><i data-lucide="check" class="h-3.5 w-3.5"></i> Active theme</span>
+                {% else %}
+                <button type="submit" name="portfolio_theme" value="elegant_profile" class="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 hover:border-gray-400">
+                  Select Theme <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </button>
+                {% endif %}
+              </div>
+
+              <!-- Desktop preview -->
+              <div class="mb-3 rounded-lg border border-gray-200 bg-purple-100 overflow-hidden aspect-video relative group">
+                <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                  <div class="absolute top-3 left-3 right-3 flex justify-between">
+                    <div class="flex items-center gap-2 bg-white p-1 rounded">
+                      <div class="h-3 w-3 rounded-full bg-purple-300"></div>
+                      <div class="h-3 w-3 rounded-full bg-purple-300"></div>
+                      <div class="h-3 w-3 rounded-full bg-purple-300"></div>
+                    </div>
+                    <div class="text-xs text-gray-400 font-mono">@{{ profile.username_slug }}</div>
+                  </div>
+                  <div class="w-full h-24 bg-purple-200/50 mb-2 rounded overflow-hidden">
+                    <div class="absolute inset-0 flex items-center justify-center text-purple-600 text-[10px] font-bold">Hero</div>
+                  </div>
+                  <div class="mt-2 grid grid-cols-3 gap-1">
+                    <div class="h-8 bg-purple-200/50 rounded"></div>
+                    <div class="h-8 bg-purple-200/50 rounded"></div>
+                    <div class="h-8 bg-purple-200/50 rounded"></div>
+                    <div class="h-8 bg-purple-200/50 rounded"></div>
+                    <div class="h-8 bg-purple-200/50 rounded"></div>
+                    <div class="h-8 bg-purple-200/50 rounded"></div>
+                  </div>
+                  <div class="mt-2 p-1">
+                    <div class="flex items-center gap-2 mb-1">
+                      <div class="h-3 w-3 rounded-full bg-purple-400"></div>
+                      <span class="text-[9px] font-bold text-purple-700">Skills</span>
+                    </div>
+                    <div class="flex gap-1">
+                      <div class="h-4 w-8 rounded bg-purple-200/50"></div>
+                      <div class="h-4 w-8 rounded bg-purple-200/50"></div>
+                      <div class="h-4 w-8 rounded bg-purple-200/50"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-white/60 flex items-center justify-center">
+                  <button type="submit" name="portfolio_theme" value="elegant_profile" class="rounded-full bg-white px-4 py-2 text-xs font-bold text-purple-700 shadow-lg hover:bg-gray-100">Apply Theme</button>
+                </div>
+              </div>
+
+              <!-- Mobile preview -->
+              <div class="flex items-end gap-2">
+                <div class="flex-1 rounded-lg border border-gray-200 bg-purple-50/10 overflow-hidden aspect-[9/16] relative">
+                  <div class="absolute inset-0 flex items-center justify-center text-gray-400 text-[10px] font-mono">Mobile view</div>
+                  <div class="absolute bottom-2 left-2 right-2 flex justify-between px-3">
+                    <div class="h-1 w-8 rounded-full bg-purple-300/50"></div>
+                    <div class="h-1 w-4 rounded-full bg-purple-300/50"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bold Editorial -->
+            <div class="group relative rounded-xl border p-4 transition-all hover:border-red-500/50 {% if profile.portfolio_theme == 'bold_editorial' %}border-red-500 bg-red-50/10 shadow-[0_0_20px_rgba(230,83,60,0.15)]{% else %}border-gray-200 bg-white{% endif %}">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden shadow-sm">
+                    <span class="text-xs font-bold text-red-600">BE</span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900 leading-tight">Bold Editorial</h3>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">An expressive editorial portfolio with oversized typography, warm ivory tones, vermilion accents, and asymmetrical layouts for creative professionals.</p>
+                  </div>
+                </div>
+                {% if profile.portfolio_theme == 'bold_editorial' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-red-500 px-2.5 py-1 text-[10px] font-bold text-gray-950"><i data-lucide="check" class="h-3.5 w-3.5"></i> Active theme</span>
+                {% else %}
+                <button type="submit" name="portfolio_theme" value="bold_editorial" class="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 hover:border-gray-400">
+                  Select Theme <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </button>
+                {% endif %}
+              </div>
+
+              <!-- Desktop preview -->
+              <div class="mb-3 rounded-lg border border-gray-200 bg-red-100 overflow-hidden aspect-video relative group">
+                <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                  <div class="absolute top-3 left-3 right-3 flex justify-between">
+                    <div class="flex items-center gap-2 bg-white p-1 rounded">
+                      <div class="h-3 w-3 rounded-full bg-red-300"></div>
+                      <div class="h-3 w-3 rounded-full bg-red-300"></div>
+                      <div class="h-3 w-3 rounded-full bg-red-300"></div>
+                    </div>
+                    <div class="text-xs text-gray-400 font-mono">@{{ profile.username_slug }}</div>
+                  </div>
+                  <div class="w-full h-24 bg-red-200/50 mb-2 rounded overflow-hidden">
+                    <div class="absolute inset-0 flex items-center justify-center text-red-600 text-[10px] font-bold">Hero</div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <div class="h-2 w-2 rounded-full bg-red-500"></div>
+                    <div class="h-2 w-2 rounded-full bg-red-200"></div>
+                    <div class="h-2 w-2 rounded-full bg-red-200"></div>
+                  </div>
+                  <div class="mt-2 grid grid-cols-3 gap-1">
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                  </div>
+                  <div class="mt-2 p-1">
+                    <div class="flex items-center gap-2 mb-1">
+                      <div class="h-3 w-3 rounded-full bg-red-500"></div>
+                      <span class="text-[9px] font-bold text-red-700">Skills</span>
+                    </div>
+                    <div class="flex gap-1">
+                      <div class="h-4 w-8 rounded bg-red-200/50"></div>
+                      <div class="h-4 w-8 rounded bg-red-200/50"></div>
+                      <div class="h-4 w-8 rounded bg-red-200/50"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-white/60 flex items-center justify-center">
+                  <button type="submit" name="portfolio_theme" value="bold_editorial" class="rounded-full bg-white px-4 py-2 text-xs font-bold text-red-700 shadow-lg hover:bg-gray-100">Apply Theme</button>
+                </div>
+              </div>
+
+              <!-- Mobile preview -->
+              <div class="flex items-end gap-2">
+                <div class="flex-1 rounded-lg border border-gray-200 bg-red-50/10 overflow-hidden aspect-[9/16] relative">
+                  <div class="absolute inset-0 flex items-center justify-center text-gray-400 text-[10px] font-mono">Mobile view</div>
+                  <div class="absolute bottom-2 left-2 right-2 flex justify-between px-3">
+                    <div class="h-1 w-8 rounded-full bg-red-300/50"></div>
+                    <div class="h-1 w-4 rounded-full bg-red-300/50"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Minimalist Modern -->
+            <div class="group relative rounded-xl border p-4 transition-all hover:border-coral-500/50 {% if profile.portfolio_theme == 'minimalist_modern' %}border-red-500 bg-red-50/10 shadow-[0_0_20px_rgba(232,121,104,0.15)]{% else %}border-gray-200 bg-white{% endif %}">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden shadow-sm">
+                    <span class="text-xs font-bold text-red-600">MM</span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900 leading-tight">Minimalist Modern</h3>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">A clean, contemporary portfolio with generous whitespace, refined typography, subtle borders, and soft coral accents for modern digital professionals.</p>
+                  </div>
+                </div>
+                {% if profile.portfolio_theme == 'minimalist_modern' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-red-500 px-2.5 py-1 text-[10px] font-bold text-gray-950"><i data-lucide="check" class="h-3.5 w-3.5"></i> Active theme</span>
+                {% else %}
+                <button type="submit" name="portfolio_theme" value="minimalist_modern" class="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 hover:border-gray-400">
+                  Select Theme <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </button>
+                {% endif %}
+              </div>
+
+              <!-- Desktop preview -->
+              <div class="mb-3 rounded-lg border border-gray-200 bg-red-100 overflow-hidden aspect-video relative group">
+                <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                  <div class="absolute top-3 left-3 right-3 flex justify-between">
+                    <div class="flex items-center gap-2 bg-white p-1 rounded">
+                      <div class="h-3 w-3 rounded-full bg-red-300"></div>
+                      <div class="h-3 w-3 rounded-full bg-red-300"></div>
+                      <div class="h-3 w-3 rounded-full bg-red-300"></div>
+                    </div>
+                    <div class="text-xs text-gray-400 font-mono">@{{ profile.username_slug }}</div>
+                  </div>
+                  <div class="w-full h-10 bg-red-200/50 mb-2 rounded overflow-hidden">
+                    <div class="absolute inset-0 flex items-center justify-center text-red-600 text-[10px] font-bold">Hero</div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <div class="h-2 w-2 rounded-full bg-red-500"></div>
+                    <div class="h-2 w-2 rounded-full bg-red-200"></div>
+                    <div class="h-2 w-2 rounded-full bg-red-200"></div>
+                  </div>
+                  <div class="mt-2 grid grid-cols-3 gap-1">
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                    <div class="h-8 bg-red-200/50 rounded"></div>
+                  </div>
+                  <div class="mt-2 p-1">
+                    <div class="flex items-center gap-2 mb-1">
+                      <div class="h-3 w-3 rounded-full bg-red-500"></div>
+                      <span class="text-[9px] font-bold text-red-700">Skills</span>
+                    </div>
+                    <div class="flex gap-1">
+                      <div class="h-4 w-8 rounded bg-red-200/50"></div>
+                      <div class="h-4 w-8 rounded bg-red-200/50"></div>
+                      <div class="h-4 w-8 rounded bg-red-200/50"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-white/60 flex items-center justify-center">
+                  <button type="submit" name="portfolio_theme" value="minimalist_modern" class="rounded-full bg-white px-4 py-2 text-xs font-bold text-red-700 shadow-lg hover:bg-gray-100">Apply Theme</button>
+                </div>
+              </div>
+
+              <!-- Mobile preview -->
+              <div class="flex items-end gap-2">
+                <div class="flex-1 rounded-lg border border-gray-200 bg-red-50/10 overflow-hidden aspect-[9/16] relative">
+                  <div class="absolute inset-0 flex items-center justify-center text-gray-400 text-[10px] font-mono">Mobile view</div>
+                  <div class="absolute bottom-2 left-2 right-2 flex justify-between px-3">
+                    <div class="h-1 w-8 rounded-full bg-red-300/50"></div>
+                    <div class="h-1 w-4 rounded-full bg-red-300/50"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Olivia Designer -->
+            <div class="group relative rounded-xl border p-4 transition-all hover:border-yellow-400/50 {% if profile.portfolio_theme == 'olivia_designer' %}border-yellow-400 bg-yellow-50/10 shadow-[0_0_20px_rgba(255,171,0,0.15)]{% else %}border-gray-200 bg-white{% endif %}">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 rounded-lg bg-green-900 flex items-center justify-center overflow-hidden shadow-sm">
+                    <span class="text-xs font-bold text-yellow-400">OD</span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900 leading-tight">Olivia Designer</h3>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">A vibrant product designer portfolio with green/gold branding, marquee animations, and playful UI components.</p>
+                  </div>
+                </div>
+                {% if profile.portfolio_theme == 'olivia_designer' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-yellow-400 px-2.5 py-1 text-[10px] font-bold text-gray-950"><i data-lucide="check" class="h-3.5 w-3.5"></i> Active theme</span>
+                {% else %}
+                <button type="submit" name="portfolio_theme" value="olivia_designer" class="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 hover:border-gray-400">
+                  Select Theme <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </button>
+                {% endif %}
+              </div>
+
+              <!-- Desktop preview -->
+              <div class="mb-3 rounded-lg border border-gray-200 bg-green-900/20 overflow-hidden aspect-video relative group">
+                <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                  <div class="absolute top-3 left-3 right-3 flex justify-between">
+                    <div class="flex items-center gap-2 bg-white/5 p-1 rounded">
+                      <div class="h-3 w-3 rounded-full bg-yellow-400"></div>
+                      <div class="h-3 w-3 rounded-full bg-yellow-400"></div>
+                      <div class="h-3 w-3 rounded-full bg-yellow-400"></div>
+                    </div>
+                    <div class="text-xs text-gray-400 font-mono">@{{ profile.username_slug }}</div>
+                  </div>
+                  <div class="w-full h-10 bg-yellow-400/50 mb-2 rounded overflow-hidden">
+                    <div class="absolute inset-0 flex items-center justify-center text-green-900 text-[10px] font-bold">Hero</div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <div class="h-2 w-2 rounded-full bg-yellow-400"></div>
+                    <div class="h-2 w-2 rounded-full bg-yellow-400"></div>
+                    <div class="h-2 w-2 rounded-full bg-yellow-400"></div>
+                  </div>
+                  <div class="mt-2 grid grid-cols-3 gap-1">
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                  </div>
+                  <div class="mt-2 p-1">
+                    <div class="flex items-center gap-2 mb-1">
+                      <div class="h-3 w-3 rounded-full bg-yellow-400"></div>
+                      <span class="text-[9px] font-bold text-yellow-900">Skills</span>
+                    </div>
+                    <div class="flex gap-1">
+                      <div class="h-4 w-8 rounded bg-yellow-400/50"></div>
+                      <div class="h-4 w-8 rounded bg-yellow-400/50"></div>
+                      <div class="h-4 w-8 rounded bg-yellow-400/50"></div>
+                    </div>
+                  </div>
+                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 flex items-center justify-center">
+                  <button type="submit" name="portfolio_theme" value="olivia_designer" class="rounded-full bg-yellow-400 px-4 py-2 text-xs font-bold text-green-900 shadow-lg hover:bg-yellow-300">Apply Theme</button>
+                </div>
+              </div>
+
+              <!-- Mobile preview -->
+              <div class="flex items-end gap-2">
+                <div class="flex-1 rounded-lg border border-gray-200 bg-green-900/20 overflow-hidden aspect-[9/16] relative">
+                  <div class="absolute inset-0 flex items-center justify-center text-gray-400 text-[10px] font-mono">Mobile view</div>
+                  <div class="absolute bottom-2 left-2 right-2 flex justify-between px-3">
+                    <div class="h-1 w-8 rounded-full bg-yellow-400/50"></div>
+                    <div class="h-1 w-4 rounded-full bg-yellow-400/50"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CodeCraft Developer -->
+            <div class="group relative rounded-xl border p-4 transition-all hover:border-violet-400/50 {% if profile.portfolio_theme == 'codecraft' %}border-violet-400 bg-violet-50/10 shadow-[0_0_20px_rgba(139,92,246,0.15)]{% else %}border-gray-200 bg-white{% endif %}">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 rounded-lg bg-[#050716] flex items-center justify-center overflow-hidden shadow-sm">
+                    <span class="text-xs font-bold text-violet-500">&lt;/&gt;</span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900 leading-tight">CodeCraft Developer</h3>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">A dark navy/violet developer portfolio with hero, about, skills, projects, services, education, testimonials, and contact sections.</p>
+                  </div>
+                </div>
+                {% if profile.portfolio_theme == 'codecraft' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-violet-400 px-2.5 py-1 text-[10px] font-bold text-gray-950"><i data-lucide="check" class="h-3.5 w-3.5"></i> Active theme</span>
+                {% else %}
+                <button type="submit" name="portfolio_theme" value="codecraft" class="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 hover:border-gray-400">
+                  Select Theme <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </button>
+                {% endif %}
+              </div>
+
+              <!-- Desktop preview -->
+              <div class="mb-3 rounded-lg border border-gray-200 bg-[#050716]/20 overflow-hidden aspect-video relative group">
+                <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                  <div class="absolute top-3 left-3 right-3 flex justify-between">
+                    <div class="flex items-center gap-2 bg-white/5 p-1 rounded">
+                      <div class="h-3 w-3 rounded-full bg-violet-500"></div>
+                      <div class="h-3 w-3 rounded-full bg-violet-500"></div>
+                      <div class="h-3 w-3 rounded-full bg-violet-500"></div>
+                    </div>
+                    <div class="text-xs text-gray-400 font-mono">@{{ profile.username_slug }}</div>
+                  </div>
+                  <div class="w-full h-24 bg-violet-500/50 mb-2 rounded overflow-hidden">
+                    <div class="absolute inset-0 flex items-center justify-center text-white text-xs font-bold">Hero + Code</div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-1">
+                    <div class="bg-violet-500/50 rounded h-12"></div>
+                    <div class="bg-violet-500/50 rounded h-12"></div>
+                    <div class="bg-violet-500/50 rounded h-12"></div>
+                    <div class="bg-violet-500/50 rounded h-12"></div>
+                    <div class="bg-violet-500/50 rounded h-12"></div>
+                    <div class="bg-violet-500/50 rounded h-12"></div>
+                  </div>
+                </div>
+                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 flex items-center justify-center">
+                  <button type="submit" name="portfolio_theme" value="codecraft" class="rounded-full bg-violet-400 px-4 py-2 text-xs font-bold text-[#050716] shadow-lg hover:bg-violet-300">Apply Theme</button>
+                </div>
+              </div>
+
+              <!-- Mobile preview -->
+              <div class="flex items-end gap-2">
+                <div class="flex-1 rounded-lg border border-gray-200 bg-[#050716]/20 overflow-hidden aspect-[9/16] relative">
+                  <div class="absolute inset-0 flex items-center justify-center text-gray-400 text-[10px] font-mono">Mobile view</div>
+                  <div class="absolute bottom-2 left-2 right-2 flex justify-between px-3">
+                    <div class="h-1 w-8 rounded-full bg-violet-400/50"></div>
+                    <div class="h-1 w-4 rounded-full bg-violet-400/50"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+            <!-- Maya Web Studio -->
+            <div class="group relative rounded-xl border p-4 transition-all hover:border-yellow-500/50 {% if profile.portfolio_theme == 'maya_web_studio' %}border-yellow-500 bg-yellow-50/10 shadow-[0_0_20px_rgba(250,204,21,0.15)]{% else %}border-gray-200 bg-white{% endif %}">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 rounded-lg bg-[#1E3A8A] flex items-center justify-center overflow-hidden shadow-sm">
+                    <span class="text-xs font-bold text-yellow-400">MW</span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900 leading-tight">Maya Web Studio</h3>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">A vibrant blue/yellow freelance web designer portfolio with work showcase, pricing packages, reviews, process, blog, FAQ, and contact sections.</p>
+                  </div>
+                </div>
+                {% if profile.portfolio_theme == 'maya_web_studio' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-yellow-500 px-2.5 py-1 text-[10px] font-bold text-gray-950"><i data-lucide="check" class="h-3.5 w-3.5"></i> Active theme</span>
+                {% else %}
+                <button type="submit" name="portfolio_theme" value="maya_web_studio" class="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 hover:border-gray-400">
+                  Select Theme <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </button>
+                {% endif %}
+              </div>
+
+              <!-- Desktop preview -->
+              <div class="mb-3 rounded-lg border border-gray-200 bg-[#1E3A8A]/20 overflow-hidden aspect-video relative group">
+                <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                  <div class="absolute top-3 left-3 right-3 flex justify-between">
+                    <div class="flex items-center gap-2 bg-white/5 p-1 rounded">
+                      <div class="h-3 w-3 rounded-full bg-yellow-400"></div>
+                      <div class="h-3 w-3 rounded-full bg-yellow-400"></div>
+                      <div class="h-3 w-3 rounded-full bg-yellow-400"></div>
+                    </div>
+                    <div class="text-xs text-gray-400 font-mono">@{{ profile.username_slug }}</div>
+                  </div>
+                  <div class="w-full h-10 bg-yellow-400/50 mb-2 rounded overflow-hidden">
+                    <div class="absolute inset-0 flex items-center justify-center text-[#1E3A8A] text-[10px] font-bold">Hero</div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <div class="h-2 w-2 rounded-full bg-yellow-400"></div>
+                    <div class="h-2 w-2 rounded-full bg-yellow-400"></div>
+                    <div class="h-2 w-2 rounded-full bg-yellow-400"></div>
+                  </div>
+                  <div class="mt-2 grid grid-cols-3 gap-1">
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                    <div class="h-8 bg-yellow-400/50 rounded"></div>
+                  </div>
+                  <div class="mt-2 p-1">
+                    <div class="flex items-center gap-2 mb-1">
+                      <div class="h-3 w-3 rounded-full bg-yellow-400"></div>
+                      <span class="text-[9px] font-bold text-yellow-900">Skills</span>
+                    </div>
+                    <div class="flex gap-1">
+                      <div class="h-4 w-8 rounded bg-yellow-400/50"></div>
+                      <div class="h-4 w-8 rounded bg-yellow-400/50"></div>
+                      <div class="h-4 w-8 rounded bg-yellow-400/50"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 flex items-center justify-center">
+                  <button type="submit" name="portfolio_theme" value="maya_web_studio" class="rounded-full bg-yellow-400 px-4 py-2 text-xs font-bold text-[#1E3A8A] shadow-lg hover:bg-yellow-300">Apply Theme</button>
+                </div>
+              </div>
+
+              <!-- Mobile preview -->
+              <div class="flex items-end gap-2">
+                <div class="flex-1 rounded-lg border border-gray-200 bg-[#1E3A8A]/20 overflow-hidden aspect-[9/16] relative">
+                  <div class="absolute inset-0 flex items-center justify-center text-gray-400 text-[10px] font-mono">Mobile view</div>
+                  <div class="absolute bottom-2 left-2 right-2 flex justify-between px-3">
+                    <div class="h-1 w-8 rounded-full bg-yellow-400/50"></div>
+                    <div class="h-1 w-4 rounded-full bg-yellow-400/50"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+            <!-- Volume One Studios -->
+            <div class="group relative rounded-xl border p-4 transition-all hover:border-sky-400/50 {% if profile.portfolio_theme == 'volume_one' %}border-sky-400 bg-sky-50/10 shadow-[0_0_20px_rgba(95,178,238,0.15)]{% else %}border-gray-200 bg-white{% endif %}">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 rounded-lg bg-[#5fb2ee] flex items-center justify-center overflow-hidden shadow-sm">
+                    <span class="text-xs font-bold text-white">VS</span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900 leading-tight">Volume One Studios</h3>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">A sky blue/navy course creator portfolio with hero, skills, instructor/about, testimonials, FAQ, and contact sections.</p>
+                  </div>
+                </div>
+                {% if profile.portfolio_theme == 'volume_one' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-400 px-2.5 py-1 text-[10px] font-bold text-gray-950"><i data-lucide="check" class="h-3.5 w-3.5"></i> Active theme</span>
+                {% else %}
+                <button type="submit" name="portfolio_theme" value="volume_one" class="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 hover:border-gray-400">
+                  Select Theme <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </button>
+                {% endif %}
+              </div>
+
+              <!-- Desktop preview -->
+              <div class="mb-3 rounded-lg border border-gray-200 bg-[#5fb2ee]/20 overflow-hidden aspect-video relative group">
+                <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                  <div class="absolute top-3 left-3 right-3 flex justify-between">
+                    <div class="flex items-center gap-2 bg-white/5 p-1 rounded">
+                      <div class="h-3 w-3 rounded-full bg-sky-400"></div>
+                      <div class="h-3 w-3 rounded-full bg-sky-400"></div>
+                      <div class="h-3 w-3 rounded-full bg-sky-400"></div>
+                    </div>
+                    <div class="text-xs text-gray-400 font-mono">@{{ profile.username_slug }}</div>
+                  </div>
+                  <div class="w-full h-10 bg-sky-400/50 mb-2 rounded overflow-hidden">
+                    <div class="absolute inset-0 flex items-center justify-center text-[#0f1b3d] text-[10px] font-bold">Hero</div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <div class="h-2 w-2 rounded-full bg-sky-400"></div>
+                    <div class="h-2 w-2 rounded-full bg-sky-400"></div>
+                    <div class="h-2 w-2 rounded-full bg-sky-400"></div>
+                  </div>
+                  <div class="mt-2 grid grid-cols-3 gap-1">
+                    <div class="h-8 bg-sky-400/50 rounded"></div>
+                    <div class="h-8 bg-sky-400/50 rounded"></div>
+                    <div class="h-8 bg-sky-400/50 rounded"></div>
+                    <div class="h-8 bg-sky-400/50 rounded"></div>
+                    <div class="h-8 bg-sky-400/50 rounded"></div>
+                    <div class="h-8 bg-sky-400/50 rounded"></div>
+                  </div>
+                  <div class="mt-2 p-1">
+                    <div class="flex items-center gap-2 mb-1">
+                      <div class="h-3 w-3 rounded-full bg-sky-400"></div>
+                      <span class="text-[9px] font-bold text-[#0f1b3d]">Skills</span>
+                    </div>
+                    <div class="flex gap-1">
+                      <div class="h-4 w-8 rounded bg-sky-400/50"></div>
+                      <div class="h-4 w-8 rounded bg-sky-400/50"></div>
+                      <div class="h-4 w-8 rounded bg-sky-400/50"></div>
+                    </div>
+                  </div>
+                  </div>
+                </div>
+                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 flex items-center justify-center">
+                  <button type="submit" name="portfolio_theme" value="volume_one" class="rounded-full bg-sky-400 px-4 py-2 text-xs font-bold text-[#0f1b3d] shadow-lg hover:bg-sky-300">Apply Theme</button>
+                </div>
+              </div>
+
+              <!-- Mobile preview -->
+              <div class="flex items-end gap-2">
+                <div class="flex-1 rounded-lg border border-gray-200 bg-[#5fb2ee]/20 overflow-hidden aspect-[9/16] relative">
+                  <div class="absolute inset-0 flex items-center justify-center text-gray-400 text-[10px] font-mono">Mobile view</div>
+                  <div class="absolute bottom-2 left-2 right-2 flex justify-between px-3">
+                    <div class="h-1 w-8 rounded-full bg-sky-400/50"></div>
+                    <div class="h-1 w-4 rounded-full bg-sky-400/50"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+            <!-- PixelCraft -->
+            <div class="group relative rounded-xl border p-4 transition-all hover:border-violet-400/50 {% if profile.portfolio_theme == 'pixelcraft' %}border-violet-400 bg-violet-50/10 shadow-[0_0_20px_rgba(139,92,246,0.15)]{% else %}border-gray-200 bg-white{% endif %}">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 rounded-lg bg-[#4b1fd6] flex items-center justify-center overflow-hidden shadow-sm">
+                    <span class="text-xs font-bold text-white">PC</span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900 leading-tight">PixelCraft</h3>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">A purple and blue UI/UX designer portfolio with filterable work, services, stats, process and contact sections.</p>
+                  </div>
+                </div>
+                {% if profile.portfolio_theme == 'pixelcraft' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-violet-400 px-2.5 py-1 text-[10px] font-bold text-gray-950"><i data-lucide="check" class="h-3.5 w-3.5"></i> Active theme</span>
+                {% else %}
+                <button type="submit" name="portfolio_theme" value="pixelcraft" class="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 hover:border-gray-400">
+                  Select Theme <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </button>
+                {% endif %}
+              </div>
+
+              <!-- Desktop preview -->
+              <div class="mb-3 rounded-lg border border-gray-200 bg-[#4b1fd6]/20 overflow-hidden aspect-video relative group">
+                <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                  <div class="absolute top-3 left-3 right-3 flex justify-between">
+                    <div class="flex items-center gap-2 bg-white/5 p-1 rounded">
+                      <div class="h-3 w-3 rounded-full bg-violet-400"></div>
+                      <div class="h-3 w-3 rounded-full bg-violet-400"></div>
+                      <div class="h-3 w-3 rounded-full bg-violet-400"></div>
+                    </div>
+                    <div class="text-xs text-gray-400 font-mono">@{{ profile.username_slug }}</div>
+                  </div>
+                  <div class="w-full h-10 bg-violet-400/50 mb-2 rounded overflow-hidden">
+                    <div class="absolute inset-0 flex items-center justify-center text-[#14163d] text-[10px] font-bold">Hero</div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <div class="h-2 w-2 rounded-full bg-violet-400"></div>
+                    <div class="h-2 w-2 rounded-full bg-violet-400"></div>
+                    <div class="h-2 w-2 rounded-full bg-violet-400"></div>
+                  </div>
+                  <div class="mt-2 grid grid-cols-3 gap-1">
+                    <div class="h-8 bg-violet-400/50 rounded"></div>
+                    <div class="h-8 bg-violet-400/50 rounded"></div>
+                    <div class="h-8 bg-violet-400/50 rounded"></div>
+                    <div class="h-8 bg-violet-400/50 rounded"></div>
+                    <div class="h-8 bg-violet-400/50 rounded"></div>
+                    <div class="h-8 bg-violet-400/50 rounded"></div>
+                  </div>
+                  <div class="mt-2 p-1">
+                    <div class="flex items-center gap-2 mb-1">
+                      <div class="h-3 w-3 rounded-full bg-violet-400"></div>
+                      <span class="text-[9px] font-bold text-[#14163d]">Skills</span>
+                    </div>
+                    <div class="flex gap-1">
+                      <div class="h-4 w-8 rounded bg-violet-400/50"></div>
+                      <div class="h-4 w-8 rounded bg-violet-400/50"></div>
+                      <div class="h-4 w-8 rounded bg-violet-400/50"></div>
+                    </div>
+                  </div>
+                  </div>
+                </div>
+                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 flex items-center justify-center">
+                  <button type="submit" name="portfolio_theme" value="pixelcraft" class="rounded-full bg-violet-400 px-4 py-2 text-xs font-bold text-[#14163d] shadow-lg hover:bg-violet-300">Apply Theme</button>
+                </div>
+              </div>
+
+              <!-- Mobile preview -->
+              <div class="flex items-end gap-2">
+                <div class="flex-1 rounded-lg border border-gray-200 bg-[#4b1fd6]/20 overflow-hidden aspect-[9/16] relative">
+                  <div class="absolute inset-0 flex items-center justify-center text-gray-400 text-[10px] font-mono">Mobile view</div>
+                  <div class="absolute bottom-2 left-2 right-2 flex justify-between px-3">
+                    <div class="h-1 w-8 rounded-full bg-violet-400/50"></div>
+                    <div class="h-1 w-4 rounded-full bg-violet-400/50"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </form>
       </section>

@@ -1,0 +1,20 @@
+<section id="ep-skills" class="ep-section ep-section-skills" aria-labelledby="ep-skills-title">
+  <div class="ep-container">
+    <header class="ep-section-header">
+      <h2 id="ep-skills-title" class="ep-section-title">Skills and expertise</h2>
+    </header>
+    <ul class="ep-skills-list" id="learn">
+      {% for skill in skills %}
+      <li class="ep-skill{% if forloop.counter > 6 %} ep-skill--more hidden{% endif %}">{{ skill }}</li>
+      {% endfor %}
+    </ul>
+    {% if skills|length > 6 %}
+    <div class="ep-more">
+      <button id="ep-skills-more-btn" type="button" class="ep-btn ep-btn-outline ep-btn-sm ep-more-btn" data-more-section="ep-skills" data-more-text="Show more" data-less-text="Show less" aria-expanded="false">
+        <span class="ep-more-label">Show more</span>
+        <i data-lucide="chevron-down" class="ep-btn-icon"></i>
+      </button>
+    </div>
+    {% endif %}
+  </div>
+</section>

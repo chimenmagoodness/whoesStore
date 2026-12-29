@@ -1,0 +1,51 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+
+<section id="ep-testimonials" class="ep-section ep-section-testimonials" aria-labelledby="ep-testimonials-title">
+  <span class="ep-deco ep-deco-dot ep-deco-dot--a" aria-hidden="true"></span>
+  <span class="ep-deco ep-deco-dot ep-deco-dot--b" aria-hidden="true"></span>
+  <span class="ep-deco ep-deco-dot ep-deco-dot--c" aria-hidden="true"></span>
+
+  <div class="ep-container">
+    <header class="ep-section-header">
+      <p class="ep-section-eyebrow">Testimonials</p>
+      <h2 id="ep-testimonials-title" class="ep-section-title">What People Say About Me</h2>
+    </header>
+
+    <div class="ep-testimonials-grid">
+      {% for testimonial in testimonials %}
+      <figure class="ep-testimonial-card{% if forloop.counter > 6 %} ep-testimonial-card--more hidden{% endif %}">
+        {% with rating=testimonial.rating|default:5 %}
+        <div class="ep-testimonial-stars" role="img" aria-label="{{ rating }} out of 5 stars">
+          {% for i in "12345" %}<span aria-hidden="true"{% if forloop.counter > rating %} class="is-empty"{% endif %}>★</span>{% endfor %}
+        </div>
+        {% endwith %}
+
+        <blockquote class="ep-testimonial-quote">
+          <p>{{ testimonial.quote }}</p>
+        </blockquote>
+
+        <figcaption class="ep-testimonial-author">
+          {% if testimonial.avatar %}
+          <img class="ep-testimonial-avatar" src="{{ testimonial.avatar.url }}" alt="" width="56" height="56" loading="lazy">
+          {% else %}
+          <div class="ep-testimonial-avatar" aria-hidden="true">{{ testimonial.author_name|first|upper }}</div>
+          {% endif %}
+          <div class="ep-testimonial-info">
+            <cite class="ep-testimonial-name">{{ testimonial.author_name }}</cite>
+            {% if testimonial.author_title %}<span class="ep-testimonial-title">{{ testimonial.author_title }}</span>{% endif %}
+          </div>
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+
+    {% if testimonials|length > 6 %}
+    <div class="ep-more">
+      <button id="ep-testimonials-more-btn" type="button" class="ep-btn ep-btn-outline ep-btn-sm ep-more-btn" data-more-section="ep-testimonials" data-more-text="Show more" data-less-text="Show less" aria-expanded="false">
+        <span class="ep-more-label">Show more</span>
+        <i data-lucide="chevron-down" class="ep-btn-icon"></i>
+      </button>
+    </div>
+    {% endif %}
+  </div>
+</section>

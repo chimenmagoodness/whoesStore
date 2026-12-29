@@ -1,0 +1,100 @@
+<section id="ep-contact" class="ep-section ep-section-contact" aria-labelledby="ep-contact-title">
+  <span class="ep-contact-dot" aria-hidden="true"></span>
+  <svg class="ep-contact-squiggle" viewBox="0 0 220 140" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true">
+    <path d="M6 22c26-8 40 0 46 14 6-20 24-24 36-14"/>
+    <path d="M70 40c26 28 42 56 52 84"/>
+    <path d="M120 120c30-20 56-34 92-40"/>
+    <path d="M122 60l24-18"/>
+  </svg>
+
+  <div class="ep-container">
+    <div class="ep-contact-panel">
+      <header class="ep-section-header ep-contact-header">
+        <p class="ep-contact-eyebrow">Contact</p>
+        <h2 id="ep-contact-title" class="ep-section-title">Have a project in mind? Let's make it happen.</h2>
+        <p class="ep-section-subtitle">I'm always open to discussing new projects, creative ideas, or opportunities to be part of your vision.</p>
+      </header>
+
+      <div class="ep-contact-grid">
+        <div class="ep-contact-info">
+          <h3 class="ep-contact-title">Get in touch</h3>
+          <p class="ep-contact-text">Reach out by email or connect with me on social platforms.</p>
+
+          <ul class="ep-contact-methods">
+            {% cycle 'is-warm' 'is-cool' as tint silent %}
+            {% if profile.user.email %}
+            <li class="ep-contact-method {% cycle tint %}">
+              <i data-lucide="mail" class="ep-contact-icon"></i>
+              <div>
+                <span class="ep-contact-label">Email</span>
+                <a href="mailto:{{ profile.user.email }}" class="ep-contact-value">{{ profile.user.email }}</a>
+              </div>
+            </li>
+            {% endif %}
+            {% if profile.website %}
+            <li class="ep-contact-method {% cycle tint %}">
+              <i data-lucide="globe" class="ep-contact-icon"></i>
+              <div>
+                <span class="ep-contact-label">Website</span>
+                <a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" class="ep-contact-value">{{ profile.website }}</a>
+              </div>
+            </li>
+            {% endif %}
+            {% if profile.twitter %}
+            <li class="ep-contact-method {% cycle tint %}">
+              <i data-lucide="twitter" class="ep-contact-icon"></i>
+              <div>
+                <span class="ep-contact-label">Twitter</span>
+                <a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer" class="ep-contact-value">@{{ profile.twitter }}</a>
+              </div>
+            </li>
+            {% endif %}
+            {% if profile.instagram %}
+            <li class="ep-contact-method {% cycle tint %}">
+              <i data-lucide="instagram" class="ep-contact-icon"></i>
+              <div>
+                <span class="ep-contact-label">Instagram</span>
+                <a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer" class="ep-contact-value">@{{ profile.instagram }}</a>
+              </div>
+            </li>
+            {% endif %}
+          </ul>
+
+          <div class="ep-contact-cta">
+            <a href="mailto:{{ profile.user.email|default:'' }}?subject=Portfolio%20Inquiry&body=Hi%20{{ profile.display_name|urlencode }},%0D%0A%0D%0AI'm%20reaching%20out%20because..." class="ep-btn ep-btn-outline ep-contact-direct">
+              <span>Email me directly</span>
+              <i data-lucide="arrow-right" class="ep-btn-icon"></i>
+            </a>
+          </div>
+        </div>
+
+        <form class="ep-contact-form" method="post" novalidate onsubmit="return handleContactForm(event)" data-owner-email="{{ profile.user.email|default:'' }}">
+          <div class="ep-form-row">
+            <div class="ep-form-group">
+              <label for="ep_id_name" class="ep-form-label">Name</label>
+              <input type="text" id="ep_id_name" name="name" class="ep-form-input" placeholder="Your name" autocomplete="name" required>
+            </div>
+            <div class="ep-form-group">
+              <label for="ep_id_email" class="ep-form-label">Email</label>
+              <input type="email" id="ep_id_email" name="email" class="ep-form-input" placeholder="you@example.com" autocomplete="email" required>
+            </div>
+          </div>
+          <div class="ep-form-group">
+            <label for="ep_id_subject" class="ep-form-label">Subject</label>
+            <input type="text" id="ep_id_subject" name="subject" class="ep-form-input" placeholder="Project inquiry, collaboration, or just hello">
+          </div>
+          <div class="ep-form-group">
+            <label for="ep_id_message" class="ep-form-label">Message</label>
+            <textarea id="ep_id_message" name="message" rows="5" class="ep-form-textarea" placeholder="Tell me about your project..." required></textarea>
+          </div>
+          <p class="ep-form-status" role="status" aria-live="polite"></p>
+          <button type="submit" class="ep-btn ep-btn-primary ep-btn-full">
+            <span>Send message</span>
+            <i data-lucide="send" class="ep-btn-icon"></i>
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</section>

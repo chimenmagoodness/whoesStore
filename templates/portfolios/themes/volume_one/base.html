@@ -1,0 +1,528 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{{ profile.bio|default:profile.display_name|default:profile.user.get_full_name|default:profile.username_slug }} — Portfolio">
+<meta property="og:title" content="{{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug }} — Portfolio">
+<meta property="og:description" content="{{ profile.bio|truncatewords:30|default:'View my portfolio and work samples.' }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ request.build_absolute_uri }}">
+{% if profile.avatar %}<meta property="og:image" content="{{ profile.avatar.url }}">{% endif %}
+<link rel="canonical" href="{{ request.build_absolute_uri }}">
+<title>{{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug }} — Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{sky:{DEFAULT:'#5fb2ee',soft:'#eaf4fc',pale:'#f4f9fd'},navy:'#0f1b3d',sun:'#f6c26b'},fontFamily:{sans:['"Plus Jakarta Sans"','sans-serif']}}}}
+</script>
+<style>
+  html{scroll-behavior:smooth;scroll-padding-top:60px}
+  body{font-family:'Plus Jakarta Sans',sans-serif;color:#0f1b3d;background:#fff;-webkit-font-smoothing:antialiased}
+  section[id]{scroll-margin-top:60px}
+  .wrap{max-width:1140px;margin:0 auto;padding-left:20px;padding-right:20px}
+
+  /* Consistent section rhythm + headings */
+  .sec{padding-top:80px;padding-bottom:80px}
+  @media(max-width:640px){.sec{padding-top:56px;padding-bottom:56px}}
+  .sec-head{text-align:center;margin-bottom:44px}
+  .eyebrow{color:#5fb2ee;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .sec-title{font-size:clamp(24px,3vw,30px);font-weight:800;line-height:1.2;margin-top:8px}
+  .sec-bar{display:block;width:40px;height:3px;border-radius:4px;background:#f6c26b;margin:14px auto 0}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#5fb2ee;color:#fff;font-weight:600;border-radius:999px;padding:14px 34px;transition:.2s;box-shadow:0 8px 20px rgba(95,178,238,.35)}
+  .btn:hover{transform:translateY(-2px);background:#4aa5e6}
+  .btn-sm{padding:11px 26px;font-size:13px}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,.fq:focus-visible{outline:2px solid #0f1b3d;outline-offset:3px}
+  .card{background:#fff;border-radius:16px;box-shadow:0 8px 28px rgba(15,27,61,.07)}
+  .card-hover{transition:transform .2s,box-shadow .2s}
+  .card-hover:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(15,27,61,.11)}
+  .blob{position:absolute;border-radius:50%}
+  .leaf{position:absolute;width:20px;height:20px;border-radius:0 100% 0 100%}
+  .float{animation:fl 5s ease-in-out infinite}
+  @keyframes fl{50%{transform:translateY(-8px)}}
+  #overlay{position:fixed;inset:0;background:rgba(15,27,61,.5);opacity:0;pointer-events:none;transition:.3s;z-index:40}
+  #overlay.open{opacity:1;pointer-events:auto}
+  #drawer{position:fixed;top:0;right:0;height:100%;width:min(300px,85vw);background:#fff;z-index:50;transform:translateX(100%);visibility:hidden;transition:.3s;box-shadow:-10px 0 30px rgba(0,0,0,.15)}
+  #drawer.open{transform:none;visibility:visible}
+  .faq-ic{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#5fb2ee;color:#fff;font-size:12px;flex:none}
+  .fq-body{max-height:0;overflow:hidden;transition:max-height .3s}
+  .fq.open .fq-body{max-height:200px}
+  .fq .pm:before{content:'+'}.fq.open .pm:before{content:'−'}
+
+  /* Show more / show less */
+  .is-collapsed{display:none!important}
+  [data-toggle-more] .chev{display:inline-block;transition:transform .25s}
+  [data-toggle-more][aria-expanded="true"] .chev{transform:rotate(180deg)}
+
+  /* Experience timeline */
+  .timeline{position:relative;margin-left:8px;padding-left:28px;border-left:2px solid rgba(95,178,238,.3)}
+  .timeline li{position:relative}
+  .timeline li:before{content:'';position:absolute;left:-36px;top:22px;width:12px;height:12px;border-radius:50%;background:#5fb2ee;box-shadow:0 0 0 4px #f4f9fd}
+
+  @media(prefers-reduced-motion:reduce){.float{animation:none}html{scroll-behavior:auto}.card-hover,.btn{transition:none}}
+
+  @media (max-width:1024px){
+    .show-more-less-btn {
+      margin-top: 0!important;
+    }
+  }
+  
+</style>
+</head>
+<body class="bg-white overflow-x-hidden">
+
+<!-- PLATFORM TOP BAR (Whosestore) -->
+<div class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200">
+  <div class="wrap flex items-center justify-between h-12">
+    <a href="/" class="flex items-center gap-2 text-sm font-extrabold tracking-tight text-gray-900">
+      <span class="grid place-items-center w-7 h-7 rounded-lg bg-yellow-400 text-gray-900 text-xs font-extrabold">W</span>Whosestore
+    </a>
+    <nav class="flex items-center gap-4 text-xs font-semibold">
+      <a href="/" class="text-gray-600 hover:text-gray-900 hidden sm:inline">Explore</a>
+      {% if request.user.is_authenticated %}
+      <a href="{% url 'dashboard' %}" class="rounded-full bg-gray-900 text-white px-4 py-1.5 hover:bg-gray-700">Dashboard</a>
+      {% else %}
+      <a href="/" class="rounded-full bg-yellow-400 text-gray-900 px-4 py-1.5 hover:bg-yellow-500">Create your page</a>
+      {% endif %}
+    </nav>
+  </div>
+</div>
+
+<!-- NAV -->
+<header class="bg-sky-pale">
+  <div class="wrap flex items-center justify-between py-5">
+    <a href="#home" class="flex items-center gap-2.5" aria-label="{{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug }}">
+      {% if profile.avatar %}
+      <img src="{{ profile.avatar.url }}" alt="" class="rounded-full object-cover" style="width:34px;height:34px;">
+      {% else %}
+      <svg width="34" height="34" viewBox="0 0 34 34"><circle cx="15" cy="19" r="10" fill="none" stroke="#f6c26b" stroke-width="4"/><rect x="21" y="3" width="5" height="22" rx="2.5" fill="#5fb2ee"/></svg>
+      {% endif %}
+      <span class="leading-none"><b class="block text-[15px] tracking-wide">{{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug|slice:":12"|upper }}</b><small class="text-[9px] tracking-[.35em] text-gray-500">STUDIOS</small></span>
+    </a>
+    <nav class="hidden lg:flex gap-8 text-[13px] font-medium"><a href="#home" class="font-semibold">Home</a><a href="#about">About</a><a href="#skills">Skills</a>{% if experience_items %}<a href="#experience">Experience</a>{% endif %}{% if projects %}<a href="#projects">Projects</a>{% endif %}{% if products %}<a href="#products">Work</a>{% endif %}{% if services %}<a href="#services">Services</a>{% endif %}<a href="#testimonials">Testimonials</a><a href="#faq">FAQ</a></nav>
+    <a href="#contact" class="btn btn-sm hidden lg:inline-flex">Get in Touch</a>
+    <button id="burger" class="lg:hidden w-10 h-10 rounded-full bg-white shadow grid place-items-center text-lg" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<div id="overlay" class="lg:hidden"></div>
+<aside id="drawer" class="lg:hidden flex flex-col p-6" aria-hidden="true">
+  <button id="dclose" class="self-end w-9 h-9 rounded-full bg-sky text-white mb-4" aria-label="Close menu">✕</button>
+  <ul class="flex-1 text-[15px] font-medium" id="dlinks"></ul>
+  <a href="#contact" class="dlink btn text-sm">Get in Touch</a>
+</aside>
+
+<!-- HERO -->
+<section id="home" class="bg-sky-pale relative overflow-hidden">
+  <span class="leaf bg-sun top-12 left-[42%] hidden md:block rotate-45"></span>
+  <div class="wrap grid lg:grid-cols-2 items-center gap-8 pt-8 lg:pt-12 pb-0 relative">
+    <div class="pb-8 lg:pb-16 text-center lg:text-left">
+      <p class="text-sky font-semibold text-sm mb-4">Portfolio of {{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug }}</p>
+      <h1 class="text-[40px] sm:text-[52px] font-extrabold leading-[1.1]">{{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug }} <span class="inline-grid place-items-center w-7 h-7 rounded-full bg-sun align-middle text-base">☺</span></h1>
+      <p class="text-gray-600 text-[15px] max-w-[440px] mt-6 mx-auto lg:mx-0 leading-relaxed">{{ profile.bio|default:"I help businesses grow online with creative design and strategy." }}</p>
+      <div class="flex flex-wrap items-center justify-center lg:justify-start gap-5 mt-9">
+        <a href="#contact" class="btn">Get in Touch</a>
+        {% if profile.website %}
+        <a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 text-sm font-medium"><span class="w-10 h-10 rounded-full border border-sky/40 bg-white grid place-items-center text-sky text-sm">↗</span>Visit Site</a>
+        {% else %}
+        <a href="#about" class="flex items-center gap-3 text-sm font-medium"><span class="w-10 h-10 rounded-full border border-sky/40 bg-white grid place-items-center text-sky text-xs">▶</span>Learn more</a>
+        {% endif %}
+      </div>
+      <div class="flex items-center justify-center lg:justify-start gap-3 mt-9">
+        <div class="flex -space-x-2" id="avs"></div>
+        <div class="text-left"><span class="text-sun text-sm">★★★★★</span><p class="text-[11px] text-gray-600 leading-snug">{{ testimonial_count|default:0 }} reviews<br>Available for hire</p></div>
+      </div>
+    </div>
+    <div class="relative h-[400px] sm:h-[500px]">
+      <div class="blob bg-[#d9ecfa] right-[-10%] top-0 w-[110%] aspect-square"></div>
+      <span class="blob bg-sky w-8 h-8 right-[8%] top-0 opacity-80"></span>
+      <div class="absolute inset-0 flex items-center justify-center px-6">
+        {% if profile.avatar %}
+        <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug }}" class="max-w-full max-h-full rounded-2xl object-cover shadow-2xl border-4 border-white/20" style="width:100%;height:auto;">
+        {% else %}
+        <svg viewBox="0 0 300 420" class="absolute bottom-0 left-1/2 -translate-x-1/2 h-[96%]">
+          <path d="M40 420c0-110 40-150 110-150s110 40 110 150z" fill="#a9c8ee"/><circle cx="150" cy="120" r="55" fill="#e2a98b"/>
+          <path d="M85 125c-5-80 130-80 130 0v70c-20-60-100-60-130 0z" fill="#4b2c20"/><rect x="95" y="300" width="110" height="120" fill="#f3e6d3"/>
+          <rect x="30" y="260" width="120" height="75" rx="6" fill="#aaa" transform="rotate(-12 90 300)"/></svg>
+        {% endif %}
+      </div>
+      <div class="card float absolute top-4 right-0 sm:right-2 p-3 flex items-center gap-3 text-[11px] w-[170px]"><span class="text-sky text-lg">♥</span>{{ profile.bio|default:"Build a business that gives you freedom"|truncatewords:8 }}</div>
+      <div class="card absolute top-[34%] right-0 p-3 w-[150px] sm:w-[170px]"><p class="text-[9px] text-gray-500">Projects</p><b class="text-lg">{{ projects|length|default:0 }}</b><p class="text-[8px] text-sky">Available for hire</p>
+        <svg viewBox="0 0 120 40" class="mt-1"><path d="M2 34C20 30 30 18 45 24S70 32 85 18 105 8 118 4" fill="none" stroke="#5fb2ee" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+      <div class="card absolute bottom-6 right-0 p-3 w-[190px] text-[11px]"><div class="flex gap-2">{% if profile.avatar %}<img src="{{ profile.avatar.url }}" alt="" class="w-8 h-8 rounded-full object-cover shrink-0">{% else %}<span class="w-8 h-8 rounded-full bg-[#c98f73] shrink-0"></span>{% endif %}<p>{{ featured_testimonial.content|default:"Great experience working together!"|truncatewords:15 }}<br><b class="font-medium">– {{ featured_testimonial.author_name|default:'Client' }}</b></p></div><span class="text-sun text-xs block mt-1 ml-10">★★★★★</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUSTED -->
+<section class="bg-sky-soft py-10 text-center">
+  <p class="text-xs font-semibold tracking-wide mb-5 text-navy/70">Trusted by clients worldwide</p>
+  <div class="wrap flex flex-wrap justify-center items-center gap-x-10 gap-y-4 text-lg font-semibold text-navy/80">
+    {% if profile.twitter %}<span class="italic font-serif text-xl">Twitter</span>{% endif %}
+    {% if profile.instagram %}<span>♪ Instagram</span>{% endif %}
+    {% if profile.website %}<span>🛍 Website</span>{% endif %}
+    {% if profile.linkedin %}<span>◉ LinkedIn</span>{% endif %}
+    {% if profile.github %}<span class="italic font-serif text-xl">GitHub</span>{% endif %}
+    {% if not profile.twitter and not profile.instagram and not profile.website and not profile.linkedin and not profile.github %}<span class="italic font-serif text-xl">Online</span><span>♪ Portfolio</span><span>🛍 Store</span><span>◉ Social</span><span class="italic font-serif text-xl">Contact</span>{% endif %}
+  </div>
+</section>
+
+<!-- SKILLS (compact chips) -->
+{% if skills %}
+<div id="skills-collapse">
+  {% include 'portfolios/themes/volume_one/partials/skills.html' %}
+  <p style="text-align:center;margin:0 0 56px;">
+    <button class="show-more-less-btn" type="button" aria-expanded="false" hidden
+      style="padding:5px 10px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer">Show more</button>
+  </p>
+</div>
+
+{% endif %}
+
+<!-- ABOUT -->
+{% if profile.bio or profile.avatar %}
+<section id="about" class="wrap pb-20 {% if not skills %}pt-16{% endif %}">
+  <div class="bg-sky rounded-3xl text-white p-6 sm:p-10 grid lg:grid-cols-[.9fr_1.3fr_1fr] gap-8 items-center">
+    <div class="h-[260px] rounded-2xl bg-[#dfe9ef] relative overflow-hidden grid place-items-end justify-center">
+      {% if profile.avatar %}
+      <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug }}" class="h-[92%] w-full object-cover">
+      {% else %}
+      <svg viewBox="0 0 200 220" class="h-[92%]"><circle cx="100" cy="70" r="38" fill="#e4b08f"/><path d="M55 75c0-60 90-60 90 0v50c-10-40-80-40-90 0z" fill="#d49a58"/><path d="M20 220c0-60 35-85 80-85s80 25 80 85z" fill="#f1c7bd"/></svg>
+      {% endif %}
+    </div>
+    <div class="text-center lg:text-left">
+      <p class="text-xs text-white/80 tracking-wide">Meet {{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug }}</p>
+      <h2 class="text-3xl font-bold mt-2 leading-tight">Hi, I’m {{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug }}! <span class="inline-grid place-items-center w-6 h-6 rounded-full bg-sun text-sm">☺</span></h2>
+      <p class="text-[13px] text-white/90 mt-4 leading-relaxed max-w-[440px] mx-auto lg:mx-0">{{ profile.bio|default:"I help businesses grow online with creative design and strategy." }}</p>
+      {% if profile.website %}
+      <a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" class="inline-block mt-6 bg-white text-sky text-xs font-semibold rounded-full px-8 py-3 hover:bg-sky-soft transition-colors">Visit My Website</a>
+      {% elif profile.email %}
+      <a href="mailto:{{ profile.email }}" class="inline-block mt-6 bg-white text-sky text-xs font-semibold rounded-full px-8 py-3 hover:bg-sky-soft transition-colors">Contact Me</a>
+      {% endif %}
+    </div>
+    <ul class="space-y-4 text-[13px] font-medium lg:border-l lg:border-white/30 lg:pl-10" id="stats">
+      <li class="flex items-center gap-3 justify-center lg:justify-start"><span class="w-6 h-6 rounded-full border border-white/70 grid place-items-center text-[10px]">✓</span>{{ skills|length|default:0 }} Skills</li>
+      <li class="flex items-center gap-3 justify-center lg:justify-start"><span class="w-6 h-6 rounded-full border border-white/70 grid place-items-center text-[10px]">✓</span>{{ projects|length|default:products|length|default:0 }} Projects</li>
+      <li class="flex items-center gap-3 justify-center lg:justify-start"><span class="w-6 h-6 rounded-full border border-white/70 grid place-items-center text-[10px]">✓</span>{{ testimonial_count|default:0 }} Reviews</li>
+      <li class="flex items-center gap-3 justify-center lg:justify-start"><span class="w-6 h-6 rounded-full border border-white/70 grid place-items-center text-[10px]">✓</span>Available for Hire</li>
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<!-- EXPERIENCE -->
+{% if experience_items %}
+<section id="experience" class="bg-sky-pale sec">
+  <div class="wrap max-w-[780px]">
+    <div class="sec-head">
+      <p class="eyebrow">My Journey</p>
+      <h2 class="sec-title">Experience</h2>
+      <span class="sec-bar"></span>
+    </div>
+    <ol class="timeline space-y-4" id="experience-list">
+      {% for item in experience_items %}
+      <li class="card p-5 text-left text-[13px] leading-relaxed text-gray-700{% if forloop.counter > 6 %} is-collapsed{% endif %}"{% if forloop.counter > 6 %} data-more-item="experience"{% endif %}>{{ item }}</li>
+      {% endfor %}
+    </ol>
+    {% if experience_items|length > 6 %}
+    <div class="text-center mt-8">
+      <button type="button" class="btn btn-sm" data-toggle-more="experience" data-label-more="Show more experience" data-label-less="Show less experience" aria-expanded="false" aria-controls="experience-list">
+        <span data-label>Show more experience</span><span class="chev" aria-hidden="true">▾</span>
+      </button>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<!-- PROJECTS -->
+{% if projects %}
+<section id="projects" class="wrap sec">
+  <div class="sec-head">
+    <p class="eyebrow">Selected Work</p>
+    <h2 class="sec-title">Projects</h2>
+    <span class="sec-bar"></span>
+  </div>
+  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 text-left" id="projects-grid">
+    {% for project in projects %}
+    <article class="card card-hover p-6 flex flex-col h-full{% if forloop.counter > 6 %} is-collapsed{% endif %}"{% if forloop.counter > 6 %} data-more-item="projects"{% endif %}>
+      <span class="w-11 h-11 rounded-full bg-sky-soft text-sky grid place-items-center font-bold">{{ project.title|default:"P"|first|upper }}</span>
+      <h3 class="font-bold text-[15px] mt-4">{{ project.title|default:"Untitled project" }}</h3>
+      {% if project.description %}<p class="text-[12.5px] text-gray-600 mt-2 leading-relaxed flex-1">{{ project.description|truncatewords:30 }}</p>{% else %}<span class="flex-1"></span>{% endif %}
+      {% if project.url %}<a href="{{ project.url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 mt-5 text-sm font-semibold text-sky">View project <span aria-hidden="true">→</span></a>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% if projects|length > 6 %}
+  <div class="text-center mt-8">
+    <button type="button" class="btn btn-sm" data-toggle-more="projects" data-label-more="Show more projects" data-label-less="Show less projects" aria-expanded="false" aria-controls="projects-grid">
+      <span data-label>Show more projects</span><span class="chev" aria-hidden="true">▾</span>
+    </button>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<!-- PRODUCTS / WORK SHOWCASE -->
+{% if products %}
+<section id="products" class="wrap sec">
+  <div class="sec-head">
+    <p class="eyebrow">Featured Work</p>
+    <h2 class="sec-title">My Work</h2>
+    <span class="sec-bar"></span>
+  </div>
+  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" id="work-grid">
+    {% for product in products %}
+    <article class="card card-hover overflow-hidden flex flex-col text-left">
+      {% if product.images.first %}
+      <img src="{{ product.images.first.image.url }}" alt="{{ product.title }}" class="w-full h-48 object-cover">
+      {% else %}
+      <div class="h-48 bg-sky-soft flex items-center justify-center">
+        <span class="text-sky text-2xl font-bold">{{ product.title|first|upper }}</span>
+      </div>
+      {% endif %}
+      <div class="p-5 flex flex-col flex-1">
+        <h3 class="font-bold text-[15px] mb-2">{{ product.title }}</h3>
+        <p class="text-[12.5px] text-gray-600 mb-4 leading-relaxed flex-1">{{ product.description|truncatewords:15|default:"" }}</p>
+        <a href="{{ product.get_absolute_url }}" class="inline-flex items-center gap-2 text-sm font-semibold text-sky">View Details <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- SERVICES / PRICING -->
+{% if services %}
+<section id="services" class="bg-sky-pale sec">
+  <div class="wrap grid lg:grid-cols-2 gap-12 items-center">
+    <div class="grid sm:grid-cols-2 gap-6 items-center text-center sm:text-left">
+      <div>
+        <p class="eyebrow">Services</p>
+        <h2 class="text-2xl font-extrabold mt-2">How I Can Help</h2>
+        <p class="text-[13px] text-gray-600 mt-3 leading-relaxed">Choose the service that fits your needs.</p>
+        <ul class="space-y-3 mt-5 text-[13px] inline-block text-left" id="perks">
+          {% for service in services %}
+          <li class="flex items-center gap-2.5"><span class="faq-ic">✓</span>{{ service.title }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="card p-6 text-lg font-bold leading-snug relative bg-white/80">Let's build something great together. <span class="text-sky">♥</span></div>
+    </div>
+    <div id="join" class="card p-6 sm:p-8 text-center max-w-[460px] w-full mx-auto">
+      {% for service in services %}
+      <div>
+        <b class="text-[24px] leading-none">{{ service.price|default:'Contact' }}</b>
+        <p class="text-sm font-semibold text-gray-700 mt-2">{{ service.title }}</p>
+        <p class="text-[12px] text-gray-500 mt-2 leading-relaxed">{{ service.description|default:''|truncatewords:12 }}</p>
+        <a href="#contact" class="btn w-full mt-4 !py-3.5">Hire for {{ service.title }}</a>
+      </div>
+      {% if not forloop.last %}<hr class="border-sky-soft my-7">{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- TESTIMONIALS -->
+{% if testimonials %}
+<section id="testimonials" class="wrap sec">
+  <div class="sec-head">
+    <p class="eyebrow">Client Love</p>
+    <h2 class="sec-title">What Clients Say</h2>
+    <span class="sec-bar"></span>
+  </div>
+  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 text-left" id="tst">
+    {% for testimonial in testimonials %}
+    <div class="card card-hover p-6 flex flex-col"><span class="text-sun text-sm">★★★★★</span><p class="text-[13px] text-gray-600 mt-3 leading-relaxed flex-1">“{{ testimonial.content }}”</p><div class="flex items-center gap-3 mt-6">{% if testimonial.author_avatar %}<img src="{{ testimonial.author_avatar }}" alt="" class="w-10 h-10 rounded-full object-cover">{% else %}<span class="w-10 h-10 rounded-full bg-sky-soft text-sky grid place-items-center font-bold">{{ testimonial.author_name|first|upper }}</span>{% endif %}<div><b class="text-sm block">{{ testimonial.author_name }}</b><span class="text-[11px] text-gray-500">{{ testimonial.author_role|default:'Client' }}</span></div></div></div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- FAQ -->
+<section id="faq" class="bg-sky-pale sec">
+  <div class="wrap max-w-[760px]">
+    <div class="sec-head">
+      <p class="eyebrow">FAQ</p>
+      <h2 class="sec-title">Questions? We’ve got answers.</h2>
+      <span class="sec-bar"></span>
+    </div>
+    <div class="space-y-3 text-left" id="faqs">
+      <div class="fq card px-5 py-4 cursor-pointer open"><div class="flex justify-between items-center gap-3 text-sm font-semibold">Are you available for hire?<span class="faq-ic pm"></span></div><p class="fq-body text-[13px] text-gray-600 leading-relaxed"><span class="block pt-3">Yes, I’m available for freelance projects. Reach out via the contact form below.</span></p></div>
+      <div class="fq card px-5 py-4 cursor-pointer"><div class="flex justify-between items-center gap-3 text-sm font-semibold">What services do you offer?<span class="faq-ic pm"></span></div><p class="fq-body text-[13px] text-gray-600 leading-relaxed"><span class="block pt-3">I offer design, development, strategy, and consulting services. See the Services section for details.</span></p></div>
+      <div class="fq card px-5 py-4 cursor-pointer"><div class="flex justify-between items-center gap-3 text-sm font-semibold">How can I contact you?<span class="faq-ic pm"></span></div><p class="fq-body text-[13px] text-gray-600 leading-relaxed"><span class="block pt-3">Use the contact form or email me directly at {{ profile.email|default:'hello@example.com' }}.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="wrap sec">
+  <div class="bg-sky rounded-3xl text-white text-center px-6 py-14 sm:py-16 relative overflow-hidden">
+    <span class="blob bg-white/15 w-40 h-40 -left-10 -top-10"></span><span class="blob bg-sun/50 w-20 h-20 -right-6 bottom-6"></span>
+    <h2 class="text-2xl sm:text-3xl font-extrabold relative leading-tight">Ready to build your freedom business?</h2>
+    <p class="text-sm text-white/90 mt-4 max-w-[460px] mx-auto relative leading-relaxed">Let’s work together on your next project.</p>
+    <a href="#contact" class="inline-block mt-8 bg-white text-sky font-bold rounded-full px-9 py-3.5 text-sm relative hover:bg-sky-soft transition-colors">Get in Touch</a>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="wrap pb-20 text-center">
+  <div class="sec-head">
+    <p class="eyebrow">Get In Touch</p>
+    <h2 class="sec-title">Let’s Work Together</h2>
+    <span class="sec-bar"></span>
+  </div>
+  <form id="contactForm" class="card max-w-[520px] mx-auto p-6 sm:p-8 space-y-5 text-left" data-owner-email="{{ profile.user.email|default:'' }}" novalidate>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div>
+        <label for="cf-name" class="block text-[12px] font-semibold mb-1.5">Your Name</label>
+        <input id="cf-name" type="text" name="name" class="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky focus:border-sky" placeholder="John Doe" required>
+      </div>
+      <div>
+        <label for="cf-email" class="block text-[12px] font-semibold mb-1.5">Email Address</label>
+        <input id="cf-email" type="email" name="email" class="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky focus:border-sky" placeholder="john@example.com" required>
+      </div>
+    </div>
+    <div>
+      <label for="cf-message" class="block text-[12px] font-semibold mb-1.5">Project Details</label>
+      <textarea id="cf-message" name="message" rows="4" class="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky focus:border-sky" placeholder="Tell me about your project..." required></textarea>
+    </div>
+    <button type="submit" class="btn w-full">Send Message</button>
+    <p class="text-[11px] text-gray-500 text-center">I'll get back to you within 24 hours.</p>
+  </form>
+
+{% include 'portfolios/themes/_ai_chat_floating.html' %}
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-navy text-white/70 text-xs">
+  <div class="wrap py-14 grid gap-10 text-center md:grid-cols-[1.4fr_1fr_1fr] md:text-left">
+    <div>
+      <b class="text-white text-base tracking-wide">{{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug|slice:":12"|upper }} <span class="text-sun">STUDIOS</span></b>
+      <p class="mt-4 max-w-[300px] mx-auto md:mx-0 leading-relaxed">{{ profile.bio|default:"Helping businesses grow online with creative design and strategy."|truncatewords:20 }}</p>
+      <div class="flex gap-2 mt-5 justify-center md:justify-start" id="soc">
+        {% if profile.twitter %}<a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer" aria-label="Twitter" class="w-8 h-8 rounded-full bg-white/10 grid place-items-center text-[10px] font-bold text-white hover:bg-sky transition-colors">TW</a>{% endif %}
+        {% if profile.instagram %}<a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-8 h-8 rounded-full bg-white/10 grid place-items-center text-[10px] font-bold text-white hover:bg-sky transition-colors">IG</a>{% endif %}
+        {% if profile.linkedin %}<a href="{{ profile.linkedin }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" class="w-8 h-8 rounded-full bg-white/10 grid place-items-center text-[10px] font-bold text-white hover:bg-sky transition-colors">IN</a>{% endif %}
+        {% if profile.github %}<a href="{{ profile.github }}" target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="w-8 h-8 rounded-full bg-white/10 grid place-items-center text-[10px] font-bold text-white hover:bg-sky transition-colors">GH</a>{% endif %}
+        {% if profile.website %}<a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" aria-label="Website" class="w-8 h-8 rounded-full bg-white/10 grid place-items-center text-[10px] font-bold text-white hover:bg-sky transition-colors">WW</a>{% endif %}
+        {% if not profile.twitter and not profile.instagram and not profile.linkedin and not profile.github and not profile.website %}<span class="w-8 h-8 rounded-full bg-white/10 grid place-items-center text-[10px] font-bold text-white">--</span>{% endif %}
+      </div>
+    </div>
+    <div><h4 class="text-white font-semibold mb-4">Quick Links</h4><ul class="space-y-2.5" id="flinks"><li><a href="#home" class="hover:text-white">Home</a></li><li><a href="#about" class="hover:text-white">About</a></li>{% if skills %}<li><a href="#skills" class="hover:text-white">Skills</a></li>{% endif %}{% if experience_items %}<li><a href="#experience" class="hover:text-white">Experience</a></li>{% endif %}{% if projects %}<li><a href="#projects" class="hover:text-white">Projects</a></li>{% endif %}{% if products %}<li><a href="#products" class="hover:text-white">Work</a></li>{% endif %}{% if services %}<li><a href="#services" class="hover:text-white">Services</a></li>{% endif %}<li><a href="#testimonials" class="hover:text-white">Testimonials</a></li><li><a href="#faq" class="hover:text-white">FAQ</a></li><li><a href="#contact" class="hover:text-white">Contact</a></li></ul></div>
+    <div><h4 class="text-white font-semibold mb-4">Get in touch</h4><ul class="space-y-2.5"><li>{% if profile.email %}{{ profile.email }}{% else %}hello@example.com{% endif %}</li><li>{% if profile.store_phone %}{{ profile.store_phone }}{% else %}+1 (555) 123-4567{% endif %}</li><li>Mon – Fri, 9am – 5pm</li></ul></div>
+  </div>
+  <div class="border-t border-white/10 py-5"><div class="wrap flex flex-col sm:flex-row gap-2 justify-between items-center text-center">
+    <span>© <span id="yr">{{ current_year|default:"2026" }}</span> {{ profile.display_name|default:profile.user.get_full_name|default:profile.username_slug }} Studios. All rights reserved.</span><span>Terms &amp; Conditions | Privacy Policy</span></div></div>
+</footer>
+
+  <script>
+    const $=s=>document.querySelector(s);
+    // avatars
+    ['#d9a58a','#c98f73','#4a3a35','#e3b9a0','#b9785b'].forEach(c=>$('#avs').insertAdjacentHTML('beforeend',`<span class="w-9 h-9 rounded-full border-2 border-white" style="background:${c}"></span>`));
+    // drawer links
+    [['home','Home'],['about','About'],['skills','Skills'],{% if experience_items %}['experience','Experience'],{% endif %}{% if projects %}['projects','Projects'],{% endif %}{% if products %}['products','Work'],{% endif %}{% if services %}['services','Services'],{% endif %}['testimonials','Testimonials'],['faq','FAQ'],['contact','Contact']].forEach(([h,t])=>$('#dlinks').insertAdjacentHTML('beforeend',`<li><a href="#${h}" class="dlink block py-3 border-b border-sky-soft">${t}</a></li>`));
+    // drawer
+    const dr=$('#drawer'),ov=$('#overlay'),bg=$('#burger');
+    function setD(o){dr.classList.toggle('open',o);ov.classList.toggle('open',o);bg.setAttribute('aria-expanded',o);dr.setAttribute('aria-hidden',!o);document.body.style.overflow=o?'hidden':''}
+    bg.onclick=()=>setD(!dr.classList.contains('open'));$('#dclose').onclick=ov.onclick=()=>setD(false);
+    document.querySelectorAll('.dlink').forEach(a=>a.addEventListener('click',()=>setD(false)));
+    document.addEventListener('keydown',e=>e.key==='Escape'&&setD(false));
+    matchMedia('(min-width:1024px)').addEventListener('change',e=>e.matches&&setD(false));
+    // faq
+    document.querySelectorAll('.fq').forEach(f=>f.onclick=()=>{const o=f.classList.contains('open');document.querySelectorAll('.fq').forEach(x=>x.classList.remove('open'));if(!o)f.classList.add('open')});
+
+    // Show more / Show less (experience + projects): a real two-way toggle
+    document.querySelectorAll('[data-toggle-more]').forEach(btn=>{
+      const key=btn.dataset.toggleMore;
+      const items=document.querySelectorAll('[data-more-item="'+key+'"]');
+      const label=btn.querySelector('[data-label]');
+      btn.addEventListener('click',()=>{
+        const expanded=btn.getAttribute('aria-expanded')==='true';
+        items.forEach(i=>i.classList.toggle('is-collapsed',expanded));   // expanded -> hide again
+        btn.setAttribute('aria-expanded',String(!expanded));
+        label.textContent=expanded?btn.dataset.labelMore:btn.dataset.labelLess;
+        if(expanded){btn.closest('section').scrollIntoView({behavior:'smooth',block:'start'});}
+      });
+    });
+
+    // footer
+    $('#yr').textContent=new Date().getFullYear();
+    // contact form
+    const contactForm = document.getElementById('contactForm');
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer') || (()=>{const c=document.createElement('div');c.id='toastContainer';document.body.appendChild(c);return c;})();
+      const toast = document.createElement('div');
+      toast.className = `fixed bottom-5 right-5 px-4 py-3 rounded-lg text-white font-medium shadow-lg z-50 transform transition-transform duration-300 ${type==='success'?'bg-green-600':'bg-red-600'} translate-x-full`;
+      toast.setAttribute('role','alert');
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(()=>toast.classList.remove('translate-x-full'));
+      setTimeout(()=>{toast.classList.add('translate-x-full');setTimeout(()=>toast.remove(),300);},5000);
+    }
+    contactForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(contactForm);
+      const ownerEmail = contactForm.dataset.ownerEmail;
+      formData.append('owner_email', ownerEmail);
+      const submitBtn = contactForm.querySelector('button[type="submit"]');
+      const originalText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
+      try {
+        const response = await fetch('{% url "start_conversation" %}', {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        });
+        const data = await response.json();
+        if (response.ok && data.success) {
+          showToast('Message sent successfully!', 'success');
+          contactForm.reset();
+        } else {
+          showToast(data.error || 'Failed to send message.', 'error');
+        }
+      } catch (error) {
+        showToast('An error occurred. Please try again.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+      }
+    });
+
+    // AI Chat button removed - using floating container partial
+  </script> 
+
+
+<script>
+  (() => {
+    const box = document.getElementById('skills-collapse');
+    const button = box.querySelector(':scope > p > button');
+    const limit = 8;
+
+    // The chip list is taken to be the element with the most direct children
+    const list = [...box.querySelectorAll('*:not(svg, svg *, style, script)')]
+      .reduce((best, el) => !best || el.children.length > best.children.length ? el : best, null);
+    const extra = list ? [...list.children].slice(limit) : [];
+    if (!extra.length) return;
+
+    const show = open => {
+      extra.forEach(el => open ? el.style.removeProperty('display') : el.style.setProperty('display', 'none', 'important'));
+      button.setAttribute('aria-expanded', open);
+      button.textContent = open ? 'Show less' : 'Show more';
+    };
+    button.hidden = false;
+    button.addEventListener('click', () => show(button.getAttribute('aria-expanded') !== 'true'));
+    show(false);
+  })();
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

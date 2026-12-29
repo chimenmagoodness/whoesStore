@@ -1,0 +1,63 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&family=PT+Serif:wght@700&display=swap');
+  footer#dm-footer{margin:0;padding:64px 0 36px;border:0;background:linear-gradient(#fff 35%,#eef8f9);font-family:'Montserrat',sans-serif;text-align:left;color:#7b8585}
+  #dm-footer .dm-container{box-sizing:border-box;max-width:1200px;margin:0 auto;padding:0 clamp(20px,4vw,40px)}
+  #dm-footer .dmf-grid{display:grid;grid-template-columns:2.2fr 1.3fr 1.1fr 1.3fr;gap:40px;align-items:start}
+  #dm-footer .dmf-logo{display:inline-flex;align-items:center;gap:10px;font:700 22px 'PT Serif',serif;color:#4a4a4a;text-decoration:none}
+  #dm-footer .dmf-mark{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;background:#45a29e;color:#fff;font-size:20px}
+  #dm-footer .dmf-tagline{max-width:320px;margin:20px 0 0;font-size:12.5px;line-height:1.75;letter-spacing:.04em}
+  #dm-footer h4{margin:12px 0 28px;font:700 16px 'Montserrat',sans-serif;letter-spacing:.05em;text-transform:none;color:#2f9f96}
+  #dm-footer ul{display:grid;gap:18px;margin:0;padding:0;list-style:none}
+  #dm-footer li a{font-size:12.5px;letter-spacing:.04em;color:#7b8585;text-decoration:none;overflow-wrap:anywhere}
+  #dm-footer li a:hover{color:#2f9f96}
+  #dm-footer .dmf-contact a{display:flex;align-items:center;gap:14px}
+  #dm-footer .dmf-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#45a29e;color:#fff}
+  #dm-footer .dmf-icon svg{width:15px;height:15px}
+  #dm-footer .dmf-copy{margin:72px 0 0;text-align:center;font-size:12.5px;letter-spacing:.05em}
+  @media(max-width:860px){#dm-footer .dmf-grid{grid-template-columns:1fr 1fr}#dm-footer .dmf-brand,#dm-footer .dmf-contact{grid-column:1/-1}}
+</style>
+
+<footer id="dm-footer" role="contentinfo">
+  <div class="dm-container">
+    <div class="dmf-grid">
+      <div class="dmf-brand">
+        <a href="#" class="dmf-logo" aria-label="Back to top">
+          {% if profile.avatar %}<img src="{{ profile.avatar.url }}" alt="" class="dmf-mark">{% else %}<span class="dmf-mark">{{ profile.display_name|first|upper }}</span>{% endif %}
+          {{ profile.display_name }}
+        </a>
+        <p class="dmf-tagline">{{ profile.bio|default:"Professional portfolio showcasing skills, projects and experience."|truncatewords:25 }}</p>
+      </div>
+
+      <nav aria-label="Explore">
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="#dm-about">About Me</a></li>
+          <li><a href="#dm-expertise">Expertise</a></li>
+          <li><a href="#dm-projects">Projects</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="Get help">
+        <h4>Get Help</h4>
+        <ul>
+          <li><a href="#dm-services">Services</a></li>
+          <li><a href="#dm-experience">Experience</a></li>
+          <li><a href="#dm-contact">Contact Me</a></li>
+        </ul>
+      </nav>
+
+      <div class="dmf-contact">
+        <h4>Communication</h4>
+        <ul>
+          {% if profile.store_phone %}<li><a href="tel:{{ profile.store_phone }}"><span class="dmf-icon"><i data-lucide="phone"></i></span>{{ profile.store_phone }}</a></li>{% endif %}
+          {% if profile.twitter %}<li><a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer"><span class="dmf-icon" style="background:#3b78b4"><i data-lucide="twitter"></i></span>@{{ profile.twitter }}</a></li>{% endif %}
+          {% if profile.instagram %}<li><a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer"><span class="dmf-icon" style="background:#99245f"><i data-lucide="instagram"></i></span>@{{ profile.instagram }}</a></li>{% endif %}
+          {% if profile.user.email %}<li><a href="mailto:{{ profile.user.email }}"><span class="dmf-icon"><i data-lucide="mail"></i></span>{{ profile.user.email }}</a></li>{% endif %}
+          {% if profile.website %}<li><a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer"><span class="dmf-icon"><i data-lucide="globe"></i></span>{{ profile.website }}</a></li>{% endif %}
+        </ul>
+      </div>
+    </div>
+
+    <p class="dmf-copy">© {% now "Y" %} Copyright by <a href="https://whosestore.com" target="_blank" rel="noopener noreferrer">Whosestore</a>. All rights reserved.</p>
+  </div>
+</footer>

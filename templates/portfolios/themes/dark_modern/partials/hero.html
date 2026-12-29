@@ -1,0 +1,34 @@
+{% comment %} hero.html {% endcomment %}
+<section class="dm-hero" aria-labelledby="dm-hero-title">
+  <div class="dm-container">
+    <div class="dm-hero-grid">
+      <div class="dm-hero-content">
+        <h1 id="dm-hero-title" class="dm-hero-name">{% firstof profile.headline profile.display_name %}</h1>
+        {% if profile.bio %}<p class="dm-hero-tagline">{{ profile.bio|truncatewords:30 }}</p>{% endif %}
+        <div class="dm-hero-actions">
+          <a href="#dm-contact" class="dm-btn dm-btn-primary">Let's Work Together</a>
+          <a href="#dm-projects" class="dm-btn dm-btn-secondary">Explore My Work</a>
+        </div>
+      </div>
+
+      <div class="dm-art">
+        <div class="dm-blob">
+          {% if profile.avatar %}
+          <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}">
+          {% else %}
+          <span>{{ profile.display_name|first|upper }}</span>
+          {% endif %}
+        </div>
+        {% if profile.store_phone %}
+        <a href="tel:{{ profile.store_phone }}" class="dm-float" style="left:-2%;top:22%"><i data-lucide="phone"></i><span><small>Call me</small><b>{{ profile.store_phone }}</b></span></a>
+        {% endif %}
+        {% if profile.years_experience %}
+        <div class="dm-float" style="left:-6%;top:64%"><i data-lucide="award"></i><span><small>{{ profile.years_experience }}+ years</small><b>Experience</b></span></div>
+        {% endif %}
+        <span class="dm-float" style="right:0;top:40%" aria-hidden="true"><i data-lucide="star"></i></span>
+        <span class="dm-float" style="right:6%;top:74%" aria-hidden="true"><i data-lucide="send"></i></span>
+        <span class="dm-float" style="left:46%;bottom:-2%" aria-hidden="true"><i data-lucide="code"></i></span>
+      </div>
+    </div>
+  </div>
+</section>

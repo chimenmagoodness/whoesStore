@@ -1,0 +1,26 @@
+<section id="cc-skills" class="cc-section cc-section-skills" aria-labelledby="cc-skills-title">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&family=Inter:wght@500&display=swap');
+  #cc-skills{background:linear-gradient(135deg,#2e1065 0%,#5b21b6 55%,#8b5cf6 100%);padding:64px 0;font-family:'Inter',sans-serif;text-align:center}
+  #cc-skills .cc-container{box-sizing:border-box;max-width:820px;margin:0 auto;padding:0 24px}
+  #cc-skills .cc-section-title{margin:0;font:700 36px/1.2 'Familjen Grotesk',sans-serif;letter-spacing:0;color:#fff}
+  #cc-skills .cc-skill-list{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:32px 0 0;padding:0;list-style:none}
+  #cc-skills .cc-skill{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;background:#ede9fe;color:#2e1065;font-size:13px;font-weight:500;overflow-wrap:anywhere;transition:transform .2s,background .2s}
+  #cc-skills .cc-skill:hover{transform:translateY(-2px);background:#fff}
+  #cc-skills .cc-skill-icon{display:grid;flex:none;place-items:center;width:24px;height:24px;border-radius:50%;background:#5b21b6;color:#fff;font:700 12px 'Familjen Grotesk',sans-serif}
+  @media(prefers-reduced-motion:reduce){#cc-skills .cc-skill{transition:none}}
+  @media(max-width:600px){#cc-skills{padding:48px 0}#cc-skills .cc-section-title{font-size:30px}}
+</style>
+
+  <div class="cc-container">
+    <h2 id="cc-skills-title" class="cc-section-title">Skills &amp; Expertise</h2>
+    <ul class="cc-skill-list" id="learn">
+      {% for skill in skills %}
+      <li class="cc-skill">
+        <span class="cc-skill-icon" aria-hidden="true">{{ skill|first|upper }}</span>{{ skill }}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>

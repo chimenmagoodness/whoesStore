@@ -1,0 +1,446 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% if profile.display_name %}{{ profile.display_name }} — Professional Portfolio{% else %}Professional Portfolio{% endif %}</title>
+  <meta name="description" content="{% if profile.bio %}{{ profile.bio|truncatewords:30 }}{% else %}{{ profile.display_name|default:'Professional' }} — portfolio of skills, projects, and experience{% endif %}">
+  <meta name="theme-color" content="#1E1A33">
+
+  {# Open Graph / social sharing #}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{% if profile.display_name %}{{ profile.display_name }} — Professional Portfolio{% else %}Professional Portfolio{% endif %}">
+  <meta property="og:description" content="{% if profile.bio %}{{ profile.bio|truncatewords:30 }}{% else %}Portfolio of skills, projects, and experience{% endif %}">
+  <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  <meta property="og:site_name" content="{{ profile.display_name|default:'Professional Portfolio' }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% if profile.display_name %}{{ profile.display_name }} — Professional Portfolio{% else %}Professional Portfolio{% endif %}">
+  <meta name="twitter:description" content="{% if profile.bio %}{{ profile.bio|truncatewords:30 }}{% else %}Portfolio of skills, projects, and experience{% endif %}">
+  {% if profile.avatar %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.avatar.url }}">
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.avatar.url }}">
+  {% elif profile.cover_image %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.cover_image.url }}">
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.cover_image.url }}">
+  {% endif %}
+
+  <link rel="canonical" href="{{ request.build_absolute_uri }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="{% static 'css/portfolio.css' %}">
+  <script defer src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+</head>
+<body class="pf-body" data-slug="{{ profile.username_slug }}">
+  {% csrf_token %}
+  <a href="#main-content" class="pf-skip">Skip to main content</a>
+
+  <div class="pf-shell">
+
+    {# ===== Rail: identity + navigation (top bar on mobile) ===== #}
+    <header class="pf-rail" id="pf-rail">
+      <div class="pf-rail-top">
+        <a href="#top" class="pf-brand" aria-label="{{ profile.display_name }}, back to top">
+          {% if profile.avatar %}
+            <img src="{{ profile.avatar.url }}" alt="" class="pf-avatar">
+          {% else %}
+            <span class="pf-avatar pf-avatar-initial" aria-hidden="true">{{ profile.display_name|first|upper }}</span>
+          {% endif %}
+          <span class="pf-brand-name">{{ profile.display_name }}</span>
+        </a>
+        <button type="button" class="pf-menu-btn" aria-expanded="false" aria-controls="pf-rail-body" aria-label="Open menu">
+          <span class="pf-menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="pf-rail-body" id="pf-rail-body">
+        <div class="pf-rail-meta">
+          <p class="pf-status{% if profile.is_hiring %} is-open{% endif %}">
+            <span class="pf-status-dot" aria-hidden="true"></span>
+            {% if profile.is_hiring %}Open to opportunities{% else %}Focused on current projects{% endif %}
+          </p>
+          <p class="pf-place">
+            <i data-lucide="map-pin" aria-hidden="true"></i>
+            {{ profile.store_location|default:"Remote / worldwide" }}
+          </p>
+        </div>
+
+        <nav class="pf-nav" aria-label="Portfolio sections">
+          <ul>
+            {% if profile.bio or profile.experience or profile.skills %}<li><a href="#about" class="pf-nav-link">About</a></li>{% endif %}
+            {% if skills %}<li><a href="#skills" class="pf-nav-link">Skills</a></li>{% endif %}
+            {% if projects %}<li><a href="#projects" class="pf-nav-link">Projects</a></li>{% endif %}
+            {% if experience_items %}<li><a href="#experience" class="pf-nav-link">Experience</a></li>{% endif %}
+            {% if services %}<li><a href="#services" class="pf-nav-link">Services</a></li>{% endif %}
+            {% if testimonials %}<li><a href="#testimonials" class="pf-nav-link">Testimonials</a></li>{% endif %}
+            <li><a href="#contact" class="pf-nav-link">Contact</a></li>
+          </ul>
+        </nav>
+
+        <ul class="pf-rail-social" aria-label="Social links">
+          {% if profile.website %}<li><a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" aria-label="Website"><i data-lucide="globe"></i></a></li>{% endif %}
+          {% if profile.twitter %}<li><a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer" aria-label="Twitter"><i data-lucide="twitter"></i></a></li>{% endif %}
+          {% if profile.instagram %}<li><a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i data-lucide="instagram"></i></a></li>{% endif %}
+          {% if profile.user.email %}<li><a href="mailto:{{ profile.user.email }}" aria-label="Email"><i data-lucide="mail"></i></a></li>{% endif %}
+        </ul>
+      </div>
+    </header>
+
+    <main id="main-content" class="pf-main">
+
+      {# ===== Hero ===== #}
+      <section id="top" class="pf-hero" aria-labelledby="hero-title">
+        <div class="pf-wrap">
+          {% if profile.is_hiring %}<p class="pf-hero-status">Open to opportunities</p>{% endif %}
+          <h1 id="hero-title" class="pf-hero-statement">
+            <span class="pf-sr">{{ profile.display_name }}: </span>{% if profile.bio %}{{ profile.bio|truncatewords:30 }}{% else %}Explore my work, skills, and experience. Let's build something great together.{% endif %}
+          </h1>
+          <div class="pf-hero-actions">
+            <a href="#contact" class="pf-btn pf-btn-primary"><i data-lucide="mail" aria-hidden="true"></i><span>Get in touch</span></a>
+            {% if projects %}<a href="#projects" class="pf-btn pf-btn-ghost"><i data-lucide="folder-open" aria-hidden="true"></i><span>See my work</span></a>{% endif %}
+          </div>
+          {% if profile.cover_image %}
+          <div class="pf-cover" role="img" aria-label="Cover image for {{ profile.display_name }}" style="background-image: url('{{ profile.cover_image.url }}');"></div>
+          {% endif %}
+        </div>
+      </section>
+
+      {# ===== About ===== #}
+      {% if profile.bio or profile.experience or profile.skills %}
+      <section id="about" class="pf-section" aria-labelledby="about-title">
+        <div class="pf-wrap pf-section-grid">
+          <header class="pf-section-head"><h2 id="about-title">About</h2></header>
+          <div class="pf-section-body">
+            {% if profile.bio %}<div class="pf-prose">{{ profile.bio|linebreaks }}</div>{% endif %}
+            {% if profile.experience and not experience_items %}
+            <ul class="pf-checks">
+              {% for item in profile.experience.splitlines %}
+                {% if item.strip %}<li><i data-lucide="check" aria-hidden="true"></i><span>{{ item }}</span></li>{% endif %}
+              {% endfor %}
+            </ul>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      {# ===== Skills ===== #}
+      {% if skills %}
+      <section id="skills" class="pf-section" aria-labelledby="skills-title">
+        <div class="pf-wrap pf-section-grid">
+          <header class="pf-section-head">
+            <h2 id="skills-title">Skills</h2>
+            <p>Tools and technologies I work with.</p>
+          </header>
+          <div class="pf-section-body">
+            <ul class="pf-chips">
+              {% for skill in skills %}<li class="pf-chip">{{ skill }}</li>{% endfor %}
+            </ul>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      {# ===== Projects ===== #}
+      {% if projects %}
+      <section id="projects" class="pf-section" aria-labelledby="projects-title">
+        <div class="pf-wrap pf-section-grid">
+          <header class="pf-section-head">
+            <h2 id="projects-title">Projects</h2>
+            <p>Recent work and collaborations.</p>
+          </header>
+          <div class="pf-section-body">
+            <ul class="pf-projects">
+              {% for project in projects %}
+              <li class="pf-project">
+                <a href="{{ project.url }}" target="_blank" rel="noopener noreferrer" class="pf-project-link">
+                  <span class="pf-project-thumb"{% if project.image_url %} style="background-image: url('{{ project.image_url }}');"{% endif %} aria-hidden="true">{% if not project.image_url %}{{ project.title|first|upper }}{% endif %}</span>
+                  <span class="pf-project-text">
+                    <span class="pf-project-title">{{ project.title }}</span>
+                    {% if project.description %}<span class="pf-project-desc">{{ project.description }}</span>{% endif %}
+                  </span>
+                  <span class="pf-project-go" aria-hidden="true"><i data-lucide="arrow-up-right"></i></span>
+                  <span class="pf-sr">(opens in a new tab)</span>
+                </a>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      {# ===== Experience ===== #}
+      {% if experience_items %}
+      <section id="experience" class="pf-section" aria-labelledby="experience-title">
+        <div class="pf-wrap pf-section-grid">
+          <header class="pf-section-head">
+            <h2 id="experience-title">Experience</h2>
+            <p>Where I've worked and what I've done.</p>
+          </header>
+          <div class="pf-section-body">
+            <ol class="pf-timeline">
+              {% for item in experience_items %}<li>{{ item }}</li>{% endfor %}
+            </ol>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      {# ===== Services ===== #}
+      {% if services %}
+      <section id="services" class="pf-section" aria-labelledby="services-title">
+        <div class="pf-wrap pf-section-grid">
+          <header class="pf-section-head">
+            <h2 id="services-title">Services</h2>
+            <p>How I can help.</p>
+          </header>
+          <div class="pf-section-body">
+            <div class="pf-services">
+              {% for service in services %}
+              <article class="pf-service">
+                <i data-lucide="{{ service.icon|default:'briefcase' }}" class="pf-service-icon" aria-hidden="true"></i>
+                <h3>{{ service.title }}</h3>
+                <p>{{ service.description }}</p>
+                {% if service.price %}<p class="pf-service-price">From {{ service.price }}</p>{% endif %}
+                <a href="#contact" class="pf-link">Ask about this<span class="pf-sr"> service: {{ service.title }}</span></a>
+              </article>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      {# ===== Testimonials ===== #}
+      {% if testimonials %}
+      <section id="testimonials" class="pf-section" aria-labelledby="testimonials-title">
+        <div class="pf-wrap pf-section-grid">
+          <header class="pf-section-head">
+            <h2 id="testimonials-title">Testimonials</h2>
+            <p>What clients and colleagues say.</p>
+          </header>
+          <div class="pf-section-body">
+            <div class="pf-quotes">
+              {% for testimonial in testimonials %}
+              <figure class="pf-quote">
+                <blockquote><p>{{ testimonial.quote }}</p></blockquote>
+                <figcaption>
+                  <span class="pf-quote-initial" aria-hidden="true">{{ testimonial.author_name|first|upper }}</span>
+                  <span>
+                    <strong>{{ testimonial.author_name }}</strong>
+                    {% if testimonial.author_title %}<span class="pf-quote-role">{{ testimonial.author_title }}</span>{% endif %}
+                  </span>
+                </figcaption>
+              </figure>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      {# ===== Contact ===== #}
+      <section id="contact" class="pf-section" aria-labelledby="contact-title">
+        <div class="pf-wrap pf-section-grid">
+          <header class="pf-section-head">
+            <h2 id="contact-title">Contact</h2>
+            <p>Have a project in mind? Tell me about it.</p>
+          </header>
+          <div class="pf-section-body pf-contact">
+            <div class="pf-contact-info">
+              {% if profile.user.email %}<a href="mailto:{{ profile.user.email }}" class="pf-contact-email">{{ profile.user.email }}</a>{% endif %}
+              <ul class="pf-contact-list">
+                {% if profile.website %}<li><i data-lucide="globe" aria-hidden="true"></i><a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer">{{ profile.website }}</a></li>{% endif %}
+                {% if profile.twitter %}<li><i data-lucide="twitter" aria-hidden="true"></i><a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer">@{{ profile.twitter }}</a></li>{% endif %}
+                {% if profile.instagram %}<li><i data-lucide="instagram" aria-hidden="true"></i><a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer">@{{ profile.instagram }}</a></li>{% endif %}
+              </ul>
+            </div>
+
+            <form class="pf-form" id="pf-contact-form" novalidate>
+              <div class="pf-field">
+                <label for="id_name">Name</label>
+                <input type="text" id="id_name" name="name" autocomplete="name" required>
+              </div>
+              <div class="pf-field">
+                <label for="id_email">Email</label>
+                <input type="email" id="id_email" name="email" autocomplete="email" required>
+              </div>
+              <div class="pf-field">
+                <label for="id_subject">Subject <span class="pf-optional">(optional)</span></label>
+                <input type="text" id="id_subject" name="subject">
+              </div>
+              <div class="pf-field">
+                <label for="id_message">Message</label>
+                <textarea id="id_message" name="message" rows="5" required></textarea>
+              </div>
+              <p class="pf-form-error" id="pf-form-error" role="alert" hidden></p>
+              <button type="submit" class="pf-btn pf-btn-primary"><i data-lucide="send" aria-hidden="true"></i><span>Send message</span></button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <footer class="pf-footer">
+        <div class="pf-wrap pf-footer-row">
+          <p>&copy; {{ current_year|default:2026 }} {{ profile.display_name }}. All rights reserved.</p>
+          <p>Portfolio powered by <a href="https://whosestore.com" target="_blank" rel="noopener noreferrer">Whosestore</a></p>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  {# ===== AI assistant widget ===== #}
+  {% if profile.account_type == 'professional' and professional_ai_config %}
+  <aside id="pf-ai" class="pf-ai" aria-label="AI assistant" data-slug="{{ profile.username_slug }}" data-profile-id="{{ profile.pk }}">
+    <button type="button" class="pf-ai-toggle" aria-expanded="false" aria-controls="pf-ai-panel">
+      <i data-lucide="bot" aria-hidden="true"></i>
+      <span>Ask {{ professional_ai_config.assistant_name|default:"my assistant" }}</span>
+    </button>
+
+    <div id="pf-ai-panel" class="pf-ai-panel" role="dialog" aria-label="Chat with {{ professional_ai_config.assistant_name|default:'assistant' }}" hidden>
+      <header class="pf-ai-head">
+        <div>
+          <h3>{{ professional_ai_config.assistant_name|default:"Career Assistant" }}</h3>
+          <p>Ask about experience, skills, or projects</p>
+        </div>
+        <button type="button" class="pf-ai-close" aria-label="Close chat"><i data-lucide="x"></i></button>
+      </header>
+
+      <div class="pf-ai-messages" role="log" aria-live="polite">
+        <div class="pf-ai-msg is-assistant">Hi! I'm {{ professional_ai_config.assistant_name|default:"Career Assistant" }}. Ask me anything about {{ profile.display_name }}'s experience, skills, or projects.</div>
+      </div>
+
+      <div class="pf-ai-typing" hidden><span></span><span></span><span></span><span class="pf-sr">Assistant is typing</span></div>
+
+      <form class="pf-ai-form">
+        <input type="text" class="pf-ai-input" placeholder="Type your question…" aria-label="Your question" autocomplete="off">
+        <button type="submit" class="pf-ai-send" aria-label="Send message"><i data-lucide="send"></i></button>
+      </form>
+    </div>
+  </aside>
+  {% endif %}
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide) lucide.createIcons();
+
+      /* ---------- Rail menu (mobile) ---------- */
+      const menuBtn = document.querySelector('.pf-menu-btn');
+      const railBody = document.getElementById('pf-rail-body');
+      const navLinks = document.querySelectorAll('.pf-nav-link');
+
+      function setMenu(open) {
+        menuBtn.setAttribute('aria-expanded', String(open));
+        menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        railBody.classList.toggle('is-open', open);
+      }
+      menuBtn.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
+      navLinks.forEach(l => l.addEventListener('click', () => setMenu(false)));
+
+      /* ---------- Active section marker ---------- */
+      const spy = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const id = entry.target.id;
+          navLinks.forEach(l => {
+            const on = l.getAttribute('href') === '#' + id;
+            l.classList.toggle('is-active', on);
+            if (on) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current');
+          });
+        });
+      }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
+      document.querySelectorAll('main section[id]').forEach(s => spy.observe(s));
+
+      /* ---------- Contact form (opens the visitor's mail app) ---------- */
+      const form = document.getElementById('pf-contact-form');
+      const formError = document.getElementById('pf-form-error');
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!form.checkValidity()) {
+          const bad = form.querySelector(':invalid');
+          formError.textContent = 'Please fill in your name, a valid email, and a message.';
+          formError.hidden = false;
+          if (bad) bad.focus();
+          return;
+        }
+        formError.hidden = true;
+        const subject = form.subject.value.trim() || 'Portfolio inquiry';
+        const body = `Name: ${form.name.value.trim()}\nEmail: ${form.email.value.trim()}\n\n${form.message.value.trim()}`;
+        window.location.href = `mailto:{{ profile.user.email|escapejs }}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      });
+
+      /* ---------- AI assistant ---------- */
+      const ai = document.getElementById('pf-ai');
+      if (ai) {
+        const toggle = ai.querySelector('.pf-ai-toggle');
+        const panel = ai.querySelector('.pf-ai-panel');
+        const closeBtn = ai.querySelector('.pf-ai-close');
+        const aiForm = ai.querySelector('.pf-ai-form');
+        const input = ai.querySelector('.pf-ai-input');
+        const messages = ai.querySelector('.pf-ai-messages');
+        const typing = ai.querySelector('.pf-ai-typing');
+        let conversationId = '';
+        let busy = false;
+
+        function setOpen(open) {
+          toggle.setAttribute('aria-expanded', String(open));
+          panel.hidden = !open;
+          if (open) input.focus(); else toggle.focus();
+        }
+        function addMessage(text, role) {
+          const el = document.createElement('div');
+          el.className = 'pf-ai-msg is-' + role;
+          el.textContent = text;
+          messages.appendChild(el);
+          messages.scrollTop = messages.scrollHeight;
+        }
+        function setTyping(on) {
+          typing.hidden = !on;
+          messages.scrollTop = messages.scrollHeight;
+        }
+
+        async function send() {
+          const text = input.value.trim();
+          if (!text || busy) return;
+          busy = true;
+          input.value = '';
+          addMessage(text, 'user');
+          setTyping(true);
+          try {
+            const res = await fetch('{% url "start_profile_ai_chat" %}', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+              },
+              body: JSON.stringify({ message: text, context: { slug: ai.dataset.slug, conversation_id: conversationId } })
+            });
+            if (!res.ok) throw new Error('Request failed');
+            const data = await res.json();
+            if (data.message) addMessage(data.message, 'assistant');
+            if (data.conversation_id) conversationId = data.conversation_id;
+          } catch (err) {
+            addMessage('Something went wrong. Please try again.', 'assistant');
+          } finally {
+            setTyping(false);
+            busy = false;
+          }
+        }
+
+        toggle.addEventListener('click', () => setOpen(panel.hidden));
+        closeBtn.addEventListener('click', () => setOpen(false));
+        aiForm.addEventListener('submit', e => { e.preventDefault(); send(); });
+        document.addEventListener('keydown', e => {
+          if (e.key === 'Escape' && !panel.hidden) setOpen(false);
+        });
+      }
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && railBody.classList.contains('is-open')) { setMenu(false); menuBtn.focus(); }
+      });
+    });
+  </script>
+</body>
+</html>

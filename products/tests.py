@@ -696,7 +696,7 @@ class BuyerDashboardPortalTests(TestCase):
         self.assertEqual(self.client.get(reverse('manage_products')).status_code, 403)
         self.assertEqual(self.client.get(reverse('buyer_dashboard')).status_code, 200)
 
-    def test_buyer_purchase_lookup_requires_buyer_login_and_uses_account_email(self):
+    def test_buyer_purchase_lookup_requires_buyer_login_and_ignores_email_query(self):
         response = self.client.get(
             reverse('buyer_purchases'),
             {'email': self.buyer_email},
@@ -707,11 +707,33 @@ class BuyerDashboardPortalTests(TestCase):
             reverse('buyer_purchases'),
             {'email': 'someone-elses@example.com'},
         )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context['email_query'], self.buyer_email)
-        self.assertContains(response, 'E-Book Guide')
+        self.assertRedirects(response, reverse('buyer_purchases'), fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse('buyer_purchases')).status_code, 200)
 
-    def test_seller_management_routes_require_login(self):
+    def test_purchase_back_urls_never_include_email_and_reject_external_referrers(self):
+        order = Order.objects.create(
+            product=self.product,
+            buyer=self.buyer,
+            buyer_email=self.buyer.email,
+            buyer_name='Buyer',
+            amount_paid=Decimal('12.50'),
+            is_paid=True,
+        )
+        self.client.force_login(self.buyer)
+        purchases = self.client.get(reverse('buyer_purchases'))
+        self.assertEqual(purchases.status_code, 200)
+        self.assertContains(purchases, 'Back')
+        self.assertNotContains(purchases, '?email=')
+
+        detail = self.client.get(
+            reverse('buyer_order_detail', args=[order.download_token]),
+            HTTP_REFERER='https://attacker.example/collect?email=buyer%40example.com',
+        )
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.context['back_url'], reverse('buyer_purchases'))
+        self.assertNotIn('email=', detail.context['back_url'])
+
+    def test_buyer_order_detail_is_scoped_to_logged_in_email(self):
         self.client.logout()
         for route_name in ('manage_products', 'manage_links', 'seller_inbox', 'payout_settings'):
             response = self.client.get(reverse(route_name))

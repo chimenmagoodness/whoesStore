@@ -1,0 +1,48 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&family=Inter:wght@400;500&display=swap');
+  #mm-about{background:#fff !important;padding:80px 0;font-family:'Inter',sans-serif}
+  #mm-about .mm-container{box-sizing:border-box;max-width:980px;margin:0 auto;padding:0 24px}
+  #mm-about .mm-about-grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:72px;align-items:center}
+  #mm-about .mm-about-image{position:relative;isolation:isolate;box-sizing:border-box;width:100%;margin:0;aspect-ratio:4/5}
+  #mm-about .mm-about-image::before{content:'';position:absolute;inset:18px -18px -18px 18px;z-index:-1;border-radius:10px;background:#fdb913}
+  #mm-about .mm-about-image-img,#mm-about .mm-about-image-placeholder{display:block;width:100%;height:100%;border:0;border-radius:10px;box-shadow:none}
+  #mm-about .mm-about-image-img{object-fit:cover;object-position:center top}
+  #mm-about .mm-about-image-placeholder{display:grid;place-items:center;background:#f4f4f2;color:#1f1f1f;font:700 72px 'Familjen Grotesk',sans-serif}
+  /* keeps the text visible if your page's animation rules hide it */
+  #mm-about .mm-about-copy,#mm-about .mm-about-copy *{opacity:1 !important;visibility:visible !important}
+  #mm-about .mm-section-title{margin:0;font:700 42px/1.15 'Familjen Grotesk',sans-serif;letter-spacing:0;color:#1f1f1f !important;-webkit-text-fill-color:#1f1f1f}
+  #mm-about .mm-section-title::after{content:'';display:block;width:48px;height:5px;margin:14px 0 24px;border-radius:3px;background:#fdb913}
+  #mm-about .mm-about-bio p{margin:0 0 16px;font-size:15px;line-height:1.75;color:#555 !important;-webkit-text-fill-color:#555}
+  #mm-about .mm-about-btn{display:inline-block;margin-top:14px;padding:11px 30px;border-radius:5px;background:#fdb913;color:#1f1f1f;font-size:14px;font-weight:500;text-decoration:none}
+  #mm-about .mm-about-btn:hover{background:#e5a406}
+  @media(max-width:800px){
+    #mm-about{padding:56px 0}
+    #mm-about .mm-about-grid{grid-template-columns:minmax(0,1fr);gap:48px}
+    #mm-about .mm-about-image{width:calc(100% - 18px);max-width:360px;justify-self:center}
+    #mm-about .mm-section-title{font-size:34px}
+  }
+</style>
+
+<section id="mm-about" class="mm-section mm-section-about" aria-labelledby="mm-about-title">
+  <div class="mm-container">
+    <div class="mm-about-grid">
+      <div class="mm-about-image">
+        {% if profile.avatar %}
+        <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name|default:profile.username_slug }}" class="mm-about-image-img" loading="lazy">
+        {% else %}
+        <div class="mm-about-image-placeholder">{{ profile.display_name|default:profile.username_slug|first|upper }}</div>
+        {% endif %}
+      </div>
+
+      <div class="mm-about-copy">
+        <h2 id="mm-about-title" class="mm-section-title">About Me</h2>
+        {% if profile.bio %}
+        <div class="mm-about-bio">{{ profile.bio|linebreaks }}</div>
+        {% endif %}
+        {% if profile.store_phone or profile.user.email %}
+        <a href="#mm-contact" class="mm-about-btn">Hire Me</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>

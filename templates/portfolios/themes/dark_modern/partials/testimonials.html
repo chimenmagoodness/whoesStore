@@ -1,0 +1,85 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&display=swap');
+  #dm-testimonials{background:linear-gradient(100deg,#f1f8f8 0%,#fff 40%);padding:80px 0;font-family:'Montserrat',sans-serif;text-align:left}
+  #dm-testimonials .dm-container{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;gap:56px;max-width:1200px;margin:0 auto;padding:0 clamp(20px,4vw,40px)}
+  #dm-testimonials h2{margin:0;font:700 clamp(28px,3.5vw,42px)/1.25 'Montserrat',sans-serif;letter-spacing:.02em;color:#14201f}
+  #dm-testimonials .dmt-sub{margin:20px 0 40px;font-size:13px;line-height:2;letter-spacing:.06em;color:#7b8585}
+  #dm-testimonials .dmt-nav{display:flex;gap:28px}
+  #dm-testimonials .dmt-nav[hidden]{display:none}
+  #dm-testimonials .dmt-nav button{width:52px;height:52px;border:0;border-radius:50%;background:#45a29e;color:#fff;font-size:21px;cursor:pointer}
+  #dm-testimonials .dmt-nav button:disabled{background:#e4f0f0;color:#93a5a4;cursor:default}
+  #dm-testimonials .dmt-slide{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,14fr);align-items:center}
+  #dm-testimonials .dmt-slide[hidden]{display:none}
+  #dm-testimonials .dmt-photo{display:grid;place-items:center;width:100%;aspect-ratio:11/12;object-fit:cover;border-radius:48px;background:#d9eeed;color:#45a29e;font-size:96px;font-weight:700}
+  #dm-testimonials .dmt-card{position:relative;box-sizing:border-box;margin:0 0 0 -48px;padding:36px 36px 36px 56px;border-left:22px solid #45a29e;border-radius:18px;background:#fff;box-shadow:6px 12px 36px rgba(20,32,31,.08);overflow-wrap:anywhere}
+  #dm-testimonials blockquote{margin:0 0 28px;font-size:14px;line-height:2;letter-spacing:.06em;color:#6b7575}
+  #dm-testimonials figcaption{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  #dm-testimonials cite{font-size:14px;font-style:normal;font-weight:700;letter-spacing:.04em;color:#4d5756}
+  #dm-testimonials .dmt-role{display:block;font-size:12px;color:#7b8585}
+  #dm-testimonials .dmt-stars{font-size:22px;letter-spacing:8px;color:#dfd93f}
+  @media(max-width:900px){#dm-testimonials .dm-container{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:600px){
+    #dm-testimonials .dmt-slide{grid-template-columns:minmax(0,1fr)}
+    #dm-testimonials .dmt-card{margin:-32px 12px 0;padding:28px 22px}
+  }
+</style>
+
+<section id="dm-testimonials" aria-labelledby="dm-testimonials-title">
+  <div class="dm-container">
+    <div>
+      <h2 id="dm-testimonials-title">Client’s Talk</h2>
+      <p class="dmt-sub">What clients and colleagues say about working with me</p>
+      <div class="dmt-nav">
+        <button type="button" data-dir="-1" aria-label="Previous testimonial">←</button>
+        <button type="button" data-dir="1" aria-label="Next testimonial">→</button>
+      </div>
+    </div>
+
+    <div aria-live="polite">
+      {% for testimonial in testimonials %}
+      <figure class="dmt-slide" style="margin:0"{% if not forloop.first %} hidden{% endif %}>
+        {% if testimonial.avatar %}
+        <img src="{{ testimonial.avatar.url }}" alt="" class="dmt-photo">
+        {% else %}
+        <div class="dmt-photo" aria-hidden="true">{{ testimonial.author_name|first|upper }}</div>
+        {% endif %}
+        <div class="dmt-card">
+          <blockquote>“{{ testimonial.quote }}”</blockquote>
+          <figcaption>
+            <div>
+              <cite>{{ testimonial.author_name }}</cite>
+              {% if testimonial.author_title %}<span class="dmt-role">{{ testimonial.author_title }}</span>{% endif %}
+            </div>
+            {% if testimonial.rating %}
+            <span class="dmt-stars" role="img" aria-label="{{ testimonial.rating }} out of 5 stars">{% for i in "12345" %}{% if forloop.counter <= testimonial.rating %}★{% endif %}{% endfor %}</span>
+            {% endif %}
+          </figcaption>
+        </div>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.getElementById('dm-testimonials');
+      const slides = root.querySelectorAll('.dmt-slide');
+      const nav = root.querySelector('.dmt-nav');
+      const [prev, next] = nav.children;
+      let index = 0;
+      const show = () => {
+        slides.forEach((s, i) => s.hidden = i !== index);
+        prev.disabled = index === 0;
+        next.disabled = index === slides.length - 1;
+      };
+      nav.hidden = slides.length < 2;
+      nav.addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        index = Math.max(0, Math.min(slides.length - 1, index + Number(btn.dataset.dir)));
+        show();
+      });
+      show();
+    })();
+  </script>
+</section>

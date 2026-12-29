@@ -1,0 +1,115 @@
+{% comment %} navbar.html (also holds the styles for navbar, hero and about) {% endcomment %}
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  nav.dm-nav,section.dm-hero,section#dm-about{--t:#47a39a;--soft:#d5efec;--ink:#1d2220;--mute:#777f7d;font-family:Montserrat,sans-serif;color:var(--ink)}
+  nav.dm-nav{position:sticky;top:0;z-index:50;background:#f6fcfc;border:0;box-shadow:none;backdrop-filter:none}
+  nav.dm-nav .dm-nav-wrap,nav.dm-nav .dm-nav-container{background:none;border:0;box-shadow:none}
+  nav.dm-nav .dm-nav-container,section.dm-hero .dm-container,section#dm-about .dm-container{box-sizing:border-box;max-width:1140px;margin:0 auto;padding:0 24px}
+  nav.dm-nav .dm-nav-container{position:relative;display:flex;align-items:center;justify-content:space-between;height:76px}
+  nav.dm-nav .dm-nav-brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);text-decoration:none}
+  nav.dm-nav .dm-nav-avatar,nav.dm-nav .dm-nav-initials{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--soft)}
+  nav.dm-nav .dm-nav-menu{display:flex;flex:1;align-items:center;justify-content:center;gap:34px;margin:0;padding:0;list-style:none}
+  nav.dm-nav .dm-nav-link{padding:8px 0;background:none;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;border-bottom:3px solid transparent}
+  nav.dm-nav .dm-nav-link:hover,nav.dm-nav .dm-nav-home{color:var(--t);border-bottom-color:var(--t)}
+  nav.dm-nav .dm-nav-cta{position:absolute;right:24px;top:20px;padding:9px 22px;border:0;border-radius:99px;background:var(--soft);color:var(--t)}
+  nav.dm-nav .dm-nav-toggle{display:none}
+
+  section.dm-hero{position:relative;display:block;min-height:0;padding:40px 0 72px;overflow:hidden;background:linear-gradient(180deg,#f6fcfc,#fff)}
+  section.dm-hero .dm-hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+  section.dm-hero .dm-hero-content{text-align:left}
+  section.dm-hero .dm-hero-name{margin:0 0 20px;font:700 clamp(34px,4.6vw,54px)/1.2 Montserrat,sans-serif;color:var(--ink);-webkit-text-fill-color:var(--ink);background:none}
+  section.dm-hero .dm-hero-tagline{max-width:430px;margin:0 0 40px;font-size:13px;line-height:1.8;color:var(--mute)}
+  section.dm-hero .dm-hero-actions{display:flex;flex-wrap:wrap;gap:20px}
+  section.dm-hero .dm-btn,section#dm-about .dm-btn{display:inline-block;padding:13px 30px;border:1px solid var(--t);border-radius:99px;background:none;box-shadow:none;color:var(--t);font-size:13px;font-weight:600;text-decoration:none}
+  section.dm-hero .dm-btn-primary{background:var(--t);color:#fff}
+  .dm-art{position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:1}
+  .dm-art .dm-blob{position:absolute;inset:6%;overflow:hidden;border-radius:46% 54% 50% 50%/48% 46% 54% 52%;background:var(--soft) repeating-linear-gradient(18deg,transparent 0 62px,#fff 62px 64px)}
+  .dm-art .dm-blob img,.dm-art .dm-blob span{display:grid;place-items:center;width:100%;height:100%;object-fit:cover;object-position:center top;font-size:90px;font-weight:700;color:var(--t)}
+  .dm-float{position:absolute;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:99px;background:#fff;box-shadow:0 10px 30px rgba(29,34,32,.09);font-size:12px;font-weight:600;color:var(--t)}
+  .dm-float svg{width:22px;height:22px}
+  .dm-float small{display:block;font-weight:400;color:var(--mute)}
+  .dm-float b{color:var(--ink)}
+
+  section#dm-about{display:block;padding:40px 0 88px;background:#fff}
+  section#dm-about .dm-section-header{margin:0 auto 56px;max-width:760px;text-align:center}
+  section#dm-about .dm-section-kicker{font-size:12px;color:var(--mute);background:none}
+  section#dm-about .dm-section-title{margin:14px 0 0;font:700 clamp(24px,3.2vw,34px)/1.4 Montserrat,sans-serif;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+  section#dm-about .dm-about-grid{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+  section#dm-about .dm-about-subtitle{margin:0 0 18px;font:700 30px/1.3 Montserrat,sans-serif;color:var(--ink)}
+  section#dm-about .dm-about-bio p,section#dm-about .dm-about-list{font-size:13px;line-height:1.8;color:var(--mute)}
+  section#dm-about .dm-about-list{margin:0 0 28px;padding-left:18px}
+
+  @media(max-width:860px){
+    section.dm-hero .dm-hero-grid,section#dm-about .dm-about-grid{grid-template-columns:minmax(0,1fr)}
+    nav.dm-nav .dm-nav-toggle{display:flex;flex-direction:column;gap:5px;padding:8px;background:none;border:0}
+    nav.dm-nav .dm-nav-toggle-bar{display:block;width:22px;height:2px;background:var(--ink)}
+    nav.dm-nav .dm-nav-menu{display:none;position:absolute;top:76px;left:0;right:0;flex-direction:column;gap:14px;padding:20px;background:#fff;transform:none;opacity:1;visibility:visible}
+    nav.dm-nav .dm-nav-menu.is-open{display:flex}
+    nav.dm-nav .dm-nav-cta{position:static}
+  }
+</style>
+
+
+
+<nav class="dm-nav" role="navigation" aria-label="Portfolio navigation">
+  <div class="dm-nav-wrap">
+    <div class="dm-nav-container">
+      <a href="#" class="dm-nav-brand" aria-label="Go to top">
+        {% if profile.avatar %}
+        <img src="{{ profile.avatar.url }}" alt="" class="dm-nav-avatar">
+        {% else %}
+        <span class="dm-nav-initials">{{ profile.display_name|first|upper }}</span>
+        {% endif %}
+        <span class="dm-nav-name">{{ profile.display_name|truncatechars:24 }}</span>
+      </a>
+
+      <button class="dm-nav-toggle" aria-expanded="false" aria-controls="dm-nav-menu" aria-label="Toggle navigation menu">
+        <span class="dm-nav-toggle-bar"></span>
+        <span class="dm-nav-toggle-bar"></span>
+        <span class="dm-nav-toggle-bar"></span>
+      </button>
+
+      <ul id="dm-nav-menu" class="dm-nav-menu" role="menubar">
+        <li role="none"><a href="#" class="dm-nav-link dm-nav-home" role="menuitem">Home</a></li>
+        <li role="none"><a href="#dm-about" class="dm-nav-link" role="menuitem">About</a></li>
+        <li role="none"><a href="#dm-expertise" class="dm-nav-link" role="menuitem">Expertise</a></li>
+        <li role="none"><a href="#dm-projects" class="dm-nav-link" role="menuitem">Projects</a></li>
+        <li role="none"><a href="#dm-experience" class="dm-nav-link" role="menuitem">Experience</a></li>
+        {% if profile.store_phone or profile.user.email %}<li role="none"><a href="#dm-contact" class="dm-nav-link dm-nav-cta" role="menuitem">Contact ›</a></li>{% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<style>
+  nav.dm-nav .dm-nav-menu .dm-nav-link.is-active:not(.dm-nav-cta){
+    color:#47a39a !important; border-bottom:3px solid #47a39a !important;
+  }
+  nav.dm-nav .dm-nav-menu .dm-nav-link:not(.is-active):not(:hover):not(.dm-nav-cta){
+    border-bottom-color:transparent !important; color:#1d2220 !important;
+  }
+</style>
+<script>
+(() => {
+  const links = [...document.querySelectorAll('.dm-nav-menu .dm-nav-link:not(.dm-nav-cta)')];
+  const setActive = active => links.forEach(l => l.classList.toggle('is-active', l === active));
+
+  const spy = () => {
+    let active = links[0];
+    let best = -Infinity;
+    links.forEach(link => {
+      const id = link.getAttribute('href').split('#')[1];
+      const section = id && document.getElementById(id);
+      if (!section) return;
+      const top = section.getBoundingClientRect().top;
+      if (top <= window.innerHeight * 0.35 && top > best) { best = top; active = link; }
+    });
+    setActive(active);
+  };
+
+  document.addEventListener('scroll', spy, { capture: true, passive: true });
+  window.addEventListener('load', spy);
+  links.forEach(link => link.addEventListener('click', () => setActive(link)));
+  spy();
+})();
+</script>

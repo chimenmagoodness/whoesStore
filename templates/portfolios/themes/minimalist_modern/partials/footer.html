@@ -1,0 +1,39 @@
+<style>
+  .mm-footer#mm-footer{margin:0;padding:40px 0 24px;border:0;background:#1a1a1a;color:#b3b3b3;font-family:'Roboto',sans-serif}
+  #mm-footer .mm-container{box-sizing:border-box;max-width:1280px;margin:0 auto;padding:0 clamp(16px,3vw,40px)}
+  #mm-footer .mm-footer-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding-bottom:24px}
+  #mm-footer .mm-footer-logo{margin:0;font:700 24px/1.3 'PT Serif',serif;color:#f2bd45;text-decoration:none}
+  #mm-footer .mm-footer-nav{display:flex;flex-wrap:wrap;gap:28px}
+  #mm-footer .mm-footer-link{font-size:14px;font-weight:400;color:#d4d4d4;text-decoration:none}
+  #mm-footer .mm-footer-social{display:flex;gap:10px;margin:0}
+  #mm-footer .mm-footer-social-link{display:grid;place-items:center;width:36px;height:36px;border:1px solid #383838;border-radius:50%;background:transparent;color:#d4d4d4}
+  #mm-footer .mm-footer-social-link svg{width:16px;height:16px}
+  #mm-footer a:hover{color:#f2bd45;border-color:#f2bd45}
+  #mm-footer a:focus-visible{outline:2px solid #f2bd45;outline-offset:3px}
+  #mm-footer .mm-footer-copyright{margin:0;padding-top:20px;border-top:1px solid #333;text-align:center;font-size:13px;color:#8a8a8a}
+</style>
+
+<footer id="mm-footer" class="mm-footer" role="contentinfo">
+  <div class="mm-container">
+    <div class="mm-footer-top">
+      <a href="#" class="mm-footer-logo" aria-label="Back to top">{{ profile.display_name|default:profile.username_slug }}</a>
+
+      <nav class="mm-footer-nav" aria-label="Footer navigation">
+        <a href="#mm-about" class="mm-footer-link">About</a>
+        <a href="#mm-projects" class="mm-footer-link">Projects</a>
+        <a href="#mm-contact" class="mm-footer-link">Contact</a>
+      </nav>
+
+      <div class="mm-footer-social">
+        {% if profile.website %}<a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" class="mm-footer-social-link" aria-label="Website"><i data-lucide="globe"></i></a>{% endif %}
+        {% if profile.twitter %}<a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer" class="mm-footer-social-link" aria-label="Twitter"><i data-lucide="twitter"></i></a>{% endif %}
+        {% if profile.instagram %}<a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer" class="mm-footer-social-link" aria-label="Instagram"><i data-lucide="instagram"></i></a>{% endif %}
+        {% if profile.user.email %}<a href="mailto:{{ profile.user.email }}" class="mm-footer-social-link" aria-label="Email"><i data-lucide="mail"></i></a>{% endif %}
+      </div>
+    </div>
+
+    <p class="mm-footer-copyright">&copy; {% now "Y" %} Whosestore. All rights reserved.</p>
+    <p class="ep-footer-attribution">Portfolio website powered by <a href="https://whosestore.com" target="_blank" rel="noopener noreferrer">Whosestore</a></p>
+
+  </div>
+</footer>

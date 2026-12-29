@@ -1,0 +1,57 @@
+<section id="mm-about" class="mm-section mm-section-about" aria-labelledby="mm-about-title">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&family=Inter:wght@400&display=swap');
+  #mm-about{position:relative;background:#1f1f1f;padding:80px 0 72px;font-family:'Inter',sans-serif;text-align:center;color:#f2f2f2}
+  #mm-about .mm-container{box-sizing:border-box;max-width:900px;margin:0 auto;padding:0 20px}
+  #mm-about h2,#mm-about h3{font-family:'Familjen Grotesk',sans-serif;font-weight:700;letter-spacing:0}
+  #mm-about .mm-section-title{margin:0 0 36px;font-size:42px;line-height:1.2;color:#fff}
+  #mm-about .mm-about-bio{max-width:750px;margin:0 auto}
+  #mm-about .mm-about-bio p{margin:0 0 16px;font-size:16px;line-height:1.55;color:#f2f2f2}
+  #mm-about .mm-about-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:24px 70px;margin-top:56px}
+  #mm-about .mm-stat{display:flex;align-items:center;gap:20px;text-align:left}
+  #mm-about .mm-stat b{font:700 52px/1 'Familjen Grotesk',sans-serif;color:#fdb913}
+  #mm-about .mm-stat span{width:90px;font-size:15px;line-height:1.35;color:#777}
+  #mm-about .mm-services-title{margin:68px 0 42px;font-size:28px;color:#fff}
+  #mm-about .mm-services{display:flex;flex-wrap:wrap;justify-content:center;gap:32px 56px}
+  #mm-about .mm-service{box-sizing:border-box;width:240px;min-height:226px;padding:30px 22px;background:#fdb913;color:#1f1f1f}
+  #mm-about .mm-service:nth-child(3n+2){background:#fed264}
+  #mm-about .mm-service:nth-child(3n){background:#ffe7a8}
+  #mm-about .mm-service svg{width:46px;height:42px}
+  #mm-about .mm-service h3{margin:16px 0 8px;font-size:17px;color:#1f1f1f}
+  #mm-about .mm-service p{margin:0;font-size:12.5px;line-height:1.6;color:#1f1f1f}
+  #mm-about .mm-deco{position:absolute;right:8%;top:260px;width:66px;height:25px;background:#f2f2f2;transform:rotate(-13deg);box-shadow:10px 8px 0 rgba(255,255,255,.3)}
+  @media(max-width:1100px){#mm-about .mm-deco{display:none}}
+  @media(max-width:600px){#mm-about{padding:56px 0}#mm-about .mm-section-title{font-size:34px}}
+</style>
+
+  <span class="mm-deco" aria-hidden="true"></span>
+
+  <svg style="display:none">
+    <symbol id="mm-i-wire" viewBox="0 0 46 42"><rect width="46" height="42" rx="4" fill="#1f1f1f"/><path d="M7 8h32M7 14h32M7 20h14M7 26h14M7 32h11M26 20h11q2 0 2 2v9q0 2-2 2H27q-2 0-2-2v-9q0-2 1-2" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/></symbol>
+    <symbol id="mm-i-screen" viewBox="0 0 46 42"><rect width="46" height="33" rx="4" fill="#1f1f1f"/><path d="M23 33v7M16 41h14" stroke="#1f1f1f" stroke-width="2"/><path d="M0 8h46M6 13h20v13H6zM30 13h10v13H30z" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/></symbol>
+    <symbol id="mm-i-phone" viewBox="0 0 46 42"><rect x="11" width="24" height="42" rx="4" fill="#1f1f1f"/><path d="M11 7h24M20 36h6" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/></symbol>
+  </svg>
+
+  <div class="mm-container">
+    <h2 id="mm-about-title" class="mm-section-title">About Me</h2>
+
+    {% if profile.bio %}
+    <div class="mm-about-bio">{{ profile.bio|linebreaks }}</div>
+    {% endif %}
+
+    <div class="mm-about-stats">
+      {% if profile.years_experience %}
+      <div class="mm-stat"><b>{{ profile.years_experience }}</b><span>Years of Experience</span></div>
+      {% endif %}
+      {% if profile.clients_served %}
+      <div class="mm-stat"><b>{{ profile.clients_served }}+</b><span>Clients Served</span></div>
+      {% endif %}
+      {% if not profile.years_experience and not profile.clients_served and projects %}
+      <div class="mm-stat"><b>{{ projects|length }}</b><span>Featured Projects</span></div>
+      {% endif %}
+    </div>
+
+    
+  </div>
+</section>

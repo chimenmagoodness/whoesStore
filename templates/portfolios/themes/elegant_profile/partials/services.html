@@ -1,0 +1,44 @@
+<section id="ep-services" class="ep-section ep-section-services ep-stack" aria-labelledby="ep-services-title">
+
+  <!-- Decorations (hidden from screen readers, shown on wide screens only) -->
+  <div class="ep-svc-deco" aria-hidden="true">
+    <svg class="ep-deco-swirl" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M44 14C30 6 12 16 12 32c0 14 12 22 24 18 10-4 12-16 4-22-6-4-14 0-12 6"/></svg>
+    <span class="ep-deco-blob ep-deco-blob--a"></span>
+    <span class="ep-deco-blob ep-deco-blob--b"></span>
+    <span class="ep-deco-blob ep-deco-blob--c"></span>
+    <svg class="ep-deco-star" viewBox="0 0 64 64" fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><polygon points="32,8 39,25 57,26 43,37 48,55 32,45 16,55 21,37 7,26 25,25"/></svg>
+  </div>
+
+  <div class="ep-container">
+    <header class="ep-section-header">
+      <p class="ep-section-eyebrow">Services</p>
+      <h2 id="ep-services-title" class="ep-section-title">What I can help you with</h2>
+      <p class="ep-section-subtitle">Tailored services to take your idea from first sketch to a finished, polished result.</p>
+    </header>
+
+    <div class="ep-services-grid">
+      {% for service in services %}
+      <article class="ep-service-card{% if forloop.counter > 6 %} ep-service-card--more hidden{% endif %}">
+        <div class="ep-service-icon">
+          <i data-lucide="{{ service.icon|default:'briefcase' }}"></i>
+        </div>
+        <h3 class="ep-service-title">{{ service.title }}</h3>
+        <p class="ep-service-description">{{ service.description }}</p>
+        {% if service.price %}
+        <div class="ep-service-price">Starting at {{ service.price }}</div>
+        {% endif %}
+        <a href="#ep-contact" class="ep-service-cta">Ask about this <i data-lucide="arrow-up-right"></i></a>
+      </article>
+      {% endfor %}
+    </div>
+
+    {% if services|length > 6 %}
+    <div class="ep-more">
+      <button id="ep-services-more-btn" type="button" class="ep-btn ep-btn-outline ep-btn-sm ep-more-btn" data-more-section="ep-services" data-more-text="Show more" data-less-text="Show less" aria-expanded="false">
+        <span class="ep-more-label">Show more</span>
+        <i data-lucide="chevron-down" class="ep-btn-icon"></i>
+      </button>
+    </div>
+    {% endif %}
+  </div>
+</section>

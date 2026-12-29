@@ -1,0 +1,16 @@
+{% extends "portfolios/themes/minimalist_modern/base.html" %}
+
+{% block title %}{{ profile.display_name }} — Portfolio{% endblock %}
+{% block meta_description %}{{ profile.bio|truncatewords:30|default:profile.display_name }} — Professional portfolio showcasing work, skills, and experience{% endblock %}
+
+{% block content %}
+{% include 'portfolios/themes/minimalist_modern/partials/hero.html' %}
+{% if profile.bio or profile.experience or skills or profile.store_location %}{% include 'portfolios/themes/minimalist_modern/partials/about.html' %}{% endif %}
+{% if skills %}{% include 'portfolios/themes/minimalist_modern/partials/skills.html' %}{% endif %}
+{% if projects %}{% include 'portfolios/themes/minimalist_modern/partials/projects.html' %}{% endif %}
+{% if experience_items %}{% include 'portfolios/themes/minimalist_modern/partials/experience.html' %}{% endif %}
+{% if education_items %}{% include 'portfolios/themes/minimalist_modern/partials/education.html' %}{% endif %}
+{% if services %}{% include 'portfolios/themes/minimalist_modern/partials/services.html' %}{% endif %}
+{% if testimonials %}{% include 'portfolios/themes/minimalist_modern/partials/testimonials.html' %}{% endif %}
+{% include 'portfolios/themes/minimalist_modern/partials/contact.html' %}
+{% endblock %}

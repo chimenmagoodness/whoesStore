@@ -1,0 +1,49 @@
+<section id="mm-education" class="mm-section mm-section-education" aria-labelledby="mm-education-title">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&family=Inter:wght@400;500&display=swap');
+  #mm-education{background:#1f1f1f;padding:64px 0;font-family:'Inter',sans-serif;text-align:center}
+  #mm-education .mm-container{box-sizing:border-box;max-width:860px;margin:0 auto;padding:0 24px}
+  #mm-education .mm-section-title{margin:0 0 32px;font:700 36px/1.2 'Familjen Grotesk',sans-serif;letter-spacing:0;color:#fff}
+  #mm-education .mm-education-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;text-align:left}
+  #mm-education .mm-education-card{box-sizing:border-box;width:250px;max-width:100%;margin:0;padding:14px 16px;background:#2a2a2a;border:0;border-left:3px solid #fdb913;border-radius:5px;overflow-wrap:anywhere}
+  #mm-education .mm-education-card.hidden{display:none}
+  #mm-education .mm-education-title{margin:0;font:700 15px/1.35 'Familjen Grotesk',sans-serif;color:#fff}
+  #mm-education .mm-education-institution{margin:4px 0 0;font-size:12px;line-height:1.5;color:#bbb}
+  #mm-education .mm-education-period{display:block;margin-top:8px;font-size:11px;font-weight:500;color:#fdb913}
+  #mm-education #mm-education-toggle{margin-top:28px;padding:10px 24px;border:0;border-radius:5px;background:#fdb913;color:#1f1f1f;font-size:13px;font-weight:500;cursor:pointer}
+  @media(max-width:600px){#mm-education{padding:48px 0}#mm-education .mm-section-title{font-size:30px}#mm-education .mm-education-card{width:100%}}
+</style>
+
+  <div class="mm-container">
+    <h2 id="mm-education-title" class="mm-section-title">Education &amp; Certifications</h2>
+
+    <div class="mm-education-grid">
+      {% for item in education_items %}
+      <article class="mm-education-card{% if forloop.counter > 3 %} mm-education-card--more hidden{% endif %}">
+        <h3 class="mm-education-title">{{ item.degree|default:item }}</h3>
+        {% if item.institution %}<p class="mm-education-institution">{{ item.institution }}</p>{% endif %}
+        {% if item.period %}<time class="mm-education-period">{{ item.period }}</time>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% if education_items|length > 3 %}
+    <button id="mm-education-toggle" type="button" aria-expanded="false">Show more education</button>
+    {% endif %}
+  </div>
+
+<script>
+  (function () {
+    var btn = document.getElementById('mm-education-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var open = btn.getAttribute('aria-expanded') !== 'true';
+      document.querySelectorAll('#mm-education .mm-education-card--more').forEach(function (card) {
+        card.classList.toggle('hidden', !open);
+      });
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'Show less education' : 'Show more education';
+    });
+  })();
+</script>
+</section>

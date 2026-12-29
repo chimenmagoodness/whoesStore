@@ -1,0 +1,488 @@
+{% load static %}
+<div id="ai-chat-floating" class="fixed right-4 bottom-4 z-[1000] flex flex-col w-full max-w-xs md:w-[400px] pointer-events-none">
+
+  <!-- Toggle button: AI icon first, then label -->
+  <button id="ai-chat-toggle" type="button" aria-expanded="false" aria-controls="ai-chat-panel"
+          class="pointer-events-auto inline-flex items-center gap-2 ml-auto bg-yellow-400 text-gray-950 rounded-full px-4 py-2.5 text-xs font-bold shadow-xl transition-all hover:scale-105 active:scale-95 z-20">
+    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+    <span id="ai-chat-toggle-label">Chat with AI</span>
+    <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" id="ai-chat-unread-badge" style="display:none;"></span>
+  </button>
+
+  <!-- Expanded chat container -->
+  <div id="ai-chat-panel" class="pointer-events-auto mt-2 h-[520px] w-full rounded-2xl bg-white shadow-2xl border border-gray-200 flex flex-col overflow-hidden hidden z-20" role="dialog" aria-label="AI assistant chat">
+    <!-- Header -->
+    <div class="bg-gray-900 p-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="relative h-8 w-8 shrink-0">
+          <div class="h-8 w-8 rounded-lg bg-yellow-400 flex items-center justify-center text-gray-950 text-sm font-extrabold shadow-lg" aria-hidden="true">W</div>
+          <span class="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full bg-green-400 border-2 border-gray-900"></span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-sm font-bold text-white truncate">{{ profile.display_name|default:"Store" }} Assistant</div>
+          <div class="text-[10px] text-yellow-200 truncate">AI support &middot; professional portfolio</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="ai-chat-expand" type="button" class="text-gray-300 hover:text-white transition-colors p-1 rounded hover:bg-white/10" title="Expand chat" aria-label="Expand chat">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+        </button>
+        <button id="ai-chat-close" type="button" class="text-gray-300 hover:text-white transition-colors p-1 rounded hover:bg-white/10" title="Close chat" aria-label="Close chat">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages area -->
+    <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50" aria-live="polite">
+      <div id="ai-chat-empty" class="flex h-full flex-col items-center justify-center py-12 text-center text-gray-400 text-sm">
+        <svg class="h-6 w-6 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+        <div>No messages yet</div>
+      </div>
+      <!-- typing indicator (AI) -->
+      <div id="ai-chat-typing-ai" class="hidden flex items-start gap-2 max-w-[85%]">
+        <div class="h-7 w-7 shrink-0 rounded-lg bg-yellow-400 flex items-center justify-center text-gray-950 text-xs font-extrabold" aria-hidden="true">W</div>
+        <div class="bg-white border border-gray-200 rounded-2xl rounded-tr-none px-3 py-2 text-xs text-gray-600 shadow-sm">
+          <span class="flex gap-1"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>
+        </div>
+      </div>
+      <!-- typing indicator (guest) -->
+      <div id="ai-chat-typing-guest" class="hidden flex justify-end max-w-[85%] ml-auto">
+        <div class="bg-yellow-400 rounded-2xl rounded-tl-none px-3 py-2 text-xs text-gray-950 shadow-sm">
+          <span class="flex gap-1"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Composer -->
+    <div class="border-t border-gray-200 bg-white p-3">
+      <form id="ai-chat-form" class="flex items-end gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="conversation_id" id="ai-chat-conversation-id" value="">
+        <textarea id="ai-chat-input" name="content" rows="1" placeholder="Type a message..." class="flex-1 min-h-[32px] max-h-[120px] resize-none bg-gray-100 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 outline-none focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 placeholder:text-gray-500"></textarea>
+        <button type="submit" id="ai-chat-send" class="shrink-0 bg-yellow-400 text-gray-950 rounded-lg px-3 py-2 text-xs font-bold hover:bg-yellow-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Send</button>
+      </form>
+      <div class="flex items-center justify-between mt-2 px-1">
+        <button id="ai-chat-handoff" type="button" class="text-xs text-yellow-600 hover:text-yellow-800 underline decoration-yellow-400 hover:decoration-yellow-600 transition-all text-left">
+          Request to speak with {{ profile.display_name|default:"the professional" }}
+        </button>
+        <span class="text-[10px] text-gray-400" id="ai-chat-status"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expanded full-screen overlay (hidden by default) -->
+  <div id="ai-chat-expanded-overlay" role="dialog" aria-label="AI assistant chat (expanded)" class="pointer-events-auto fixed right-4 bottom-4 z-[2000] flex flex-col hidden w-[calc(100vw-2rem)] h-[calc(100vh-2rem)] md:w-[45vw] md:min-w-[420px] md:max-w-[760px] md:h-[80vh] rounded-2xl bg-white shadow-2xl border border-gray-200 overflow-hidden">
+    <div class="bg-gray-900 p-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="relative h-8 w-8 shrink-0">
+          <div class="h-8 w-8 rounded-lg bg-yellow-400 flex items-center justify-center text-gray-950 text-sm font-extrabold shadow-lg" aria-hidden="true">W</div>
+          <span class="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full bg-green-400 border-2 border-gray-900"></span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-sm font-bold text-white">{{ profile.display_name|default:"Store" }} Assistant</div>
+          <div class="text-[10px] text-yellow-200">AI support &middot; professional portfolio</div>
+        </div>
+      </div>
+      <button id="ai-chat-compress" type="button" class="text-gray-300 hover:text-white transition-colors p-1 rounded hover:bg-white/10" title="Collapse chat" aria-label="Collapse chat">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>
+      </button>
+    </div>
+    <div id="ai-chat-expanded-messages" class="flex-1 overflow-y-auto p-5 space-y-4 bg-gray-50"></div>
+    <div class="border-t border-gray-200 bg-white p-4">
+      <form id="ai-chat-expanded-form" class="flex items-end gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="conversation_id" id="ai-chat-expanded-conv-id" value="">
+        <textarea id="ai-chat-expanded-input" name="content" rows="1" placeholder="Type a message..." class="flex-1 min-h-[40px] max-h-[160px] resize-none bg-gray-100 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 outline-none focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 placeholder:text-gray-500"></textarea>
+        <button type="submit" id="ai-chat-expanded-send" class="shrink-0 bg-yellow-400 text-gray-950 rounded-lg px-4 py-2 text-sm font-bold hover:bg-yellow-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Send</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const slug = "{{ profile.username_slug|escapejs }}";
+  const defaultName = "{{ profile.display_name|default:'Assistant'|escapejs }}";
+  const toggleBtn = document.getElementById('ai-chat-toggle');
+  const panel = document.getElementById('ai-chat-panel');
+  const closeBtn = document.getElementById('ai-chat-close');
+  const expandBtn = document.getElementById('ai-chat-expand');
+  const messagesEl = document.getElementById('ai-chat-messages');
+  const emptyEl = document.getElementById('ai-chat-empty');
+  const typingAiEl = document.getElementById('ai-chat-typing-ai');
+  const typingGuestEl = document.getElementById('ai-chat-typing-guest');
+  const form = document.getElementById('ai-chat-form');
+  const input = document.getElementById('ai-chat-input');
+  const sendBtn = document.getElementById('ai-chat-send');
+  const handoffBtn = document.getElementById('ai-chat-handoff');
+  const unreadBadge = document.getElementById('ai-chat-unread-badge');
+  const statusEl = document.getElementById('ai-chat-status');
+  const convIdInput = document.getElementById('ai-chat-conversation-id');
+  const toggleLabel = document.getElementById('ai-chat-toggle-label');
+
+  const expandedOverlay = document.getElementById('ai-chat-expanded-overlay');
+  const compressBtn = document.getElementById('ai-chat-compress');
+  const expandedMessagesEl = document.getElementById('ai-chat-expanded-messages');
+  const expandedForm = document.getElementById('ai-chat-expanded-form');
+  const expandedInput = document.getElementById('ai-chat-expanded-input');
+  const expandedSendBtn = document.getElementById('ai-chat-expanded-send');
+  const expandedConvIdInput = document.getElementById('ai-chat-expanded-conv-id');
+
+  let conversationId = null;
+  try { conversationId = sessionStorage.getItem('aiChatConv_' + slug); } catch (e) {}
+  let isOpen = false;
+  let aiTypingTimer = null;
+  let isHandoffRequested = false;
+
+  // Inline SVG (no icon-library dependency)
+  const BOT_PATHS = '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>';
+  function botSvg(cls) {
+    return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BOT_PATHS + '</svg>';
+  }
+
+  function showEmpty(show) { emptyEl.style.display = show ? 'flex' : 'none'; }
+
+  // Single source of truth for the button's look + label
+  function renderToggle() {
+    toggleBtn.setAttribute('aria-expanded', String(isOpen));
+    toggleBtn.classList.toggle('bg-gray-900', isOpen);
+    toggleBtn.classList.toggle('text-white', isOpen);
+    toggleBtn.classList.toggle('bg-yellow-400', !isOpen);
+    toggleBtn.classList.toggle('text-gray-950', !isOpen);
+    toggleLabel.textContent = isOpen ? 'Close Chat' : 'Chat with AI';
+  }
+
+  function setOpen(open) {
+    isOpen = open;
+    panel.classList.toggle('hidden', !open);
+    renderToggle();
+    if (open) {
+      unreadBadge.style.display = 'none';
+      scrollToBottom();
+      if (conversationId) loadMessages();
+      else startOrResume(slug);
+      input.focus();
+    } else {
+      stopGuestTyping();
+    }
+  }
+
+  function scrollToBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+  function escapeHtml(text) {
+    const d = document.createElement('div');
+    d.textContent = text;
+    return d.innerHTML;
+  }
+
+  function buildMessageHtml(senderType, senderName, content, time, animate, textSize, timeSize) {
+    const isAi = senderType === 'ai';
+    let avatarHtml;
+    if (isAi) {
+      avatarHtml = '<div class="relative h-7 w-7 shrink-0">' +
+        '<div class="h-7 w-7 rounded-lg bg-yellow-400 flex items-center justify-center text-gray-950 text-xs font-extrabold shadow-md" aria-hidden="true">W</div>' +
+        '<div class="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full bg-green-400 border border-white"></div></div>';
+    } else {
+      const initial = (senderName || 'V').charAt(0).toUpperCase();
+      avatarHtml = '<div class="h-7 w-7 shrink-0 rounded-full bg-gray-900 flex items-center justify-center text-white text-[10px] font-bold">' + escapeHtml(initial) + '</div>';
+    }
+    const bubbleClass = isAi
+      ? 'bg-white border border-gray-200 text-gray-900 rounded-2xl rounded-tr-none'
+      : 'bg-yellow-400 text-gray-950 rounded-2xl rounded-tl-none';
+    const dirClass = isAi ? 'flex items-start gap-2' : 'flex justify-end gap-2';
+    return '<div class="' + dirClass + ' max-w-[85%]' + (isAi ? '' : ' ml-auto') + (animate ? ' opacity-0 animate-fade-in' : '') + '">' +
+      (isAi ? avatarHtml : '') +
+      '<div class="' + bubbleClass + ' px-3 py-2 ' + textSize + ' leading-relaxed shadow-sm">' +
+      '<p class="whitespace-pre-line break-words">' + escapeHtml(content) + '</p>' +
+      '<p class="mt-1 ' + timeSize + ' ' + (isAi ? 'text-gray-500' : 'text-gray-700/70') + '">' +
+      (senderName ? escapeHtml(senderName) : '') + '&nbsp;' + (time || '') + '</p>' +
+      '</div>' + (!isAi ? avatarHtml : '') + '</div>';
+  }
+
+  function appendMessage(senderType, senderName, content, time, animate) {
+    showEmpty(false);
+    clearAiTyping();
+    messagesEl.insertAdjacentHTML('beforeend', buildMessageHtml(senderType, senderName, content, time, animate, 'text-xs', 'text-[9px]'));
+    scrollToBottom();
+    setTimeout(() => {
+      const el = messagesEl.lastElementChild;
+      if (el) el.classList.remove('opacity-0', 'animate-fade-in');
+    }, 50);
+  }
+
+  function appendMessageToExpanded(senderType, senderName, content, time, animate) {
+    expandedMessagesEl.insertAdjacentHTML('beforeend', buildMessageHtml(senderType, senderName, content, time, animate, 'text-sm', 'text-[10px]'));
+    expandedMessagesEl.scrollTop = expandedMessagesEl.scrollHeight;
+    setTimeout(() => {
+      const el = expandedMessagesEl.lastElementChild;
+      if (el) el.classList.remove('opacity-0', 'animate-fade-in');
+    }, 50);
+  }
+
+  function showAiTyping(show) {
+    typingAiEl.classList.toggle('hidden', !show);
+    if (show) {
+      scrollToBottom();
+      aiTypingTimer = setTimeout(clearAiTyping, 8000);
+    } else {
+      clearTimeout(aiTypingTimer);
+      aiTypingTimer = null;
+    }
+  }
+
+  function clearAiTyping() {
+    typingAiEl.classList.add('hidden');
+    if (aiTypingTimer) { clearTimeout(aiTypingTimer); aiTypingTimer = null; }
+  }
+
+  function stopGuestTyping() { typingGuestEl.classList.add('hidden'); }
+  function startGuestTyping() { typingGuestEl.classList.remove('hidden'); scrollToBottom(); }
+
+  function setStatus(text) { if (statusEl) statusEl.textContent = text; }
+
+  function markHandoffRequested() {
+    isHandoffRequested = true;
+    handoffBtn.disabled = false;
+    handoffBtn.textContent = 'Chat with AI instead';
+    handoffBtn.classList.remove('text-gray-400', 'text-yellow-600');
+    handoffBtn.classList.add('text-yellow-800', 'underline', 'decoration-yellow-400');
+  }
+
+  function markAiMode() {
+    isHandoffRequested = false;
+    handoffBtn.disabled = false;
+    handoffBtn.textContent = 'Request to speak with ' + defaultName;
+    handoffBtn.classList.remove('text-gray-400', 'text-yellow-800', 'underline', 'decoration-yellow-400');
+    handoffBtn.classList.add('text-yellow-600', 'decoration-yellow-400');
+  }
+
+  async function switchToAi() {
+    if (!conversationId) return;
+    setStatus('Switching to AI…');
+    try {
+      const res = await fetch('/chat/profile/' + encodeURIComponent(conversationId) + '/send/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ action: 'switch_to_ai' })
+      });
+      const data = await parseJsonResponse(res);
+      markAiMode();
+      setStatus('AI assistant is back.');
+    } catch (e) {
+      setStatus('Error: ' + e.message);
+    }
+  }
+
+  function csrf() { return document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''; }
+
+  async function parseJsonResponse(response) {
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error('Server returned HTML instead of JSON (HTTP ' + response.status + '). Refresh and try again.');
+    }
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Request failed (HTTP ' + response.status + ').');
+    return data;
+  }
+
+  function loadMessages() {
+    if (!conversationId) return;
+    setStatus('Loading…');
+    fetch('/chat/profile/' + encodeURIComponent(conversationId) + '/messages/')
+      .then(parseJsonResponse)
+      .then(data => {
+        // keep the empty-state and typing nodes, replace only the messages
+        messagesEl.querySelectorAll(':scope > .flex:not(#ai-chat-typing-ai):not(#ai-chat-typing-guest):not(#ai-chat-empty)').forEach(n => n.remove());
+        if (!data.messages || data.messages.length === 0) {
+          showEmpty(true);
+        } else {
+          showEmpty(false);
+          data.messages.forEach(m => appendMessage(m.sender_type, m.sender_name, m.content, m.created_at, false));
+        }
+        if (data.handoff_requested) markHandoffRequested();
+        setStatus('');
+      })
+      .catch(() => { setStatus('Unable to load history.'); });
+  }
+
+  async function startOrResume(slug) {
+    setStatus('Starting chat…');
+    try {
+      const res = await fetch('/chat/start/profile/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ slug: slug, conversation_id: conversationId || null })
+      });
+      const data = await parseJsonResponse(res);
+      conversationId = data.conversation_id;
+      convIdInput.value = conversationId;
+      expandedConvIdInput.value = conversationId;
+      try { sessionStorage.setItem('aiChatConv_' + slug, conversationId); } catch (e) {}
+      if (data.message) {
+        const name = data.sender_name || defaultName;
+        appendMessage('ai', name, data.message, '', true);
+        appendMessageToExpanded('ai', name, data.message, '', true);
+      }
+      setStatus('');
+    } catch (e) {
+      setStatus('Error: ' + e.message);
+    }
+  }
+
+  async function sendMessage() {
+    const content = input.value.trim();
+    if (!content || !conversationId) return;
+    sendBtn.disabled = true;
+    input.disabled = true;
+    stopGuestTyping();
+    appendMessage('buyer', 'You', content, '', true);
+    input.value = '';
+    setStatus('Sending…');
+    showAiTyping(true);
+    try {
+      const res = await fetch('/chat/profile/' + encodeURIComponent(conversationId) + '/send/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ content: content })
+      });
+      const data = await parseJsonResponse(res);
+      clearAiTyping();
+      if (data.ai_message) {
+        appendMessage('ai', data.ai_message.sender_name, data.ai_message.content, data.ai_message.created_at, true);
+      }
+      if (data.handoff) markHandoffRequested();
+      setStatus('');
+    } catch (e) {
+      clearAiTyping();
+      setStatus('Error: ' + e.message);
+    } finally {
+      sendBtn.disabled = false;
+      input.disabled = false;
+      input.focus();
+    }
+  }
+
+  async function requestHandoff() {
+    if (!conversationId) await startOrResume(slug);
+    setStatus('Requesting…');
+    try {
+      const res = await fetch('/chat/profile/' + encodeURIComponent(conversationId) + '/send/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ action: 'handoff' })
+      });
+      await parseJsonResponse(res);
+      markHandoffRequested();
+      setStatus('The professional has been notified.');
+    } catch (e) {
+      setStatus('Error: ' + e.message);
+    }
+  }
+
+  function setExpanded(expand) {
+    expandedOverlay.classList.toggle('hidden', !expand);
+    toggleBtn.classList.toggle('hidden', expand);          // expanded panel takes the corner
+    panel.classList.toggle('hidden', expand || !isOpen);   // small panel returns on collapse
+    if (expand) {
+      // copy current messages (without the empty-state / typing nodes, so no duplicate ids)
+      const clone = messagesEl.cloneNode(true);
+      clone.querySelectorAll('#ai-chat-empty, #ai-chat-typing-ai, #ai-chat-typing-guest').forEach(n => n.remove());
+      expandedMessagesEl.innerHTML = clone.innerHTML;
+      expandedMessagesEl.scrollTop = expandedMessagesEl.scrollHeight;
+      expandedConvIdInput.value = conversationId || '';
+      if (!conversationId) startOrResume(slug);
+      expandedInput.focus();
+    } else {
+      scrollToBottom();
+    }
+  }
+
+  // ---- Events ----
+  toggleBtn.addEventListener('click', function() { setOpen(!isOpen); });   // open <-> close
+  closeBtn.addEventListener('click', function() { setOpen(false); });
+  expandBtn.addEventListener('click', function(e) { e.stopPropagation(); setExpanded(true); });
+  compressBtn.addEventListener('click', function() { setExpanded(false); });
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    if (!expandedOverlay.classList.contains('hidden')) setExpanded(false);
+    else if (isOpen) setOpen(false);
+  });
+  form.addEventListener('submit', function(e) { e.preventDefault(); sendMessage(); });
+  handoffBtn.addEventListener('click', function(e) {
+    e.preventDefault();
+    if (isHandoffRequested) { switchToAi(); }
+    else { requestHandoff(); }
+  });
+
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    else { startGuestTyping(); clearTimeout(window._guestTypingTimer); window._guestTypingTimer = setTimeout(stopGuestTyping, 1500); }
+  });
+
+  expandedForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const content = expandedInput.value.trim();
+    if (!content || !conversationId) return;
+    expandedSendBtn.disabled = true;
+    expandedInput.disabled = true;
+    appendMessageToExpanded('buyer', 'You', content, '', true);
+    appendMessage('buyer', 'You', content, '', false);
+    expandedInput.value = '';
+    showAiTyping(true);
+    fetch('/chat/profile/' + encodeURIComponent(conversationId) + '/send/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ content: content })
+    })
+    .then(parseJsonResponse)
+    .then(data => {
+      clearAiTyping();
+      if (data.ai_message) {
+        appendMessageToExpanded('ai', data.ai_message.sender_name, data.ai_message.content, data.ai_message.created_at, true);
+        appendMessage('ai', data.ai_message.sender_name, data.ai_message.content, data.ai_message.created_at, false);
+      }
+      if (data.handoff) markHandoffRequested();
+    })
+    .catch(() => { clearAiTyping(); })
+    .finally(() => {
+      expandedSendBtn.disabled = false;
+      expandedInput.disabled = false;
+      expandedInput.focus();
+    });
+  });
+
+  // Initial state is ALWAYS closed, so the button must read "Chat with AI".
+  // (A saved conversation id must not make it say "Close Chat" while the panel is hidden.)
+  renderToggle();
+})();
+</script>
+
+<style>
+#ai-chat-messages::-webkit-scrollbar { width: 6px; }
+#ai-chat-messages::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+#ai-chat-messages::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+.typing-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #94a3b8;
+  animation: typingPulse 1.4s infinite ease-in-out both;
+}
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+.typing-dot:nth-child(3) { animation-delay: 0s; }
+@keyframes typingPulse {
+  0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+  40% { transform: scale(1); opacity: 1; }
+}
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in { animation: fade-in 0.3s ease-out forwards; }
+#ai-chat-expanded-messages::-webkit-scrollbar { width: 8px; }
+#ai-chat-expanded-messages::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .typing-dot, .animate-fade-in { animation: none; } }
+</style>

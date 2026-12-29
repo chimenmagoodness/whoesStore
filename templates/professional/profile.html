@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', function () {
     try {
       const body = JSON.stringify({message: text, context: {...context, conversation_id: conversationId}});
       console.log('DEBUG sendMessage: body=', body);
-      const res = await fetch('{% url "chat:start_profile_ai_chat" %}', {
+      const res = await fetch('{% url "start_profile_ai_chat" %}', {
         method: 'POST',
         headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''},
         body: body,

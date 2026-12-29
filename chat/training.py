@@ -1,10 +1,11 @@
 import io
 import re
+import hashlib
 
 from django.conf import settings
 from pypdf import PdfReader
 
-from .models import StoreFAQ, StoreKnowledgeSource
+from .models import StoreFAQ, StoreKnowledgeSource, ProfessionalKnowledgeDocument
 
 
 TRAINING_PDF_TITLE = 'Clothing & Perfume Store AI Training'
@@ -157,3 +158,76 @@ def ingest_clothing_perfume_training(profile):
         if created:
             seeded += 1
     return source, seeded
+
+
+def install_professional_knowledge(profile):
+    """Generate structured, account-specific knowledge documents for a professional profile.
+
+    Retrieves actual profile information (bio, skills, experience, education,
+    portfolio projects, services, pricing, hiring preferences) and organizes it
+    into ProfessionalKnowledgeDocument records, one per category. Replaces any
+    existing documents for the same profile/category/title to keep knowledge
+    current when the profile is updated.
+    """
+    if getattr(profile, 'account_type', '') != 'professional':
+        return 0
+
+    documents = []
+
+    # Biography
+    bio = (profile.bio or '').strip()
+    if bio:
+        documents.append(('biography', 'Professional Biography', bio, 'profile.bio'))
+
+    # Skills
+    skills = (profile.skills or '').strip()
+    if skills:
+        documents.append(('skills', 'Skills and Strengths', skills, 'profile.skills'))
+
+    # Experience
+    experience = (profile.experience or '').strip()
+    if experience:
+        documents.append(('experience', 'Professional Experience', experience, 'profile.experience'))
+
+    # Education
+    education = (profile.education or '').strip()
+    if education:
+        documents.append(('education', 'Education and Qualifications', education, 'profile.education'))
+
+    # Portfolio projects
+    projects = (profile.portfolio_projects or '').strip()
+    if projects:
+        documents.append(('portfolio_projects', 'Portfolio Projects', projects, 'profile.portfolio_projects'))
+
+    # Services
+    services = (profile.services or '').strip()
+    if services:
+        documents.append(('services', 'Services Offered', services, 'profile.services'))
+
+    # Hiring / availability
+    hiring_parts = []
+    if profile.is_hiring:
+        hiring_parts.append('This professional is currently available for work and open to new opportunities.')
+    if profile.display_name:
+        hiring_parts.append(f'Professional name: {profile.display_name}.')
+    if profile.username_slug:
+        hiring_parts.append(f'Profile: @{profile.username_slug}.')
+    if hiring_parts:
+        documents.append(('hiring', 'Hiring and Availability', '\n'.join(hiring_parts), 'profile.is_hiring + metadata'))
+
+    installed = 0
+    for category, title, content, source_ref in documents:
+        content_hash = hashlib.sha256(content.encode('utf-8')).hexdigest()
+        obj, created = ProfessionalKnowledgeDocument.objects.update_or_create(
+            profile=profile,
+            category=category,
+            title=title,
+            defaults={
+                'content': content,
+                'source_reference': source_ref,
+                'content_hash': content_hash,
+            },
+        )
+        installed += 1
+
+    return installed

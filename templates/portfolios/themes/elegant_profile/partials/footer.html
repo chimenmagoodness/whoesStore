@@ -1,0 +1,96 @@
+<footer class="ep-footer">
+
+  <!-- CTA band -->
+  <div class="ep-footer-cta">
+    <span class="ep-cta-dot ep-cta-dot-a" aria-hidden="true"></span>
+    <span class="ep-cta-dot ep-cta-dot-b" aria-hidden="true"></span>
+    <svg class="ep-cta-squiggle" viewBox="0 0 220 180" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+      <path d="M6 22c26-8 40 0 46 14 6-20 24-24 36-14"/>
+      <path d="M70 40c26 28 42 56 52 84"/>
+      <path d="M120 120c30-20 56-34 92-40"/>
+      <path d="M122 60l24-18"/>
+    </svg>
+
+    <div class="ep-container ep-cta-grid">
+      <div class="ep-cta-copy">
+        <h2 class="ep-cta-title">Got a project?<br>Let’s talk</h2>
+        <p class="ep-cta-text">{% if profile.bio %}{{ profile.bio|truncatewords:18 }}{% else %}Have an idea in mind? Tell me about it and let’s build something extraordinary together.{% endif %}</p>
+        {% if profile.user.email %}
+        <a href="mailto:{{ profile.user.email }}" class="ep-cta-btn">Contact</a>
+        {% else %}
+        <a href="#ep-contact" class="ep-cta-btn">Contact</a>
+        {% endif %}
+      </div>
+
+      <div class="ep-cta-photo" aria-hidden="true">
+        {% if profile.avatar %}
+        <img src="{{ profile.avatar.url }}" alt="" class="ep-cta-avatar">
+        {% else %}
+        <span class="ep-cta-initials">{{ profile.display_name|first|upper }}</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Light section -->
+  <div class="ep-footer-main">
+    <div class="ep-container">
+      <div class="ep-footer-grid">
+
+        <div class="ep-footer-brand">
+          <svg class="ep-footer-sparkle" viewBox="0 0 70 70" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M30 6c3 14 8 22 22 26-14 5-19 13-22 28-3-15-9-23-22-28 13-4 19-12 22-26z"/>
+            <path d="M10 10l5 5M52 8l-4 5M58 44l-5-3M54 56l-8-8M60 52l-8-8"/>
+          </svg>
+          <p class="ep-footer-eyebrow">Stay in touch</p>
+          <h3 class="ep-footer-title">{{ profile.display_name }}</h3>
+          <div class="ep-footer-social" aria-label="Social links">
+            {% if profile.website %}
+            <a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" class="ep-footer-social-link" aria-label="Website"><i data-lucide="globe"></i></a>
+            {% endif %}
+            {% if profile.twitter %}
+            <a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer" class="ep-footer-social-link" aria-label="Twitter"><i data-lucide="twitter"></i></a>
+            {% endif %}
+            {% if profile.instagram %}
+            <a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer" class="ep-footer-social-link" aria-label="Instagram"><i data-lucide="instagram"></i></a>
+            {% endif %}
+            {% if profile.user.email %}
+            <a href="mailto:{{ profile.user.email }}" class="ep-footer-social-link" aria-label="Email"><i data-lucide="mail"></i></a>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="ep-footer-side">
+          <p class="ep-footer-tagline">{% if profile.bio %}{{ profile.bio|truncatewords:25 }}{% else %}Professional portfolio showcasing skills, projects, and experience.{% endif %}</p>
+
+          <nav class="ep-footer-nav" aria-label="Footer navigation">
+            <ul>
+              <li><a href="#ep-about" class="ep-footer-link">About</a></li>
+              <li><a href="#ep-skills" class="ep-footer-link">Skills</a></li>
+              <li><a href="#ep-projects" class="ep-footer-link">Projects</a></li>
+              <li><a href="#ep-experience" class="ep-footer-link">Experience</a></li>
+              <li><a href="#ep-contact" class="ep-footer-link">Contact</a></li>
+            </ul>
+          </nav>
+
+          {# Optional newsletter form: pass `subscribe_url` from your view to show it #}
+          {% if subscribe_url %}
+          <form class="ep-subscribe" method="post" action="{{ subscribe_url }}">
+            {% csrf_token %}
+            <label for="ep-subscribe-email" class="ep-sr-only">Email address</label>
+            <input id="ep-subscribe-email" type="email" name="email" placeholder="Enter your email" required autocomplete="email">
+            <button type="submit">Subscribe</button>
+          </form>
+          {% endif %}
+        </div>
+
+      </div>
+
+      <div class="ep-footer-bottom">
+        <p class="ep-footer-copyright">&copy; {{ current_year|default:2026 }} {{ profile.display_name }}. All rights reserved.</p>
+        <p class="ep-footer-attribution">Portfolio website powered by <a href="https://whosestore.com" target="_blank" rel="noopener noreferrer">Whosestore</a></p>
+      </div>
+    </div>
+  </div>
+
+</footer>

@@ -15,7 +15,7 @@ from django.contrib import messages
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.db.models import Count
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -349,6 +349,20 @@ def ai_assistant_settings_view(request):
 
 
 @professional_required
+@require_POST
+def professional_ai_instruction_suggestion_view(request):
+    """Regenerate custom-instruction suggestions from the latest uploaded resume."""
+    from accounts.resume_import import suggest_custom_instructions
+
+    resume = getattr(request.user.profile, 'professional_resume', None)
+    if not resume or not resume.extracted_text:
+        return JsonResponse({'error': 'Upload a resume with extractable text first.'}, status=400)
+    return JsonResponse({
+        'suggestion': suggest_custom_instructions(resume.extracted_text),
+    })
+
+
+@professional_required
 def professional_ai_settings_view(request):
     """Professional AI settings: upload a resume and connect the personal AI assistant.
 
@@ -432,8 +446,13 @@ def professional_ai_settings_view(request):
         config.save()
         messages.success(request, 'Professional AI settings saved.')
         return redirect('professional_ai_settings')
+    from accounts.resume_import import suggest_custom_instructions
     return render(request, 'professional/ai_settings.html', {
         'profile': profile, 'config': config, 'resume': resume,
+        'suggested_custom_instructions': (
+            suggest_custom_instructions(resume.extracted_text)
+            if resume and resume.extracted_text else ''
+        ),
         'gemini_key_saved': bool(config.gemini_api_key_encrypted),
         'gemini_encryption_configured': bool(getattr(settings, 'GEMINI_ENCRYPTION_KEY', '')),
     })

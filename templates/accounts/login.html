@@ -94,7 +94,7 @@
                     {% if unverified_email %}
                     <div class="mt-4 p-3.5 bg-yellow-100 rounded-xl border border-yellow-300 text-xs text-yellow-950 flex items-center justify-between gap-2">
                         <span>Email not verified yet?</span>
-                        <a href="{% url 'resend_verification' %}?email={{ unverified_email|urlencode }}"
+                        <a href="{% url 'resend_verification' %}"
                            class="font-bold underline text-yellow-900 hover:text-black whitespace-nowrap">
                             Resend email &rarr;
                         </a>

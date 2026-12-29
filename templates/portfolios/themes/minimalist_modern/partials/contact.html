@@ -1,0 +1,65 @@
+<section id="mm-contact" class="mm-section mm-section-contact" aria-labelledby="mm-contact-title">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&family=Inter:wght@400;500&display=swap');
+  #mm-contact{background:#fdb913;padding:64px 0;font-family:'Inter',sans-serif;text-align:center;color:#1f1f1f}
+  #mm-contact .mm-container{box-sizing:border-box;max-width:600px;margin:0 auto;padding:0 24px}
+  #mm-contact .mm-section-title{margin:0;font:700 36px/1.2 'Familjen Grotesk',sans-serif;letter-spacing:0;color:#1f1f1f}
+  #mm-contact .mm-section-subtitle{margin:8px 0 20px;font-size:14px;color:#1f1f1f}
+  #mm-contact .mm-contact-methods{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 24px;padding:0;list-style:none}
+  #mm-contact .mm-contact-method{margin:0;padding:0;background:none;border:0}
+  #mm-contact .mm-contact-value{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:5px;background:#1f1f1f;color:#fff;font-size:12px;text-decoration:none;overflow-wrap:anywhere}
+  #mm-contact .mm-contact-icon{width:14px;height:14px}
+  #mm-contact .mm-contact-form{box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;padding:20px;background:#fff;border:0;border-radius:5px;box-shadow:none}
+  #mm-contact .mm-form-group{min-width:0;margin:0}
+  #mm-contact .mm-form-group--wide,#mm-contact .mm-contact-form button{grid-column:1/-1}
+  #mm-contact .mm-form-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #mm-contact .mm-form-input,#mm-contact .mm-form-textarea{box-sizing:border-box;width:100%;margin:0;padding:10px 12px;background:#f7f7f5;border:1px solid #e8e8e4;border-radius:5px;font:400 13px 'Inter',sans-serif;color:#1f1f1f}
+  #mm-contact .mm-form-textarea{resize:vertical}
+  #mm-contact .mm-form-input:focus,#mm-contact .mm-form-textarea:focus{outline:2px solid #1f1f1f;outline-offset:1px}
+  #mm-contact .mm-contact-form button{padding:11px;border:0;border-radius:5px;background:#1f1f1f;color:#fff;font-size:14px;font-weight:500;cursor:pointer}
+  @media(max-width:600px){#mm-contact{padding:48px 0}#mm-contact .mm-section-title{font-size:30px}#mm-contact .mm-contact-form{grid-template-columns:1fr}}
+</style>
+
+  <div class="mm-container">
+    <h2 id="mm-contact-title" class="mm-section-title">Let’s Work Together</h2>
+    <p class="mm-section-subtitle">I’m open to new projects and collaborations.</p>
+
+    <ul class="mm-contact-methods" role="list">
+      {% if profile.user.email %}
+      <li class="mm-contact-method"><a href="mailto:{{ profile.user.email }}" class="mm-contact-value"><i data-lucide="mail" class="mm-contact-icon"></i>{{ profile.user.email }}</a></li>
+      {% endif %}
+      {% if profile.website %}
+      <li class="mm-contact-method"><a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" class="mm-contact-value"><i data-lucide="globe" class="mm-contact-icon"></i>Website</a></li>
+      {% endif %}
+      {% if profile.twitter %}
+      <li class="mm-contact-method"><a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer" class="mm-contact-value"><i data-lucide="twitter" class="mm-contact-icon"></i>@{{ profile.twitter }}</a></li>
+      {% endif %}
+      {% if profile.instagram %}
+      <li class="mm-contact-method"><a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer" class="mm-contact-value"><i data-lucide="instagram" class="mm-contact-icon"></i>@{{ profile.instagram }}</a></li>
+      {% endif %}
+    </ul>
+
+    <form class="mm-contact-form" method="post" novalidate onsubmit="return handleContactForm(event)" data-owner-email="{{ profile.user.email|default:'' }}">
+      <div class="mm-form-group">
+        <label for="mm_id_name" class="mm-form-label">Name</label>
+        <input type="text" id="mm_id_name" name="name" class="mm-form-input" placeholder="Your name" required>
+      </div>
+      <div class="mm-form-group">
+        <label for="mm_id_email" class="mm-form-label">Email</label>
+        <input type="email" id="mm_id_email" name="email" class="mm-form-input" placeholder="you@email.com" required>
+      </div>
+      <div class="mm-form-group mm-form-group--wide">
+        <label for="mm_id_subject" class="mm-form-label">Subject</label>
+        <input type="text" id="mm_id_subject" name="subject" class="mm-form-input" placeholder="Subject">
+      </div>
+      <div class="mm-form-group mm-form-group--wide">
+        <label for="mm_id_message" class="mm-form-label">Message</label>
+        <textarea id="mm_id_message" name="message" rows="4" class="mm-form-textarea" placeholder="Tell me about your project..." required></textarea>
+      </div>
+      <button type="submit">Send Message</button>
+    </form>
+  </div>
+
+  {% include 'portfolios/themes/_ai_chat_floating.html' %}
+</section>

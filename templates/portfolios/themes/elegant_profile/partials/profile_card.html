@@ -1,0 +1,86 @@
+<section class="ep-hero" aria-labelledby="ep-hero-title">
+  <span class="ep-dots ep-dots-left" aria-hidden="true"></span>
+  <span class="ep-dots ep-dots-right" aria-hidden="true"></span>
+
+  <div class="ep-container">
+    <div class="ep-hero-grid">
+
+      <!-- LEFT: intro -->
+      <div class="ep-hero-intro">
+        <h1 id="ep-hero-title" class="ep-intro-title">
+          Hello, I’m<br>{{ profile.display_name }}
+        </h1>
+
+        <p class="ep-intro-desc">
+          {% if profile.bio %}{{ profile.bio|truncatewords:35 }}{% else %}I create meaningful digital experiences that help brands and businesses grow. Let’s build something extraordinary together.{% endif %}
+        </p>
+
+        <div class="ep-intro-actions">
+          <a href="#ep-projects" class="ep-btn ep-btn-primary">See my work</a>
+          <a href="#ep-contact" class="ep-btn ep-btn-ghost">
+            <span class="ep-play" aria-hidden="true"><i data-lucide="play"></i></span>
+            Contact me
+          </a>
+        </div>
+      </div>
+
+      <!-- RIGHT: portrait stage -->
+      <div class="ep-hero-stage">
+        <svg class="ep-squiggle ep-squiggle-a" viewBox="0 0 110 160" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+          <path d="M70 6c28 24 30 62 4 74-18 8-34-6-22-20 10-10 28 2 18 16-6 8-18 8-26 2"/>
+          <path d="M32 138l-18-8 14-14" />
+          <path d="M14 130c20 12 42 14 66 6" />
+        </svg>
+        <svg class="ep-squiggle ep-squiggle-b" viewBox="0 0 220 140" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 22c26-8 40 0 46 14 6-20 24-24 36-14"/>
+          <path d="M70 40c26 28 42 56 52 84"/>
+          <path d="M120 120c30-20 56-34 92-40"/>
+          <path d="M122 60l24-18"/>
+        </svg>
+
+        <span class="ep-blob ep-blob-big" aria-hidden="true"></span>
+        <span class="ep-blob ep-blob-small" aria-hidden="true"></span>
+        <span class="ep-blob ep-blob-low" aria-hidden="true"></span>
+
+        <div class="ep-portrait">
+          {% if profile.avatar %}
+          <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}" class="ep-avatar-img">
+          {% else %}
+          <div class="ep-avatar-placeholder" aria-hidden="true"><span>{{ profile.display_name|first|upper }}</span></div>
+          {% endif %}
+        </div>
+
+        {% if profile.store_location or profile.is_hiring %}
+        <div class="ep-badge ep-badge-top">
+          {% if profile.store_location %}
+          <i data-lucide="map-pin" class="ep-badge-icon"></i>
+          <div class="ep-badge-text">
+            <strong>Based in</strong>
+            <span>{{ profile.store_location }}</span>
+          </div>
+          {% else %}
+          <i data-lucide="briefcase" class="ep-badge-icon"></i>
+          <div class="ep-badge-text">
+            <strong>Status</strong>
+            <span>Open to opportunities</span>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="ep-badge ep-badge-bottom" aria-label="Social links">
+          <span class="ep-badge-label">
+            {% if profile.is_hiring %}Open to opportunities{% else %}Find me online{% endif %}
+          </span>
+          <div class="ep-card-social">
+            {% if profile.website %}<a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" class="ep-social-link" aria-label="Website"><i data-lucide="globe"></i></a>{% endif %}
+            {% if profile.twitter %}<a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer" class="ep-social-link" aria-label="Twitter"><i data-lucide="twitter"></i></a>{% endif %}
+            {% if profile.instagram %}<a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer" class="ep-social-link" aria-label="Instagram"><i data-lucide="instagram"></i></a>{% endif %}
+            {% if profile.user.email %}<a href="mailto:{{ profile.user.email }}" class="ep-social-link" aria-label="Email"><i data-lucide="mail"></i></a>{% endif %}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>

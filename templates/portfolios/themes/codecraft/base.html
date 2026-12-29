@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% block title %}{{ profile.display_name|default:"Developer" }}, Web Developer{% endblock %}</title>
+<meta name="description" content="{{ profile.bio|default:'Web developer portfolio'|truncatechars:160 }}">
+<meta name="theme-color" content="#050716">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ profile.display_name|default:'Developer' }}, Web Developer">
+<meta property="og:description" content="{{ profile.bio|default:'Web developer portfolio'|truncatechars:160 }}">
+<meta property="og:url" content="{{ request.build_absolute_uri }}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{ request.build_absolute_uri }}">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>/* stays in head so the saved theme applies before the page paints */
+  (() => { let t; try { t = localStorage.getItem('theme'); } catch (e) {}
+  document.documentElement.classList.toggle('light', t ? t === 'light' : matchMedia('(prefers-color-scheme: light)').matches); })();
+</script>
+
+<!-- ==================== CSS ==================== -->
+<style type="text/tailwindcss">
+  body{@apply bg-[#050716] text-slate-300 text-xs leading-[1.7];font-family:Inter,sans-serif}
+  .wrap{@apply max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8}
+  .alt{@apply bg-[#080b1c]}
+  .btn{@apply inline-flex items-center justify-center gap-3 rounded-md px-5 h-9 text-white font-medium border border-transparent transition hover:brightness-125}
+  .fill{@apply bg-gradient-to-r from-[#4f6bf5] to-[#8b55ee]}
+  .tag{@apply inline-block text-[10px] font-semibold text-violet-400 uppercase}
+  .chip{@apply bg-violet-500/15 px-2 py-0.5 rounded}
+  h2{@apply text-white font-bold text-xl leading-snug}
+  .bar::after{content:'';@apply block w-9 h-0.5 bg-violet-500 mx-auto mt-1}
+  .card{@apply rounded-md border border-white/10 bg-white/[.02] overflow-hidden p-4}
+  input,textarea{@apply w-full rounded border border-white/15 bg-white/5 p-3 text-white focus:outline-violet-500}
+</style>
+
+<style>
+  :root{--space:clamp(56px,8vw,104px)}
+  body,header,section,.card,input,textarea{transition:background-color .3s,border-color .3s,color .3s}
+  section[id]{scroll-margin-top:120px}
+  main>section:not(.alt):not(#home):not(#about),main>section.alt>.wrap,#about .about-grid{padding-top:var(--space);padding-bottom:var(--space)}
+  #bars,#work,#experience ul,#services .grid,#education .grid{margin-top:32px}
+  @media(min-width:768px){#home{height:560px}}
+
+  /* navigation */
+  #nav{display:flex;gap:30px;color:#fff}
+  #nav a:not(.hire){padding:4px 0;border-bottom:2px solid transparent}
+  #nav a.on:not(.hire){border-color:#8b5cf6}
+  #theme{width:36px;height:36px;border-radius:50%;border:1px solid rgba(128,128,160,.4);margin-left:auto;margin-right:12px}
+  @media(min-width:1024px){#nav{margin-left:auto}#theme{margin:0 16px 0 auto}}
+  @media(max-width:1023px){
+    #nav{position:fixed;z-index:1;top:0;bottom:0;right:0;box-sizing:border-box;width:min(300px,82vw);overflow-y:auto;flex-direction:column;gap:6px;padding:132px 18px 24px;background:#0b0f26;border-left:1px solid rgba(139,92,246,.3);border-radius:22px 0 0 22px;font-size:14px;transform:translateX(100%);visibility:hidden;transition:transform .3s,visibility .3s,box-shadow .3s}
+    #nav.open{transform:none;visibility:visible;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
+    #nav a:not(.hire){padding:11px 16px;border:0;border-radius:10px}
+    #nav a.on:not(.hire){background:rgba(139,92,246,.18);color:#c4b5fd}
+    #nav .hire{flex:none;margin-top:auto;height:40px}
+  }
+
+  /* about */
+  #about{background:#080b1c}
+  #about .about-grid{max-width:1280px;margin:0 auto;padding-left:16px;padding-right:16px;display:grid;gap:32px;align-items:center}
+  #about h2{margin-top:12px;font-size:22px;line-height:1.35;font-weight:600}
+  #about .about-text{margin-top:12px;max-width:330px;line-height:1.6;color:#d5d8e8}
+  #about .about-btn{display:inline-flex;align-items:center;gap:14px;margin-top:20px;height:32px;padding:0 17px;border:1px solid #cfd2e0;border-radius:6px;color:#fff;font-size:11px;font-weight:500}
+  #about .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  #about .about-btn .ico{width:14px;height:14px}
+  #about .stats{display:grid;grid-template-columns:1fr 1fr}
+  #about .stat{display:flex;align-items:center;gap:14px;padding:16px 8px;font-size:11px;color:#d5d8e8;border-color:#1c2038}
+  #about .stat:nth-child(even){border-left-width:1px;border-left-style:solid;padding-left:32px}
+  #about .stat:nth-child(n+3){border-top-width:1px;border-top-style:solid}
+  #about .stat b{display:block;font-size:20px;line-height:1.3;color:#fff}
+  #about .badge{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:8px;color:#fff;background:linear-gradient(135deg,#8b63f6,#5b4fe0)}
+  @media(min-width:640px){#about .about-grid{padding-left:24px;padding-right:24px}}
+  @media(min-width:768px){#about .about-grid{grid-template-columns:1fr 1fr}}
+  @media(min-width:1024px){#about .about-grid{padding-left:32px;padding-right:32px}}
+
+  /* skills (purple in both themes) */
+  #skills{background:#3b2270}
+  html #skills h2,html #skills #bars p,html #skills #bars b,html #education h2,html #education h3{color:#fff}
+  html #skills .tag,html #education .tag,html #education article p{color:#ddd6fe}
+  #bars>div{padding:12px;border-radius:8px;background:#7550bd;border:1px solid rgba(255,255,255,.15)}
+  #bars .track{height:5px;background:rgba(255,255,255,.2)}
+  #bars .fill{background:#ddd6fe}
+
+  /* services (light in both themes) */
+  html #services h2,html #services h3{color:#2a1854}
+
+  /* light theme */
+  html.light body,html.light header{background:#f7f8fc;color:#475069}
+  html.light header{border-color:#e3e5ef}
+  html.light .alt,html.light #about,html.light #nav{background:#eceef8}
+  @media(min-width:1024px){html.light #nav{background:transparent}}
+  html.light main h1,html.light h2,html.light h3,html.light header a,html.light #nav,html.light #menu,html.light main .text-white,html.light #about .stat b{color:#141733}
+  html.light .fill,html.light header a.fill,html.light #about .badge,html.light #projects article span{color:#fff !important}
+  html.light .text-slate-400,html.light #about .about-text,html.light #about .stat,html.light #experience li{color:#3b4260}
+  html.light #about .about-btn,html.light .btn:not(.fill){color:#141733;border-color:#8a90ad !important}
+  html.light #about .stat{border-color:#d5d8e8}
+  html.light .card,html.light input,html.light textarea{background:#fff;border-color:#dfe2ee;color:#141733}
+  html.light #home .rounded-full{background:linear-gradient(200deg,#a78bfa,#c7c3fa 60%,#f7f8fc)}
+  html.light #home .code{background:#fff;border-color:#dfe2ee;color:#2b3050}
+  html.light #dots button{background:#d9dcea}
+
+  /* motion */
+  @media(prefers-reduced-motion:no-preference){
+    @keyframes rise{from{opacity:0;transform:translateY(24px)}}
+    @keyframes float{50%{transform:translateY(-12px)}}
+    #home>div:first-child>*{animation:rise .7s ease both}
+    #home .rounded-full{animation:float 8s ease-in-out infinite}
+    #home .code{animation:float 5s ease-in-out infinite}
+    .card{transition:transform .25s,box-shadow .25s}
+    .card:hover{transform:translateY(-6px);box-shadow:0 14px 34px rgba(99,85,230,.22)}
+  }
+</style>
+</head>
+
+<!-- ==================== HTML ==================== -->
+<body>
+<div class="sticky top-0 z-30 h-12 bg-white border-b border-gray-200">
+  <div class="wrap flex items-center justify-between h-full">
+    <a href="/" class="flex items-center gap-2 text-sm font-extrabold text-gray-900"><span class="grid place-items-center w-7 h-7 rounded-lg bg-yellow-400">W</span>Whosestore</a>
+    {% if request.user.is_authenticated %}<a href="{% url 'dashboard' %}" class="rounded-full bg-gray-900 text-white px-4 py-1 font-semibold">Dashboard</a>
+    {% else %}<a href="/" class="rounded-full bg-yellow-400 text-gray-900 px-4 py-1 font-semibold">Create your page</a>{% endif %}
+  </div>
+</div>
+
+<header class="sticky top-12 z-40 bg-[#050716] border-b border-white/5">
+  <div class="wrap h-[69px] flex items-center justify-between">
+    <a href="#home" class="text-white font-semibold text-base"><b class="text-violet-500 text-lg mr-2">&lt;/&gt;</b>{{ profile.display_name|default:"CodeCraft" }}</a>
+    <nav id="nav">
+      <a href="#home">Home</a><a href="#about">About</a>{% if skills %}<a href="#skills">Skills</a>{% endif %}<a href="#projects">Projects</a>{% if services %}<a href="#services">Services</a>{% endif %}<a href="#contact">Contact</a>
+      <a href="#contact" class="hire btn fill lg:!hidden">Hire Me ↗</a>
+    </nav>
+    <button id="theme" type="button" aria-label="Switch theme">☀</button>
+    <a href="#contact" class="btn fill !hidden lg:!inline-flex !h-[30px]">Hire Me ↗</a>
+    <button id="menu" type="button" class="relative z-10 w-9 h-9 lg:hidden text-2xl leading-none text-white" aria-label="Menu" aria-controls="nav" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main>
+<section id="home" class="wrap grid md:grid-cols-2">
+  <div class="py-12 relative z-10">
+    <span class="tag chip">I'm a web developer</span>
+    <h1 class="text-white font-bold mt-3 leading-tight"><span class="block text-[44px]">Hi, I’m <span class="text-violet-500">{{ profile.display_name|default:"Alex" }}</span></span><span class="text-[28px] md:text-[34px] md:whitespace-nowrap">I build things for the web.</span></h1>
+    <p class="mt-3 text-[13px] max-w-[360px]">{{ profile.bio|default:"I'm a passionate web developer building digital experiences with modern technologies." }}</p>
+    <div class="flex flex-wrap gap-4 mt-6"><a href="#projects" class="btn fill">View My Work ↗</a>{% if profile.cv %}<a href="{{ profile.cv.url }}" class="btn !border-slate-300" download>Download CV ⤓</a>{% endif %}</div>
+    <p class="mt-8 text-[10px] font-semibold text-slate-400">TECHNOLOGIES I WORK WITH</p>
+    <div id="tech" class="flex flex-wrap gap-[22px] mt-3"></div>
+  </div>
+  <div class="relative h-[400px] md:h-full">
+    <div class="absolute left-0 top-10 w-[320px] max-w-full aspect-square rounded-full bg-gradient-to-bl from-violet-400 via-indigo-900 to-[#050716]"></div>
+    {% if profile.avatar %}<img src="{{ profile.avatar.url }}" alt="Portrait of {{ profile.display_name }}" class="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-full object-contain object-bottom">{% endif %}
+    <div class="code hidden sm:block absolute right-0 top-[170px] w-[172px] rounded-md border border-white/20 bg-[#0c0f1f] text-[9px]">
+      <div class="flex justify-between px-3 py-1 border-b border-white/10">&lt;/&gt; Code <span class="text-green-400">●</span></div>
+<pre class="p-3 whitespace-pre-wrap font-mono"><b class="text-violet-400">const</b> developer = {
+  name: <i class="text-orange-300">"{{ profile.display_name|default:'Alex' }}"</i>,
+  passion: <i class="text-orange-300">"Building things for the web"</i>
+};</pre>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="about-grid">
+    <div>
+      <span class="tag chip">About me</span>
+      <h2>I’m passionate about<br>creating digital solutions</h2>
+      <p class="about-text">{{ profile.bio|default:"I help businesses and individuals bring their ideas to life through clean, efficient, and user-friendly code." }}</p>
+      <a href="#contact" class="about-btn">Learn More About Me <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21q1-7 8-7t8 7"/></svg></a>
+    </div>
+    <div class="stats">
+      {% if profile.years_experience or experience_items %}<div class="stat"><span class="badge"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16v15H4zM4 10h16M8 3v4m8-4v4"/></svg></span>
+        <p>{% if profile.years_experience %}<b>{{ profile.years_experience }}+</b>Years Experience{% else %}<b>{{ experience_items|length }}</b>Experience Highlights{% endif %}</p></div>{% endif %}
+      {% if profile.projects_completed or projects %}<div class="stat"><span class="badge"><svg class="ico" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5m8-10l5 5-5 5M14 5l-4 14"/></svg></span>
+        <p>{% if profile.projects_completed %}<b>{{ profile.projects_completed }}+</b>Projects Completed{% else %}<b>{{ projects|length }}</b>Featured Projects{% endif %}</p></div>{% endif %}
+      {% if profile.happy_clients or services %}<div class="stat"><span class="badge"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14q4 4 8 0M9 9v1m6-1v1"/></svg></span>
+        <p>{% if profile.happy_clients %}<b>{{ profile.happy_clients }}+</b>Happy Clients{% else %}<b>{{ services|length }}</b>Services{% endif %}</p></div>{% endif %}
+      {% if profile.satisfaction or testimonials %}<div class="stat"><span class="badge"><svg class="ico" viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4q0 5 4 5m8-5h4q0 5-4 5m-4 3v6m-4 0h8"/></svg></span>
+        <p>{% if profile.satisfaction %}<b>{{ profile.satisfaction }}%</b>Client Satisfaction{% else %}<b>{{ testimonials|length }}</b>Testimonials{% endif %}</p></div>{% endif %}
+    </div>
+  </div>
+</section>
+
+{% if skills %}
+<section id="skills" class="text-center"><div class="wrap">
+  <span class="tag">My skills</span><h2 class="bar">Technologies I Master</h2>
+  <div id="bars" class="grid sm:grid-cols-2 md:grid-cols-3 gap-4 text-left"></div>
+</div></section>
+{% endif %}
+
+<section id="projects" class="alt"><div class="wrap text-center"><span class="tag">Featured projects</span><h2 class="bar">Some of My Recent Work</h2>
+  <div id="work" class="flex gap-8 overflow-x-auto snap-x snap-mandatory text-left">
+    {% for p in projects %}
+    <article class="card !p-0 snap-start shrink-0 w-[85%] sm:w-[calc((100%-64px)/3)]">
+      <div class="relative h-32 bg-gradient-to-br from-indigo-900 to-violet-700">{% if p.2 %}<img src="{{ p.2 }}" alt="" class="w-full h-full object-cover">{% endif %}<span class="absolute top-2 left-3 text-white">{{ forloop.counter|stringformat:"02d" }}</span></div>
+      <div class="p-4"><b class="text-white">{{ p.0 }}</b><p class="text-[10px]">{{ p.1 }}</p><a href="#contact" class="block text-right text-[9px] text-indigo-400">View Project →</a></div>
+    </article>
+    {% endfor %}
+  </div>
+  <div id="dots" class="flex justify-center gap-2 mt-3"></div>
+</div></section>
+
+{% if experience_items %}
+<section id="experience" class="wrap text-center"><span class="tag">Experience</span><h2 class="bar">Professional Journey</h2>
+  <ul class="max-w-[600px] mx-auto text-left space-y-2">{% for item in experience_items %}<li{% if forloop.counter > 6 %} class="extra hidden"{% endif %}>▸ {{ item }}</li>{% endfor %}</ul>
+  {% if experience_items|length > 6 %}<button id="more" type="button" class="btn fill mt-4" aria-expanded="false">Show more experience</button>{% endif %}
+</section>
+{% endif %}
+
+{% if services %}
+<section id="services" class="bg-[#f1ecfb] text-center"><div class="wrap">
+  <span class="tag !text-[#5b3a9e]">Services</span><h2 class="bar after:!bg-[#5b3a9e]">Services I Provide</h2>
+  <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-5 text-left">
+    {% for s in services %}
+    <article class="flex flex-col items-start rounded-2xl bg-white p-5 shadow-md border-b-4 border-[#5b3a9e]">
+      <span class="grid place-items-center w-9 h-9 rounded-xl bg-[#3b2270] !text-white font-bold">{{ forloop.counter|stringformat:"02d" }}</span>
+      <h3 class="mt-4 font-bold text-sm">{% firstof s.title s.name s.0 s %}</h3>
+      <p class="mt-1 mb-4 text-slate-600">{% firstof s.description s.desc s.details s.1 %}</p>
+      {% firstof s.price s.starting_price s.2 as price %}
+      {% if price %}<b class="mt-auto rounded-full bg-violet-100 px-3 py-1 text-[#5b3a9e]">From {{ price }}</b>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</div></section>
+{% endif %}
+
+{% if education_items %}
+<section id="education" class="bg-[#2a1854] text-center"><div class="wrap">
+  <span class="tag">Education</span><h2 class="bar after:!bg-violet-300">Education &amp; Certifications</h2>
+  <ol class="grid max-w-[620px] mx-auto gap-4 text-left">
+    {% for e in education_items %}
+    <li><article class="rounded-xl bg-white/10 border border-white/10 p-4">
+      {% firstof e.period e.year e.date e.2 as when %}
+      {% if when %}<time class="inline-block mb-2 rounded-full bg-violet-200 px-3 py-0.5 text-[10px] font-semibold text-[#2a1854]">{{ when }}</time>{% endif %}
+      <h3 class="font-semibold text-sm">{% firstof e.degree e.title e.name e.0 e %}</h3>
+      <p>{% firstof e.institution e.school e.issuer e.1 %}</p>
+    </article></li>
+    {% endfor %}
+  </ol>
+</div></section>
+{% endif %}
+
+<section class="wrap grid md:grid-cols-3 gap-9 items-start">
+  <div><span class="tag">Let’s work together</span><h2>Have a project in mind?</h2><p>I’m always open to discussing new projects and opportunities.</p><a href="#contact" class="btn fill mt-3">Get In Touch ↗</a></div>
+  <div class="space-y-3">{% for t in testimonials %}<figure class="card"><blockquote>“{{ t.quote }}”</blockquote><figcaption class="mt-3"><b class="text-white">{{ t.author_name }}</b><br>{{ t.author_title }}</figcaption></figure>{% endfor %}</div>
+  <div class="space-y-1 break-all"><span class="tag">Follow me</span>
+    {% if profile.website %}<a class="block" href="{{ profile.website }}">🌐 {{ profile.website }}</a>{% endif %}
+    {% if profile.twitter %}<a class="block" href="https://x.com/{{ profile.twitter }}">𝕏 @{{ profile.twitter }}</a>{% endif %}
+    {% if profile.instagram %}<a class="block" href="https://instagram.com/{{ profile.instagram }}">📷 @{{ profile.instagram }}</a>{% endif %}
+    {% if profile.user.email %}<a class="block" href="mailto:{{ profile.user.email }}">✉ {{ profile.user.email }}</a>{% endif %}
+    {% if profile.store_phone %}<a class="block" href="tel:{{ profile.store_phone }}">✆ {{ profile.store_phone }}</a>{% endif %}
+  </div>
+</section>
+
+<section id="contact" class="bg-[#f1ecfb]">
+  <div class="wrap">
+    <div class="max-w-[760px] mx-auto grid md:grid-cols-[2fr_3fr] overflow-hidden rounded-2xl bg-white shadow-xl">
+      <div class="bg-[#3b2270] p-7">
+        <span class="tag !text-violet-300">Contact</span>
+        <h2 class="mt-2 !text-white">Send me a message</h2>
+        <p class="mt-3 !text-violet-200">Tell me what you’re building, your timeline and budget.</p>
+        {% if profile.user.email %}<a href="mailto:{{ profile.user.email }}" class="inline-block mt-6 rounded-full bg-white/10 px-4 py-2 !text-white break-all">✉ {{ profile.user.email }}</a>{% endif %}
+      </div>
+      <form id="form" class="grid sm:grid-cols-2 gap-3 p-7" data-owner-email="{{ profile.user.email|default:'' }}">
+        <input name="name" placeholder="Your name" aria-label="Your name" class="!bg-[#f7f5fd] !text-[#2a1854] !border-violet-200" required>
+        <input type="email" name="email" placeholder="Your email" aria-label="Your email" class="!bg-[#f7f5fd] !text-[#2a1854] !border-violet-200" required>
+        <textarea name="message" rows="4" placeholder="Project details" aria-label="Project details" class="sm:col-span-2 !bg-[#f7f5fd] !text-[#2a1854] !border-violet-200" required></textarea>
+        <button class="sm:col-span-2 h-10 rounded-lg bg-[#5b3a9e] !text-white font-semibold" type="submit">Send Message ↗</button>
+      </form>
+    </div>
+  </div>
+  {% include 'portfolios/themes/_ai_chat_floating.html' %}
+</section>
+</main>
+
+<footer class="border-t border-white/10"><div class="wrap py-4 flex flex-wrap justify-between gap-2 text-[10px]"><span>© {% now "Y" %} Whosestore. All rights reserved.</span><span>Made with ❤️ by <a href="/" class="font-semibold">Whosestore</a></span></div></footer>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+{{ skills|json_script:"skills-data" }}
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+  // Mobile menu
+  const nav = $('#nav'), menu = $('#menu');
+  const setMenu = open => {
+    nav.classList.toggle('open', open);
+    menu.setAttribute('aria-expanded', open);
+    menu.textContent = open ? '✕' : '☰';
+  };
+  menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  nav.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+  document.addEventListener('click', e => {
+    if (nav.classList.contains('open') && !nav.contains(e.target) && !menu.contains(e.target)) { e.preventDefault(); setMenu(false); }
+  }, true);
+
+  // Highlight the current section
+  const spy = () => {
+    let current = 'home';
+    document.querySelectorAll('section[id]').forEach(s => { if (s.getBoundingClientRect().top < 200) current = s.id; });
+    nav.querySelectorAll('a:not(.hire)').forEach(a => a.classList.toggle('on', a.hash === '#' + current));
+  };
+  addEventListener('scroll', spy, { passive: true }); spy();
+
+  // Theme switch
+  const theme = $('#theme'), root = document.documentElement;
+  const label = () => theme.textContent = root.classList.contains('light') ? '☾' : '☀';
+  theme.addEventListener('click', () => {
+    const light = root.classList.toggle('light');
+    try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
+    label();
+  });
+  label();
+
+  // Technology and skill icons
+  const ICON = {'html':'html5','css':'css3','javascript':'javascript','typescript':'typescript','react':'react','react.js':'react','next.js':'nextjs','node.js':'nodejs','tailwind css':'tailwindcss','git':'git','python':'python','django':'django'};
+  const icon = (n, size) => { const k = ICON[n.trim().toLowerCase()]; return k ? `<img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.16.0/icons/${k}/${k}-original.svg" alt="" title="${esc(n)}" width="${size}" height="${size}">` : '<span></span>'; };
+  $('#tech').innerHTML = ['HTML','CSS','JavaScript','TypeScript','React','Node.js','Git'].map(n => icon(n, 28)).join('');
+
+  const bars = $('#bars');
+  if (bars) bars.innerHTML = (JSON.parse($('#skills-data').textContent) || []).map(s => {
+    const [n, v] = String(s).split(':'), pct = Math.min(parseInt(v) || 0, 100);
+    return `<div class="grid grid-cols-[20px_1fr] gap-x-3 items-center">${icon(n, 20)}<p class="flex justify-between"><b>${esc(n)}</b><span>${pct ? pct + '%' : ''}</span></p>${pct ? `<div class="track col-start-2 rounded"><div class="fill h-full rounded" style="width:${pct}%"></div></div>` : ''}</div>`;
+  }).join('');
+
+  // Project carousel dots
+  const work = $('#work'), dots = $('#dots');
+  const pages = () => Math.ceil((work.scrollWidth - 1) / work.clientWidth);
+  const mark = () => { const i = Math.round(work.scrollLeft / work.clientWidth); [...dots.children].forEach((d, j) => d.classList.toggle('!bg-violet-500', i === j)); };
+  const build = () => {
+    dots.innerHTML = '';
+    if (pages() > 1) for (let i = 0; i < pages(); i++) {
+      const b = document.createElement('button');
+      b.className = 'w-2 h-2 rounded-full bg-white/20';
+      b.ariaLabel = 'Projects page ' + (i + 1);
+      b.onclick = () => work.scrollTo({ left: i * work.clientWidth, behavior: 'smooth' });
+      dots.append(b);
+    }
+    mark();
+  };
+  work.addEventListener('scroll', mark); addEventListener('resize', build); build();
+
+  // Show more experience
+  const more = $('#more');
+  if (more) more.addEventListener('click', () => {
+    const open = more.getAttribute('aria-expanded') !== 'true';
+    document.querySelectorAll('#experience .extra').forEach(li => li.classList.toggle('hidden', !open));
+    more.setAttribute('aria-expanded', open);
+    more.textContent = open ? 'Show less' : 'Show more experience';
+  });
+
+  // Contact form opens the visitor's email app
+  const form = $('#form');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const d = new FormData(form);
+    location.href = `mailto:${form.dataset.ownerEmail}?subject=${encodeURIComponent('Project enquiry from ' + d.get('name'))}&body=${encodeURIComponent(d.get('message') + '\n\n' + d.get('email'))}`;
+  });
+})();
+</script>
+</body>
+</html>

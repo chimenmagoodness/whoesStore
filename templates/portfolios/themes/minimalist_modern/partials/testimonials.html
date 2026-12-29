@@ -1,0 +1,29 @@
+<style>
+  #mm-testimonials{background:#f8f8f7;padding:72px 0;font-family:'Roboto',sans-serif}
+  #mm-testimonials .mm-container{box-sizing:border-box;max-width:1280px;margin:0 auto;padding:0 clamp(16px,3vw,40px)}
+  #mm-testimonials .mm-section-title{margin:0 0 36px;text-align:center;font:700 30px/1.3 'PT Serif',serif;letter-spacing:0;color:#202020}
+  #mm-testimonials .mm-testimonials-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:20px}
+  #mm-testimonials .mm-testimonial-card{box-sizing:border-box;display:flex;flex-direction:column;flex:0 1 360px;margin:0;padding:28px;background:#fff;border:0;border-top:3px solid #fdb913;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.05);overflow-wrap:anywhere}
+  #mm-testimonials .mm-testimonial-quote{margin:0 0 20px;font-size:15px;font-style:normal;font-weight:300;line-height:1.7;color:#555}
+  #mm-testimonials .mm-testimonial-author{display:block;margin:auto 0 0;padding:0;border:0;background:none}
+  #mm-testimonials .mm-testimonial-name{display:block;font-size:14px;font-style:normal;font-weight:500;color:#202020}
+  #mm-testimonials .mm-testimonial-title{display:block;font-size:13px;color:#777}
+</style>
+
+<section id="mm-testimonials" aria-labelledby="mm-testimonials-title">
+  <div class="mm-container">
+    <h2 id="mm-testimonials-title" class="mm-section-title">Testimonials</h2>
+
+    <div class="mm-testimonials-grid">
+      {% for testimonial in testimonials|slice:":3" %}
+      <figure class="mm-testimonial-card">
+        <blockquote class="mm-testimonial-quote">“{{ testimonial.quote|truncatewords:30 }}”</blockquote>
+        <figcaption class="mm-testimonial-author">
+          <cite class="mm-testimonial-name">{{ testimonial.author_name }}</cite>
+          {% if testimonial.author_title %}<span class="mm-testimonial-title">{{ testimonial.author_title }}</span>{% endif %}
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>

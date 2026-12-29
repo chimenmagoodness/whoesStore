@@ -1,0 +1,83 @@
+<style>
+  @media (max-width: 1024px) {
+    .ep-nav-toggle { display: flex; align-items: center; justify-content: center; }
+    .ep-nav-tools { margin-left: auto; }
+    .ep-nav-menu {
+      display: none;
+      position: absolute; top: 100%; left: 0; right: 0;
+      max-height: calc(100vh - var(--bar-h) - var(--nav-h));
+      overflow-y: auto; box-sizing: border-box;
+      flex-direction: column; align-items: stretch; gap: 4px;
+      margin: 0; padding: 12px 13px 17px; list-style: none;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      border-radius: 0 0 20px 20px;
+      box-shadow: 0 18px 30px -18px rgba(13, 16, 51, .35);
+    }
+    .ep-nav-menu.is-open { display: flex; }
+    .ep-nav-link { padding: .8em 1em; }
+    .ep-nav-cta { margin: 8px 0 0; text-align: center; }
+  }
+
+  .display_name {
+    font-size: 12px;
+  }
+</style>
+
+<nav class="ep-nav" aria-label="Portfolio navigation">
+  <div class="ep-container ep-nav-container">
+    <a href="#" class="ep-nav-brand" aria-label="Go to top">
+      {% if profile.avatar %}
+      <img src="{{ profile.avatar.url }}" alt="" class="ep-nav-avatar">
+      {% else %}
+      <span class="ep-nav-initials">{{ profile.display_name|first|upper }}</span>
+      {% endif %}
+      <span class="ep-nav-name display_name">{{ profile.display_name|truncatechars:24 }}</span>
+    </a>
+
+    <ul id="ep-nav-menu" class="ep-nav-menu">
+      {% if profile.bio or profile.experience or skills %}<li><a href="#ep-about" class="ep-nav-link">About</a></li>{% endif %}
+      {% if skills %}<li><a href="#ep-skills" class="ep-nav-link">Skills</a></li>{% endif %}
+      {% if projects %}<li><a href="#ep-projects" class="ep-nav-link">Projects</a></li>{% endif %}
+      {% if experience_items %}<li><a href="#ep-experience" class="ep-nav-link">Experience</a></li>{% endif %}
+      {% if services %}<li><a href="#ep-services" class="ep-nav-link">Services</a></li>{% endif %}
+      {% if profile.store_phone or profile.user.email %}<li><a href="#ep-contact" class="ep-nav-link ep-nav-cta">Contact</a></li>{% endif %}
+    </ul>
+
+    <div class="ep-nav-tools">
+      <button type="button" class="ep-theme-toggle" aria-label="Switch between light and dark theme" aria-pressed="false">
+        <i data-lucide="moon" class="ep-icon-moon"></i>
+        <i data-lucide="sun" class="ep-icon-sun"></i>
+      </button>
+      <button type="button" class="ep-nav-toggle" aria-expanded="false" aria-controls="ep-nav-menu" aria-label="Toggle navigation menu">
+        <span class="ep-nav-toggle-bar"></span>
+        <span class="ep-nav-toggle-bar"></span>
+        <span class="ep-nav-toggle-bar"></span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+
+<script>
+  (() => {
+    const nav = document.querySelector('.ep-nav');
+    const toggle = nav.querySelector('.ep-nav-toggle');
+    const menu = nav.querySelector('.ep-nav-menu');
+    const setMenu = open => {
+      menu.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', open);
+    };
+
+    // Handled at document level so an older script can't toggle it a second time
+    document.addEventListener('click', e => {
+      if (toggle.contains(e.target)) {
+        e.stopPropagation();
+        setMenu(!menu.classList.contains('is-open'));
+      } else if (!menu.contains(e.target) || e.target.closest('a')) {
+        setMenu(false);
+      }
+    }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+  })();
+</script>

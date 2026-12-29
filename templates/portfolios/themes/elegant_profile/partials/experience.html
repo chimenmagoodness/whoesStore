@@ -1,0 +1,32 @@
+<section id="ep-experience" class="ep-section ep-section-experience" aria-labelledby="ep-experience-title">
+  <div class="ep-container">
+    <header class="ep-section-header">
+      <h2 id="ep-experience-title" class="ep-section-title">Experience</h2>
+    </header>
+
+    <div class="ep-section-body">
+      <ol class="ep-experience-timeline">
+        {% for item in experience_items %}
+        <li class="ep-experience-item{% if forloop.counter > 6 %} ep-experience-item--more hidden{% endif %}">
+          <time class="ep-experience-period">{{ forloop.counter|stringformat:"02d" }}</time>
+          <div class="ep-experience-content">
+            <h3 class="ep-experience-role">{{ item|truncatewords:8 }}</h3>
+            {% if item|wordcount > 8 %}
+            <p class="ep-experience-description">{{ item }}</p>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+
+      {% if experience_items|length > 6 %}
+      <div class="ep-more">
+        <button id="ep-experience-more-btn" type="button" class="ep-btn ep-btn-outline ep-btn-sm ep-more-btn" data-more-section="ep-experience" data-more-text="Show more" data-less-text="Show less" aria-expanded="false">
+          <span class="ep-more-label">Show more</span>
+          <i data-lucide="chevron-down" class="ep-btn-icon"></i>
+        </button>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>

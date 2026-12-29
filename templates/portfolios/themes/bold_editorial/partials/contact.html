@@ -1,0 +1,65 @@
+<section id="be-contact" class="be-section be-section-contact" aria-labelledby="be-contact-title">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&family=Inter:wght@400;500&display=swap');
+  #be-contact{background:#fff;padding:64px 0;font-family:'Inter',sans-serif;text-align:center;color:#1f1f1f}
+  #be-contact .be-container{box-sizing:border-box;max-width:600px;margin:0 auto;padding:0 24px}
+  #be-contact .be-section-title{margin:0;font:700 36px/1.2 'Familjen Grotesk',sans-serif;letter-spacing:0;color:#1f1f1f}
+  #be-contact .be-section-subtitle{margin:8px 0 20px;font-size:14px;color:#1f1f1f}
+  #be-contact .be-contact-methods{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 24px;padding:0;list-style:none}
+  #be-contact .be-contact-method{margin:0;padding:0;background:none;border:0}
+  #be-contact .be-contact-value{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:5px;background:#1f1f1f;color:#fff;font-size:12px;text-decoration:none;overflow-wrap:anywhere}
+  #be-contact .be-contact-icon{width:14px;height:14px}
+  #be-contact .be-contact-form{box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;padding:20px;background:#fff;border:2px solid #1f1f1f;border-radius:10px;box-shadow:5px 5px 0 #f08a3e}
+  #be-contact .be-form-group{min-width:0;margin:0}
+  #be-contact .be-form-group--wide,#be-contact .be-contact-form button{grid-column:1/-1}
+  #be-contact .be-form-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #be-contact .be-form-input,#be-contact .be-form-textarea{box-sizing:border-box;width:100%;margin:0;padding:10px 12px;background:#f7f7f5;border:1px solid #e8e8e4;border-radius:5px;font:400 13px 'Inter',sans-serif;color:#1f1f1f}
+  #be-contact .be-form-textarea{resize:vertical}
+  #be-contact .be-form-input:focus,#be-contact .be-form-textarea:focus{outline:2px solid #1f1f1f;outline-offset:1px}
+  #be-contact .be-contact-form button{padding:11px;border:0;border-radius:5px;background:#f08a3e;color:#1f1f1f;font-size:14px;font-weight:500;cursor:pointer}
+  @media(max-width:600px){#be-contact{padding:48px 0}#be-contact .be-section-title{font-size:30px}#be-contact .be-contact-form{grid-template-columns:1fr}}
+</style>
+
+  <div class="be-container">
+    <h2 id="be-contact-title" class="be-section-title">Let’s Work Together</h2>
+    <p class="be-section-subtitle">I’m open to new projects and collaborations.</p>
+
+    <ul class="be-contact-methods" role="list">
+      {% if profile.user.email %}
+      <li class="be-contact-method"><a href="mailto:{{ profile.user.email }}" class="be-contact-value"><i data-lucide="mail" class="be-contact-icon"></i>{{ profile.user.email }}</a></li>
+      {% endif %}
+      {% if profile.website %}
+      <li class="be-contact-method"><a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" class="be-contact-value"><i data-lucide="globe" class="be-contact-icon"></i>Website</a></li>
+      {% endif %}
+      {% if profile.twitter %}
+      <li class="be-contact-method"><a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer" class="be-contact-value"><i data-lucide="twitter" class="be-contact-icon"></i>@{{ profile.twitter }}</a></li>
+      {% endif %}
+      {% if profile.instagram %}
+      <li class="be-contact-method"><a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer" class="be-contact-value"><i data-lucide="instagram" class="be-contact-icon"></i>@{{ profile.instagram }}</a></li>
+      {% endif %}
+    </ul>
+
+    <form class="be-contact-form" method="post" novalidate onsubmit="return handleContactForm(event)" data-owner-email="{{ profile.user.email|default:'' }}">
+      <div class="be-form-group">
+        <label for="be_id_name" class="be-form-label">Name</label>
+        <input type="text" id="be_id_name" name="name" class="be-form-input" placeholder="Your name" required>
+      </div>
+      <div class="be-form-group">
+        <label for="be_id_email" class="be-form-label">Email</label>
+        <input type="email" id="be_id_email" name="email" class="be-form-input" placeholder="you@email.com" required>
+      </div>
+      <div class="be-form-group be-form-group--wide">
+        <label for="be_id_subject" class="be-form-label">Subject</label>
+        <input type="text" id="be_id_subject" name="subject" class="be-form-input" placeholder="Subject">
+      </div>
+      <div class="be-form-group be-form-group--wide">
+        <label for="be_id_message" class="be-form-label">Message</label>
+        <textarea id="be_id_message" name="message" rows="4" class="be-form-textarea" placeholder="Tell me about your project..." required></textarea>
+      </div>
+      <button type="submit">Send Message</button>
+    </form>
+  </div>
+
+  {% include 'portfolios/themes/_ai_chat_floating.html' %}
+</section>

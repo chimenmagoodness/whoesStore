@@ -35,6 +35,7 @@ urlpatterns = [
     path('dashboard/subscription/', views.subscription_dashboard_view, name='subscription_dashboard'),
     path('dashboard/settings/', views.account_settings_view, name='account_settings'),
     path('dashboard/settings/assistant/', feature_views.ai_assistant_settings_view, name='ai_assistant_settings'),
+    path('dashboard/settings/professional-ai/suggest-instructions/', feature_views.professional_ai_instruction_suggestion_view, name='professional_ai_instruction_suggestion'),
     path('dashboard/settings/professional-ai/', feature_views.professional_ai_settings_view, name='professional_ai_settings'),
     path('dashboard/settings/assistant/questions/answers/', feature_views.ai_question_answers_view, name='ai_question_answers'),
     path('dashboard/settings/assistant/faqs/add/', feature_views.ai_faq_add_view, name='ai_faq_add'),

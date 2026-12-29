@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ profile.display_name|default:"Portfolio" }} – Product Designer{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { brand: '#2d4f36', gold: '#ffab00', soft: '#f5f5f5' },
+  fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] }
+}}}
+</script>
+<style>
+  html{scroll-behavior:smooth}
+  #overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
+  #overlay.open{opacity:1;pointer-events:auto}
+  #drawer{position:fixed;top:0;right:0;height:100%;width:min(320px,85vw);z-index:50;transform:translateX(100%);visibility:hidden;transition:transform .3s ease,visibility .3s;box-shadow:-10px 0 30px rgba(0,0,0,.25)}
+  #drawer.open{transform:none;visibility:visible}
+  @media(prefers-reduced-motion:reduce){#drawer,#overlay{transition:none}}
+  body{font-family:'Plus Jakarta Sans',sans-serif;color:#1f1f1f;background:#e5e5e5}
+  .page{max-width:1200px;margin:0 auto;background:#fff;overflow:hidden}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+  .gold{color:#ffab00;font-style:italic;font-weight:500}
+  .eyebrow{display:flex;align-items:center;gap:6px;font-size:13px;color:#333}
+  .eyebrow:before{content:"";width:8px;height:2px;background:#ffab00}
+  .center .eyebrow{justify-content:center}
+  h2.h{font-size:clamp(26px,3.4vw,34px);font-weight:700;line-height:1.2}
+  /* pill button */
+  .btn{display:inline-flex;align-items:center;background:#ffab00;border-radius:999px;padding:3px;cursor:pointer;border:0;transition:transform .2s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn .t{background:#2d4f36;color:#fff;border-radius:999px;padding:9px 16px;font-size:11px;font-weight:600;white-space:nowrap}
+  .btn .a{width:28px;height:28px;margin-left:2px;margin-right:1px;background:#fff;border-radius:50%;display:grid;place-items:center}
+  .btn .a svg{width:13px;height:13px}
+  .btn.out{background:#2d4f36;box-shadow:0 0 0 2px #ffab00 inset;padding:3px}
+  .btn.rev{flex-direction:row-reverse}
+  .btn.rev .t{background:#2d4f36}
+  .btn.ghost .t{background:transparent;color:#222;border:1.5px solid #ffab00}
+  .chip{background:#ffab00;border-radius:999px;font-size:10px;font-weight:600;padding:4px 10px;white-space:nowrap}
+  .card{background:#fff;border:1px solid #eee;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.05)}
+  .marquee{background:#ffab00;overflow:hidden;white-space:nowrap}
+  .marquee .track{display:inline-flex;gap:36px;padding:14px 0;animation:mq 22s linear infinite}
+  .marquee span{font-weight:700;font-size:17px;display:inline-flex;align-items:center;gap:36px}
+  .marquee span:after{content:"✳";font-weight:400;font-size:20px}
+  @keyframes mq{to{transform:translateX(-50%)}}
+  .tilt{transform:rotate(-8deg)}
+  .faq-body{max-height:0;overflow:hidden;transition:max-height .3s ease}
+  .faq.open{background:#ffab00!important}
+  .faq.open .faq-body{max-height:120px}
+  .faq.open .q{color:#1f1f1f}
+  .faq .pm:before{content:"+"}
+  .faq.open .pm:before{content:"−"}
+  .scroller{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 0 8px}
+  .scroller::-webkit-scrollbar{display:none}
+  .scroller>*{scroll-snap-align:start;flex:0 0 100%}
+  @media(min-width:768px){.scroller>*{flex:0 0 calc((100% - 32px)/3)}}
+  input,select,textarea{background:#f7f7f7;border-radius:10px;padding:12px 14px;font-size:13px;font-weight:400;color:#1f1f1f;width:100%;min-width:0;outline:none;border:1px solid #e6e6e6;font-family:inherit;transition:border-color .2s,box-shadow .2s,background .2s}
+  input::placeholder,textarea::placeholder{color:#9a9a9a}
+  input:hover,select:hover,textarea:hover{border-color:#cfcfcf}
+  input:focus,select:focus,textarea:focus{background:#fff;border-color:#ffab00;box-shadow:0 0 0 3px rgba(255,171,0,.22)}
+  select{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer;color:#9a9a9a;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%232d4f36' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+  select:valid{color:#1f1f1f}
+  textarea{min-height:130px;line-height:1.5}
+  input:user-invalid,select:user-invalid,textarea:user-invalid{border-color:#e5484d;background-color:#fff6f6}
+  .ph{background:linear-gradient(135deg,#e9efe9,#cfdccf);display:grid;place-items:center;color:#2d4f36;font-weight:700}
+  .hero-photo{background:radial-gradient(circle at 50% 120%,#ffab00 0 55%,transparent 56%)}
+  .li:before{content:"";flex:0 0 13px;height:13px;border-radius:50%;background:#ffab00 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.3l2 2 4-4.3' fill='none' stroke='%232d4f36' stroke-width='1.6'/%3E%3C/svg%3E") center/100%}
+  .price.mid .li:before{background-color:#2d4f36;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.3l2 2 4-4.3' fill='none' stroke='%23ffab00' stroke-width='1.6'/%3E%3C/svg%3E")}
+  .li.off{opacity:.3}
+</style>
+{% csrf_token %}
+</head>
+<body>
+<!-- PLATFORM TOP BAR (Whosestore) -->
+<div class="sticky top-0 z-30 bg-white border-b border-gray-200">
+  <div class="wrap flex items-center justify-between h-12">
+    <a href="/" class="flex items-center gap-2 text-sm font-extrabold tracking-tight text-gray-900">
+      <span class="grid place-items-center w-7 h-7 rounded-lg bg-yellow-400 text-gray-900 text-xs font-extrabold">W</span>Whosestore
+    </a>
+    <nav class="flex items-center gap-3 text-xs font-semibold">
+      <a href="/" class="text-gray-600 hover:text-gray-900 hidden sm:inline">Explore</a>
+      {% if request.user.is_authenticated %}
+      <a href="{% url 'dashboard' %}" class="rounded-full bg-gray-900 text-white px-4 py-1.5 hover:bg-gray-700">Dashboard</a>
+      {% else %}
+      <a href="/" class="rounded-full bg-yellow-400 text-gray-900 px-4 py-1.5 hover:bg-yellow-500">Create your page</a>
+      {% endif %}
+    </nav>
+  </div>
+</div>
+
+<div class="page">
+
+<!-- NAV -->
+<header class="px-5 pt-5">
+  <nav class="bg-brand rounded-full flex items-center justify-between pl-2 pr-2 py-2 text-white text-[12px] max-w-[1100px] mx-auto">
+    <a href="#home" class="flex items-center gap-2 bg-white text-black rounded-full pl-1 pr-3 py-1 font-semibold text-sm">
+      <span class="w-7 h-7 rounded-full bg-gold grid place-items-center text-brand font-bold">{{ profile.display_name|first|upper|default:"O" }}</span>{{ profile.display_name|default:"Designer" }}<span class="text-gold">.</span></a>
+    <ul id="menu" class="hidden lg:flex gap-8 items-center">
+      <li><a href="#home" class="text-gold">Home</a></li><li><a href="#services">Services</a></li><li><a href="#about">About</a></li>
+      <li><a href="#projects">Projects</a></li><li><a href="#blog">Blog</a></li><li><a href="#testimonials">Testimonials</a></li>
+    </ul>
+    <a href="#contact" class="hidden lg:block bg-white text-black rounded-full px-5 py-2 font-semibold">Contact Me</a>
+    <button id="burger" class="lg:hidden w-9 h-9 rounded-full bg-white text-black grid place-items-center text-lg" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">☰</button>
+  </nav>
+</header>
+<div id="overlay" class="lg:hidden" aria-hidden="true"></div>
+<aside id="drawer" class="lg:hidden flex flex-col text-white bg-brand p-6" role="dialog" aria-modal="true" aria-label="Site menu" aria-hidden="true">
+  <div class="flex items-center justify-between mb-6">
+    <a href="#home" class="dlink flex items-center gap-2 bg-white text-black rounded-full pl-1 pr-3 py-1 font-semibold text-sm"><span class="w-7 h-7 rounded-full bg-gold grid place-items-center text-brand font-bold">{{ profile.display_name|first|upper|default:"O" }}</span>{{ profile.display_name|default:"Designer" }}<span class="text-gold">.</span></a>
+    <button id="dclose" class="w-9 h-9 rounded-full bg-gold text-brand grid place-items-center text-lg font-bold" aria-label="Close menu">✕</button>
+  </div>
+  <ul class="flex-1 overflow-y-auto"><li><a href="#home" class="dlink flex items-center justify-between py-3.5 border-b border-white/10 text-[15px] font-medium text-gold">Home<span class="text-gold text-xs">›</span></a></li><li><a href="#services" class="dlink flex items-center justify-between py-3.5 border-b border-white/10 text-[15px] font-medium ">Services<span class="text-gold text-xs">›</span></a></li><li><a href="#about" class="dlink flex items-center justify-between py-3.5 border-b border-white/10 text-[15px] font-medium ">About<span class="text-gold text-xs">›</span></a></li><li><a href="#projects" class="dlink flex items-center justify-between py-3.5 border-b border-white/10 text-[15px] font-medium ">Projects<span class="text-gold text-xs">›</span></a></li><li><a href="#blog" class="dlink flex items-center justify-between py-3.5 border-b border-white/10 text-[15px] font-medium ">Blog<span class="text-gold text-xs">›</span></a></li><li><a href="#testimonials" class="dlink flex items-center justify-between py-3.5 border-b border-white/10 text-[15px] font-medium ">Testimonials<span class="text-gold text-xs">›</span></a></li></ul>
+  <a href="#contact" class="dlink mt-6 text-center bg-gold text-brand rounded-full py-3 text-sm font-bold">Contact Me</a>
+</aside>
+
+
+<!-- HERO -->
+<section id="home" class="wrap pt-10 pb-0 grid md:grid-cols-2 items-center gap-6">
+  <div class="pb-6">
+    <span class="inline-block border border-dashed border-gray-400 text-[11px] px-2 py-1 mb-4">Hello There!</span>
+    <h1 class="text-[34px] md:text-[44px] font-bold leading-[1.15]">I'm <span class="gold">{{ profile.display_name|default:"Designer" }},</span><br>Product Designer<br>Based in {{ profile.store_location|default:"USA" }}.</h1>
+    <p class="text-[11px] text-gray-500 max-w-[320px] mt-5 leading-relaxed">{{ profile.bio|default:"I'm an experienced Product Designer with 10+ years in the field, collaborating with various companies and startups." }}</p>
+    <div class="flex items-center gap-3 mt-6">
+      <a class="btn out" href="#projects"><span class="t">View My Portfolio</span><span class="a"><svg viewBox="0 0 12 12"><path d="M3 1.5l7 4.5-7 4.5z" fill="#2d4f36"/></svg></span></a>
+      <a class="btn ghost" href="#contact"><span class="t">Hire Me</span></a>
+    </div>
+  </div>
+  <div class="relative h-[340px] md:h-[400px] hero-photo flex items-end justify-center">
+    {% if profile.avatar %}
+    <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name|default:"Designer" }}" class="w-full h-full object-cover rounded-t-full">
+    {% else %}
+    <div class="absolute inset-x-8 bottom-0 top-8 rounded-t-full ph" style="background:linear-gradient(#fff0,#ffab00 30%)">
+      <svg viewBox="0 0 200 220" class="w-[75%] h-[85%] self-end"><circle cx="100" cy="70" r="40" fill="#8a5a44"/><path d="M60 70c0-50 80-50 80 0v30c-10-30-70-30-80 0z" fill="#4a2a1c"/><path d="M20 220c0-60 40-85 80-85s80 25 80 85z" fill="#fff"/></svg>
+    </div>
+    {% endif %}
+    <span class="absolute top-16 right-0 w-20 h-20 rounded-full bg-brand text-white text-[8px] grid place-items-center text-center p-2">★ Product Designer ★</span>
+    <span class="absolute right-0 top-[48%] bg-gold text-[10px] font-semibold rounded-full px-3 py-1.5">UI/UX Designer</span>
+    <span class="absolute left-4 bottom-6 bg-white text-[10px] font-semibold rounded-full px-3 py-1.5 border">Product Designer</span>
+  </div>
+</section>
+
+<div class="marquee -skew-y-0 border-t-4 border-brand"><div class="track" id="mq1"></div></div>
+
+<!-- SERVICES -->
+<section id="services" class="wrap py-16">
+  <div class="flex justify-between items-end mb-8">
+    <div><p class="eyebrow">Services</p><h2 class="h"><span class="gold">Services</span> I Provide</h2></div>
+    <a class="btn out" href="#"><span class="t">View All Services</span><span class="a"><svg viewBox="0 0 12 12"><path d="M2 6h8M7 3l3 3-3 3" stroke="#2d4f36" stroke-width="1.5" fill="none"/></svg></span></a>
+  </div>
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="svc"></div>
+</section>
+
+<!-- ABOUT -->
+<section id="about" class="bg-brand text-white py-12">
+  <div class="wrap grid lg:grid-cols-2 items-center gap-8">
+    <div class="mx-auto w-[260px] h-[260px] rounded-full bg-gold relative grid place-items-end overflow-visible">
+      <svg viewBox="0 0 200 200" class="w-[85%] rounded-b-full"><circle cx="100" cy="75" r="36" fill="#8a5a44"/><path d="M55 80c0-55 90-55 90 0l-8 25c-4-30-70-30-74 0z" fill="#7a3d1c"/><path d="M20 200c0-55 35-75 80-75s80 20 80 75z" fill="#fff"/></svg>
+      <span class="absolute left-0 top-4 bg-gold border border-white/60 text-brand text-[8px] font-bold rounded-full px-2 py-1 tilt">Mobile App Design</span>
+      <span class="absolute left-4 top-[48%] bg-gold border border-white/60 text-brand text-[8px] font-bold rounded-full px-2 py-1">Prototype</span>
+    </div>
+    <div class="text-center lg:text-left">
+      <p class="eyebrow text-white justify-center lg:justify-start">About Me</p>
+      <h2 class="h mt-1">Who is <span class="gold">{{ profile.display_name|default:"Designer" }}?</span></h2>
+      <p class="text-[11px] text-white/70 mt-3 max-w-[420px] mx-auto lg:mx-0 leading-relaxed">{{ profile.bio|default:"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua." }}</p>
+      <div class="flex gap-8 mt-6 justify-center lg:justify-start">
+        <div><b class="text-2xl text-gold block">600+</b><span class="text-[10px] text-white/70">Project Completed</span></div>
+        <div><b class="text-2xl text-gold block">50+</b><span class="text-[10px] text-white/70">Industry Covered</span></div>
+        <div><b class="text-2xl text-gold block">18+</b><span class="text-[10px] text-white/70">Years of Experience</span></div>
+      </div>
+      <div class="flex items-center gap-4 mt-6 justify-center lg:justify-start">
+        <a class="btn" href="#"><span class="t" style="background:transparent;border:1px solid #ffab00">Download CV</span><span class="a bg-gold"><svg viewBox="0 0 12 12"><path d="M2 6h8M7 3l3 3-3 3" stroke="#2d4f36" stroke-width="1.5" fill="none"/></svg></span></a>
+        <span class="text-gold italic text-xl" style="font-family:cursive">{{ profile.display_name|default:"Designer" }}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TOOLS -->
+<section class="wrap py-16 center text-center">
+  <p class="eyebrow">My Favorite Tools</p>
+  <h2 class="h mt-1"><span class="gold">Exploring the Tools</span><br>Behind My Designs</h2>
+  <div class="flex flex-wrap justify-center gap-4 mt-8" id="tools"></div>
+</section>
+
+<!-- SKILLS -->
+{% if skills %}
+{% include 'portfolios/themes/olivia_designer/partials/skills.html' %}
+{% endif %}
+
+<!-- EXPERIENCE -->
+{% if experience_items %}
+<section class="wrap py-16 center text-center">
+  <p class="eyebrow">Experience</p>
+  <h2 class="h mt-1"><span class="gold">My Journey</span></h2>
+  <ul class="max-w-[600px] mx-auto text-left space-y-4 mt-8 text-[11px] text-gray-600 leading-relaxed">
+    {% for item in experience_items %}
+    <li class="flex gap-3 items-start"><span class="w-6 h-6 rounded-full bg-gold text-brand grid place-items-center text-[10px] font-bold shrink-0">◆</span>{{ item }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<!-- PROJECTS -->
+<section id="projects" class="bg-soft py-14">
+  <div class="wrap">
+    <div class="flex justify-between items-end mb-8">
+      <div><p class="eyebrow">My Portfolio</p><h2 class="h">My Latest <span class="gold">Projects</span></h2></div>
+      <a class="btn out" href="#"><span class="t">View All Projects</span><span class="a"><svg viewBox="0 0 12 12"><path d="M2 6h8M7 3l3 3-3 3" stroke="#2d4f36" stroke-width="1.5" fill="none"/></svg></span></a>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-5" id="proj"></div>
+  </div>
+</section>
+
+<!-- EDUCATION -->
+<section class="wrap py-16 center text-center">
+  <p class="eyebrow">Education &amp; Work</p>
+  <h2 class="h mt-1">My <span class="gold">Academic and<br>Professional</span> Journey</h2>
+  <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mt-8 text-left" id="edu"></div>
+</section>
+
+<!-- PRICING -->
+<section class="bg-brand text-white py-12">
+  <div class="wrap">
+    <div class="flex justify-between items-end mb-6">
+      <div><p class="eyebrow text-white">Pricing Table</p><h2 class="h">My <span class="gold">Pricing Model</span></h2></div>
+      <a class="btn out" href="#contact"><span class="t">Get Started</span><span class="a"><svg viewBox="0 0 12 12"><path d="M2 6h8M7 3l3 3-3 3" stroke="#2d4f36" stroke-width="1.5" fill="none"/></svg></span></a>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="price"></div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="wrap py-14 grid lg:grid-cols-[1fr_2fr] gap-10 text-center lg:text-left">
+  <div>
+    <p class="eyebrow justify-center lg:justify-start">Contact Us</p>
+    <h2 class="h mt-1">Let's Talk for <span class="gold">Your Next Projects</span></h2>
+    <p class="text-[11px] text-gray-500 mt-4 max-w-[260px] mx-auto lg:mx-0">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor</p>
+  </div>
+  <form id="form" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4 text-[12px] font-semibold text-left w-full max-w-[680px] lg:max-w-none mx-auto bg-white border border-gray-100 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,.06)] p-5 sm:p-7" method="post" onsubmit="return handleContactForm(event)" data-owner-email="{{ profile.user.email|default:'' }}">
+    <label>Your Name *<input required placeholder="Ex. John Doe" class="mt-1.5" name="name"></label>
+    <label>Email *<input required type="email" placeholder="example@gmail.com" class="mt-1.5" name="email"></label>
+    <label>Phone *<input required placeholder="Enter Phone Number" class="mt-1.5" name="phone"></label>
+    <label>I'm Interested in *<select required class="mt-1.5" name="interest"><option value="">Select</option><option>UI/UX Design</option><option>Application Design</option><option>Website Design</option></select></label>
+    <label>Budget Range (USD) *<select required class="mt-1.5" name="budget"><option value="">Select Range</option><option>$500 – $2,000</option><option>$2,000 – $10,000</option><option>$10,000+</option></select></label>
+    <label>Country*<select required class="mt-1.5" name="country"><option value="">Select Country</option><option>United States</option><option>United Kingdom</option><option>Nigeria</option><option>Other</option></select></label>
+    <label class="sm:col-span-2">Your Message *<textarea required rows="5" placeholder="Enter here.." class="mt-1.5 resize-y" name="message"></textarea></label>
+    <div class="sm:col-span-2 flex items-center justify-center lg:justify-start gap-3"><button class="btn out" type="submit"><span class="t">Submit</span><span class="a"><svg viewBox="0 0 12 12"><path d="M2 6h8M7 3l3 3-3 3" stroke="#2d4f36" stroke-width="1.5" fill="none"/></svg></span></button><span id="ok" class="text-[11px] text-brand font-semibold"></span></div>
+  </form>
+
+{% include 'portfolios/themes/_ai_chat_floating.html' %}
+  <ul class="lg:col-span-2 flex flex-wrap justify-center gap-x-8 gap-y-4 text-[12px] pt-8 border-t border-gray-100" id="cinfo"></ul>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials" class="bg-soft py-14 text-center center">
+  <p class="eyebrow">Clients Testimonials</p>
+  <h2 class="h mt-1">The Impact of My Work:<br><span class="gold">Client Testimonials</span></h2>
+  <div class="wrap mt-8"><div class="scroller text-left" id="tst"></div></div>
+  <div class="flex justify-center gap-2 mt-6">
+    <button id="prev" class="w-6 h-6 rounded-full bg-brand text-gold text-xs" aria-label="Previous">←</button>
+    <button id="next" class="w-6 h-6 rounded-full bg-gold text-brand text-xs" aria-label="Next">→</button>
+  </div>
+</section>
+
+<!-- BLOG -->
+<section id="blog" class="wrap py-16">
+  <div class="flex justify-between items-end mb-8">
+    <div><p class="eyebrow">News &amp; Blogs</p><h2 class="h">Our Latest<br><span class="gold">News &amp; Blogs</span></h2></div>
+    <a class="btn out" href="#"><span class="t">View All Blogs</span><span class="a"><svg viewBox="0 0 12 12"><path d="M2 6h8M7 3l3 3-3 3" stroke="#2d4f36" stroke-width="1.5" fill="none"/></svg></span></a>
+  </div>
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5" id="blogs"></div>
+</section>
+
+<!-- FAQ -->
+<section class="bg-brand text-white py-14 text-center center">
+  <div class="wrap">
+    <p class="eyebrow">FAQs</p>
+    <h2 class="h mt-1">Questions? <span class="gold">Look here.</span></h2>
+    <div class="mt-8 space-y-3 text-left" id="faq"></div>
+  </div>
+</section>
+
+<div class="marquee"><div class="track" id="mq2"></div></div>
+
+<!-- FOOTER -->
+<footer class="wrap pt-12 pb-10">
+  <div class="flex flex-col lg:flex-row gap-4 justify-between items-center pb-6 border-b text-center">
+    <h2 class="h">Let's <span class="gold">Connect</span> there</h2>
+    <a class="btn out" href="#"><span class="t">View All Blogs</span><span class="a"><svg viewBox="0 0 12 12"><path d="M2 6h8M7 3l3 3-3 3" stroke="#2d4f36" stroke-width="1.5" fill="none"/></svg></span></a>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_.8fr_1.2fr] gap-8 mt-8 text-[11px] text-center lg:text-left">
+    <div>
+      <a href="#home" class="flex items-center justify-center lg:justify-start gap-2 font-semibold text-sm"><span class="w-7 h-7 rounded-full bg-gold grid place-items-center text-brand font-bold">{{ profile.display_name|first|upper|default:"O" }}</span>{{ profile.display_name|default:"Designer" }}<span class="text-gold">.</span></a>
+      <p class="text-gray-500 mt-4 max-w-[220px] mx-auto lg:mx-0 leading-relaxed">{{ profile.bio|default:"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua." }}</p>
+      <div class="flex gap-2 mt-5 justify-center lg:justify-start" id="soc"></div>
+    </div>
+    <div><h4 class="text-gold font-semibold mb-3">Navigation</h4><ul class="space-y-2 text-gray-600"><li><a href="#home">Home</a></li><li><a href="#services">Services</a></li><li><a href="#about">About</a></li><li><a href="#projects">Projects</a></li><li><a href="#blog">Blogs</a></li><li><a href="#">FAQs</a></li></ul></div>
+        <div><h4 class="text-gold font-semibold mb-3">Get the latest information</h4>
+      <form onsubmit="event.preventDefault();this.reset();alert('Subscribed!')" class="flex max-w-[280px] mx-auto lg:mx-0"><input type="email" required placeholder="Email address" class="!rounded-r-none !rounded-l-md !text-[9px]"><button class="bg-brand text-gold px-3 rounded-r-md" aria-label="Subscribe">▶</button></form></div>
+  </div>
+  <div class="mt-8 pt-6 border-t">
+    <h4 class="text-gold font-semibold mb-3 text-[11px] text-center lg:text-left">Contact</h4>
+    <ul class="flex flex-wrap justify-center lg:justify-start gap-x-8 gap-y-2 text-[11px] text-gray-600 text-center">
+      <li>+0123–456–789</li><li>www.example.com</li><li>example@gmail.com</li><li>2464 Royal Ln. Mesa, New Jersey 45463</li>
+    </ul>
+  </div>
+</footer>
+<div class="bg-brand text-white text-[11px] py-4"><div class="wrap flex flex-wrap justify-center lg:justify-between gap-2 text-center"><span>Copyright © <span id="yr">{{ current_year|default:2026 }}</span> <span class="text-gold">{{ profile.display_name|default:"Designer" }}</span>. All Rights Reserved.</span><span>User Terms &amp; Conditions | Privacy Policy</span></div></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const arrow = '<svg viewBox="0 0 12 12"><path d="M2 6h8M7 3l3 3-3 3" stroke="#2d4f36" stroke-width="1.5" fill="none"/></svg>';
+// marquees
+const words = ['App Design','Website Design','Dashboard','Wireframe'];
+const mq = words.concat(words).concat(words).concat(words).map(w=>`<span>${w}</span>`).join('');
+$('#mq1').innerHTML = mq; $('#mq2').innerHTML = mq;
+// services
+[['UI/UX Design','UX'],['Application Design','◎'],['Website Design','▤'],['Branding Design','✦']].forEach(([t,i])=>{
+  $('#svc').insertAdjacentHTML('beforeend',`<div class="card p-4"><span class="w-9 h-9 rounded-lg bg-gold/15 text-brand text-[10px] font-bold grid place-items-center mb-3">${i}</span><h3 class="font-semibold text-sm">${t}</h3><p class="text-[10px] text-gray-400 mt-2 leading-relaxed">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod</p><a href="#" class="text-[10px] font-medium mt-3 inline-block">Learn more <span class="text-gold">→</span></a></div>`)});
+// tools
+[['98%','Figma','#f24e1e','Fg'],['92%','Sketch','#fdad00','Sk'],['90%','Photoshop','#001e36','Ps'],['85%','After Effects','#00005b','Ae'],['90%','Storybook','#ff4785','Sb'],['95%','InVision','#ff3366','In']].forEach(([p,n,c,l])=>{
+  $('#tools').insertAdjacentHTML('beforeend',`<div class="w-[88px] bg-white rounded-full py-3 px-2 flex flex-col items-center gap-3 shadow-[0_4px_18px_rgba(0,0,0,.08)] border border-gray-100"><span class="w-11 h-11 rounded-full bg-white grid place-items-center"><span class="w-8 h-8 rounded-lg grid place-items-center text-white text-xs font-bold" style="background:${c};${c==='#fdad00'?'color:#fff':''}">${l}</span></span><b class="text-[15px]">${p}</b><span class="text-[10px] text-gray-600 pt-4">${n}</span></div>`)});
+// projects
+[['Beauty Product - Ecommerce Mobile App Solution',['UI/UX Design','App Design','Wireframe']],['Beauty Product Mobile App Landing Page Design',['UI/UX Design','Web Design','Wireframe']],['Coffee Shop App - Coffee Ordering App Solution',['UI/UX Design','App Design','Wireframe']],['Coffee Shop Mobile App Landing Page Design',['UI/UX Design','Web Design','Wireframe']]].forEach(([t,tags],i)=>{
+  $('#proj').insertAdjacentHTML('beforeend',`<a href="#" class="card p-2 block"><div class="ph h-[230px] rounded-lg text-xs" style="background:linear-gradient(135deg,${i<2?'#e6e8e6,#c9d1c9':'#e8f1ee,#bcd8cf'})">Project image ${i+1}</div><div class="flex gap-2 mt-3 px-2">${tags.map(x=>`<span class="chip">${x}</span>`).join('')}</div><div class="flex items-center justify-between px-2 py-3"><h3 class="font-semibold text-sm max-w-[220px] leading-snug">${t}</h3><span class="w-7 h-7 rounded-full bg-brand text-gold grid place-items-center text-xs">➜</span></div></a>`)});
+// education
+const box=(ic,t,rows)=>`<div class="card bg-soft p-3 sm:p-5"><div class="flex items-center gap-3 mb-4"><span class="w-9 h-9 rounded-full bg-gold grid place-items-center text-brand text-sm">${ic}</span><h3 class="font-semibold text-base sm:text-lg">${t}</h3></div>${rows.map(([d,n])=>`<div class="border-l-2 border-gray-300 pl-3 mb-4"><p class="text-[10px] text-gray-500">${d}</p><p class="font-semibold">${n[0]}</p><p class="text-[11px] text-gray-500">${n[1]}</p></div>`).join('')}</div>`;
+$('#edu').innerHTML = box('🎓','Education',[['2012 -2014',['Harmony Institute','Master in Visual Arts']],['2008 -2012',['Aurora Academy','Master in Visual Arts']],['1996 -2008',['Crystalbrook','Master in Visual Arts']]])
+ + box('💼','Work Experience',[['2018 -2024',['Insightlancer','Master in Visual Arts']],['2016 -2018',['Self-Employed','Master in Visual Arts']],['2014-2016',['KG Graphics Studio','Master in Visual Arts']]])
+ + box('📜','Certifications',[['2022',['Google UX Design','Professional Certificate']],['2020',['Interaction Design Foundation','UX Certification']],['2018',['Adobe Certified','Creative Suite Expert']]]);
+// pricing
+const feats=['Lorem ipsum dolor sit amet','Sed ut perspiciatis','At vero eos et accusamus','Vitae dicta sunt explicabo','Veritatis et quasi architecto','Beatae vitae dicta sunt','Explicabo. Nemo enim','Nemo enim ipsam voluptatem'];
+[['Hourly','$80','/ Hour',4,''],['Monthly','$9600','/ Month',6,'mid'],['Quarterly','$28,800','/ Quarter',8,''],['Yearly','$99,000','/ Year',8,'']].forEach(([n,p,u,on,m])=>{
+  $('#price').insertAdjacentHTML('beforeend',`<div class="price ${m} rounded-xl p-2 sm:p-3 ${m?'bg-gold text-black':'bg-white/10'}"><div class="rounded-lg p-3 sm:p-4 mb-4 ${m?'bg-brand text-white':'bg-brand/80'} relative"><b class="text-sm">${n}</b><span class="absolute right-3 top-3 w-6 h-6 rounded-full bg-gold text-brand grid place-items-center text-xs">↗</span><p class="mt-3 text-gold"><b class="text-xl sm:text-3xl">${p}</b> <small class="text-[11px] text-white/70">${u}</small></p></div><ul class="space-y-2.5 px-1 pb-2 text-[11px]">${feats.map((f,i)=>`<li class="li flex items-center gap-2 ${i>=on?'off':''}">${f}</li>`).join('')}</ul></div>`)});
+// contact info
+[['📞','+1 (406) 555–0120'],['✉','example@gmail.com'],['S','example'],['📍','2464 Royal Ln. Mesa, New Jersey 45463']].forEach(([i,t])=>{
+  $('#cinfo').insertAdjacentHTML('beforeend',`<li class="flex items-center gap-3 text-left"><span class="w-8 h-8 shrink-0 rounded-full bg-gold grid place-items-center text-xs text-brand font-bold">${i}</span><span class="max-w-[170px]">${t}</span></li>`)});
+$('#form').addEventListener('submit',e=>{e.preventDefault();e.target.reset();$('#ok').textContent='Thanks! Your message was sent.'});
+// testimonials
+[['Leslie Alexander','Founder, EV Charger Station'],['Albert Flores','CTO, Software Agency'],['Jenny Wilson','Product Lead, Fintech'],['Cody Fisher','Founder, Studio'],['Theresa Webb','Marketing Head, Retail'],['Kristin Watson','CEO, Health App']].forEach(([n,r],i)=>{
+  $('#tst').insertAdjacentHTML('beforeend',`<div class="bg-white rounded-xl p-5 shadow-sm relative overflow-hidden"><div class="text-gold text-sm">★★★★★ <span class="text-black font-medium text-xs">5.0</span></div><p class="text-[11px] text-gray-500 mt-3 leading-relaxed">Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas</p><div class="flex items-center gap-2 mt-4"><span class="w-7 h-7 rounded-full bg-brand text-white text-[10px] grid place-items-center">${n[0]}</span><div><b class="text-[11px] block">${n}</b><span class="text-[10px] text-gray-500">${r}</span></div></div><span class="absolute right-6 bottom-2 text-6xl text-gray-100 font-serif leading-none">"</span></div>`)});
+const sc=$('#tst');
+function step(d){const w=sc.firstElementChild.offsetWidth+16,max=sc.scrollWidth-sc.clientWidth;
+  if(d>0&&sc.scrollLeft>=max-4)sc.scrollTo({left:0,behavior:'smooth'});
+  else if(d<0&&sc.scrollLeft<=4)sc.scrollTo({left:max,behavior:'smooth'});
+  else sc.scrollBy({left:d*w,behavior:'smooth'})}
+$('#next').onclick=()=>step(1); $('#prev').onclick=()=>step(-1);
+// blogs
+[['App UIUX Design','21 May 2024','Minimalist UI Design: Benefits and Best Practices'],['Website UIUX Design','20 May 2024','Improving User Experience: Best Practices for Web Design'],['Color Theory','19 May 2024','Understanding the Color Wheel: Basics Every Designer Needs'],['Dashboard Design','18 May 2024','Designing Dashboards That Make Data Easy to Read']].forEach(([c,d,t],i)=>{
+  $('#blogs').insertAdjacentHTML('beforeend',`<a href="#" class="block"><div class="ph h-[112px] rounded-lg text-xs" style="background:linear-gradient(135deg,#f1e2cf,#d9b88a)">Blog image</div><div class="flex gap-1 mt-3"><span class="chip">${c}</span><span class="chip">${d}</span></div><h3 class="font-semibold text-[13px] mt-3 leading-snug line-clamp-2">${t}</h3><p class="text-[10px] text-gray-500 mt-2 truncate">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor...</p><span class="text-[10px] underline mt-2 inline-block">Read More</span></a>`)});
+// faq
+[['What industries have you worked in as a product designer?','I have worked across fintech, e-commerce, health and SaaS products.'],['Can I download your resume/CV for information ?','Certainly! You can download my resume/CV directly from my website. It provides a comprehensive overview of my education, work experience, and design achievements.'],['Are you available for freelance design work ?','Yes, I take on a limited number of freelance projects each quarter.'],['What tools do you use for your design work?','Figma, Sketch, Photoshop, After Effects, Storybook and InVision.'],['How do I navigate through your portfolio projects?','Use the Projects section above and open any card for the full case study.']].forEach(([q,a],i)=>{
+  $('#faq').insertAdjacentHTML('beforeend',`<div class="faq rounded-lg bg-white/10 px-3 py-3 cursor-pointer ${i===1?'open':''}"><div class="flex justify-between items-center"><span class="q text-sm font-medium">${q}</span><span class="pm text-xl leading-none"></span></div><div class="faq-body text-[11px] text-brand/80 mt-2">${a}</div></div>`)});
+document.querySelectorAll('.faq').forEach(f=>f.onclick=()=>{const o=f.classList.contains('open');document.querySelectorAll('.faq').forEach(x=>x.classList.remove('open'));if(!o)f.classList.add('open')});
+// socials
+['f','Bē','▶','t','◎'].forEach(s=>$('#soc').insertAdjacentHTML('beforeend',`<a href="#" class="w-6 h-6 rounded-full bg-gold grid place-items-center text-[9px] font-bold text-brand">${s}</a>`));
+// misc
+const drawer=$('#drawer'),ov=$('#overlay'),bg=$('#burger');
+function setDrawer(o){
+  drawer.classList.toggle('open',o);ov.classList.toggle('open',o);
+  bg.setAttribute('aria-expanded',o);drawer.setAttribute('aria-hidden',!o);
+  document.body.style.overflow=o?'hidden':'';
+  if(o)$('#dclose').focus();
+}
+bg.onclick=()=>setDrawer(!drawer.classList.contains('open'));
+$('#dclose').onclick=()=>{setDrawer(false);bg.focus()};
+ov.onclick=()=>setDrawer(false);
+document.querySelectorAll('.dlink').forEach(a=>a.addEventListener('click',()=>setDrawer(false)));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('open')){setDrawer(false);bg.focus()}});
+matchMedia('(min-width:1024px)').addEventListener('change',e=>{if(e.matches)setDrawer(false)});
+$('#yr').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>

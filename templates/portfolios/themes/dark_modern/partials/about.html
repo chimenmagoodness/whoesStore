@@ -1,0 +1,35 @@
+{% comment %} about.html {% endcomment %}
+<section id="dm-about" class="dm-section dm-section-about" aria-labelledby="dm-about-title">
+  <div class="dm-container">
+    <header class="dm-section-header">
+      <span class="dm-section-kicker">About Me</span>
+      <h2 id="dm-about-title" class="dm-section-title">Get to know {{ profile.display_name }}</h2>
+    </header>
+
+    <div class="dm-about-grid">
+      <div class="dm-art">
+        <div class="dm-blob">
+          {% if profile.avatar %}
+          <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}" loading="lazy">
+          {% else %}
+          <span>{{ profile.display_name|first|upper }}</span>
+          {% endif %}
+        </div>
+        <span class="dm-float" style="left:2%;top:12%" aria-hidden="true"><i data-lucide="code"></i></span>
+        <span class="dm-float" style="right:0;top:40%" aria-hidden="true"><i data-lucide="send"></i></span>
+        <span class="dm-float" style="right:8%;bottom:4%" aria-hidden="true"><i data-lucide="star"></i></span>
+      </div>
+
+      <div class="dm-about-content">
+        <h3 class="dm-about-subtitle">Professional Background</h3>
+        {% if profile.bio %}<div class="dm-about-bio">{{ profile.bio|linebreaks }}</div>{% endif %}
+        {% if profile.experience %}
+        <ul class="dm-about-list">
+          {% for item in profile.experience.splitlines|slice:":3" %}{% if item %}<li>{{ item }}</li>{% endif %}{% endfor %}
+        </ul>
+        {% endif %}
+        <a href="#dm-experience" class="dm-btn">Learn More</a>
+      </div>
+    </div>
+  </div>
+</section>

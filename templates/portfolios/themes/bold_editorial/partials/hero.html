@@ -1,0 +1,340 @@
+<style>
+  /* Load clean geometric sans-serif */
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+  
+  /* =====================
+     HERO SECTION
+  ===================== */
+  #be-hero.be-hero {
+    background: var(--be-bg);
+    font-family: var(--be-font);
+    position: relative;
+    overflow: hidden;
+    padding: 36px 0 72px;
+  }
+
+  /* Decorative orange shapes matching the edges in the UI */
+  #be-hero::before {
+    content: "";
+    position: absolute;
+    left: -26px;
+    top: 190px;
+    width: 56px;
+    height: 44px;
+    background: var(--be-orange);
+    border-radius: 50%;
+    transform: rotate(-35deg);
+    pointer-events: none;
+  }
+
+  #be-hero::after {
+    content: "";
+    position: absolute;
+    right: -36px;
+    bottom: 240px;
+    width: 90px;
+    height: 90px;
+    border: 4px solid var(--be-orange);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .be-hero-grid {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 clamp(20px, 4vw, 40px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: clamp(32px, 5vw, 64px);
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Hide editorial meta/number elements not present in the reference UI */
+  .be-hero-meta,
+  .be-hero-label,
+  .be-hero-meta-line,
+  .be-btn-outline,
+  .be-hero-headline {
+    display: none;
+  }
+
+  /* Left Content */
+  .be-hero-content {
+    max-width: 480px;
+    padding-bottom: 24px;
+  }
+
+  .be-hero-name {
+    margin: 0 0 22px;
+    font-size: clamp(38px, 4.6vw, 56px);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: var(--be-dark);
+  }
+
+  /* Make second word/line orange if wrapped in <span class="be-accent"> */
+  .be-hero-name .be-accent {
+    color: var(--be-orange);
+    display: block;
+  }
+
+  .be-hero-intro {
+    margin: 0 0 36px;
+    font-size: 14px;
+    line-height: 1.85;
+    color: var(--be-muted);
+    max-width: 390px;
+  }
+
+  .be-hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .be-btn-primary {
+    display: inline-block;
+    background: var(--be-orange);
+    color: #fff;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 15px 38px;
+    border-radius: 3px;
+    box-shadow: 0 10px 24px rgba(255, 133, 40, 0.22);
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+
+  .be-btn-primary:hover {
+    background: var(--be-orange-hover);
+    transform: translateY(-1px);
+  }
+
+  /* Right Portrait with Blush Circle & Orange Ring */
+  .be-hero-image-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    position: relative;
+    padding-top: 12px;
+  }
+
+  .be-hero-image-frame {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  /* Soft pink circular backdrop */
+  .be-hero-image-frame::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 88%;
+    height: 88%;
+    background: var(--be-blush);
+    border-radius: 50%;
+    z-index: 1;
+  }
+
+  /* Small tilted orange ring accent behind bottom-right of circle */
+  .be-hero-image-frame::after {
+    content: "";
+    position: absolute;
+    right: 6%;
+    bottom: 6%;
+    width: 68px;
+    height: 28px;
+    border: 4px solid var(--be-orange);
+    border-radius: 50%;
+    transform: rotate(-32deg);
+    z-index: 0;
+  }
+
+  .be-hero-image {
+    position: relative;
+    z-index: 2;
+    width: 92%;
+    height: 92%;
+    object-fit: cover;
+    object-position: center top;
+    border-radius: 50%;
+    display: block;
+  }
+
+  .be-hero-image-placeholder {
+    position: relative;
+    z-index: 2;
+    width: 88%;
+    height: 88%;
+    border-radius: 50%;
+    background: var(--be-blush);
+    display: grid;
+    place-items: center;
+    font-size: 96px;
+    font-weight: 800;
+    color: var(--be-orange);
+  }
+
+  .be-hero-image-overlay {
+    display: none;
+  }
+
+  /* =====================
+     BOTTOM LOGO STRIP
+  ===================== */
+  .be-hero-logos {
+    max-width: 1080px;
+    margin: -18px auto 0;
+    padding: 36px clamp(24px, 5vw, 64px);
+    background: #fff;
+    border-radius: 4px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.045);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 28px;
+    position: relative;
+    z-index: 3;
+  }
+
+  .be-logo-item {
+    color: #c2c5c9;
+    font-family: var(--be-font);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    user-select: none;
+  }
+
+  /* =====================
+     RESPONSIVE
+  ===================== */
+  @media (max-width: 900px) {
+    .be-nav-toggle {
+      display: flex;
+    }
+
+    .be-nav-menu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #fff;
+      flex-direction: column;
+      padding: 20px;
+      gap: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
+    }
+
+    .be-nav-menu.is-open {
+      display: flex;
+    }
+
+    .be-nav-menu li:nth-last-child(2) {
+      margin-left: 0;
+    }
+
+    .be-hero-grid {
+      grid-template-columns: 1fr !important;
+      text-align: center;
+    }
+
+    .be-hero-content {
+      margin: 0 auto;
+    }
+
+    .be-hero-intro {
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .be-hero-actions {
+      justify-content: center;
+    }
+
+    .be-hero-logos {
+      margin: 28px 20px 0;
+    }
+    
+    .be-hero-image-wrap {
+      display: none;
+    }
+  }
+
+  
+</style>
+
+
+
+<!-- HERO SECTION -->
+<section id="be-hero" class="be-hero" aria-labelledby="be-hero-title">
+  <div class="be-hero-grid">
+    <!-- EDITORIAL NUMBER / LABEL (hidden by CSS to match UI) -->
+    <div class="be-hero-meta">
+      <span class="be-section-number">01</span>
+      <span class="be-hero-kicker">Portfolio</span>
+    </div>
+
+    <!-- LEFT: TYPOGRAPHY-FOCUSED CONTENT -->
+    <div class="be-hero-content">
+      <span class="be-hero-label">Available for collaboration</span>
+      <h1 id="be-hero-title" class="be-hero-name">
+        {{ profile.display_name|default:profile.username_slug }}
+      </h1>
+      <p class="be-hero-headline">{% if profile.bio %}{{ profile.bio|truncatewords:14 }}{% else %}Creative director & digital designer crafting intentional experiences.{% endif %}</p>
+      <p class="be-hero-intro">{% if profile.bio %}{{ profile.bio }}{% else %}I design meaningful digital experiences that help brands stand out. Every project is an opportunity to communicate with clarity and impact.{% endif %}</p>
+      <div class="be-hero-actions">
+        <a href="#be-contact" class="be-btn be-btn-primary">
+          <span>Contact Us</span>
+        </a>
+        <a href="#be-work" class="be-btn be-btn-outline">
+          <span>View Selected Work</span>
+        </a>
+      </div>
+      {% if profile.store_location or profile.is_hiring %}
+      <div class="be-hero-meta-line">
+        {% if profile.store_location %}<span class="be-meta-chip">{{ profile.store_location }}</span>{% endif %}
+        {% if profile.is_hiring %}<span class="be-meta-chip be-meta-chip-hiring">Open to work</span>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- RIGHT: PROFILE PHOTOGRAPH -->
+    <div class="be-hero-image-wrap">
+      {% if profile.avatar %}
+      <div class="be-hero-image-frame">
+        <img src="{{ profile.avatar.url }}" alt="Portrait of {{ profile.display_name }}" class="be-hero-image" loading="eager">
+        <div class="be-hero-image-overlay"></div>
+      </div>
+      {% else %}
+      <div class="be-hero-image-frame">
+        <div class="be-hero-image-placeholder">
+          <span class="be-hero-initials">{{ profile.display_name|first|upper|default:"?" }}</span>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+   <!-- BOTTOM TRUST / LOGO STRIP -->
+  <div class="be-hero-logos" aria-label="Featured clients">
+    <span class="be-logo-item">Apple</span>
+    <span class="be-logo-item">Microsoft</span>
+    <span class="be-logo-item">NETFLIX</span>
+    <span class="be-logo-item">NESCAFÉ</span>
+  </div>
+ 
+</section>

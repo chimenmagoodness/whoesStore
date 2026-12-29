@@ -1127,14 +1127,92 @@ class AccountTypeAndPortalRoutingTests(TestCase):
         response = self.client.get(reverse('public_profile', kwargs={'username_slug': profile.username_slug}))
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, 'professional/profile.html')
-        self.assertContains(response, 'Selected projects')
+        self.assertTemplateUsed(response, 'professional/portfolio_website.html')
+        self.assertContains(response, 'Featured Projects')
         self.assertContains(response, 'Mobile banking redesign')
         self.assertContains(response, 'Prototyping')
         self.assertContains(response, 'Senior designer, Example Co.')
         self.assertContains(response, 'Product designer, Studio Two')
         self.assertContains(response, 'mailto:portfolio@example.com')
         self.assertContains(response, 'Open to opportunities')
+
+    def test_portfolio_theme_defaults_to_default(self):
+        user = User.objects.create_user(username='theme_user', email='theme@example.com', password='password123')
+        self.assertEqual(user.profile.portfolio_theme, 'default')
+
+    def test_owner_can_select_dark_modern_portfolio_theme(self):
+        user = User.objects.create_user(username='theme_owner', email='themeowner@example.com', password='password123')
+        self.client.force_login(user)
+        response = self.client.post(reverse('account_settings'), {
+            'action': 'portfolio_theme',
+            'portfolio_theme': 'dark_modern',
+        })
+        self.assertEqual(response.status_code, 302)
+        user.profile.refresh_from_db()
+        self.assertEqual(user.profile.portfolio_theme, 'dark_modern')
+
+    def test_dark_modern_theme_renders_on_public_portfolio(self):
+        user = User.objects.create_user(username='theme_dark', email='themedark@example.com', password='password123')
+        profile = user.profile
+        profile.account_type = 'professional'
+        profile.profile_type = 'portfolio'
+        profile.display_name = 'Theme Dark User'
+        profile.bio = 'A dark portfolio owner.'
+        profile.skills = 'Design, Development'
+        profile.experience = 'Senior designer, Example Co.'
+        profile.portfolio_projects = 'Dark project | https://example.com/dark | A dark themed project.'
+        profile.is_hiring = True
+        profile.portfolio_theme = 'dark_modern'
+        profile.save()
+
+        response = self.client.get(reverse('public_profile', kwargs={'username_slug': profile.username_slug}))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'portfolios/themes/dark_modern/home.html')
+        self.assertContains(response, 'Theme Dark User')
+        self.assertContains(response, 'A dark portfolio owner.')
+        self.assertContains(response, 'Dark project')
+        self.assertContains(response, 'Open to opportunities')
+
+    def test_different_users_have_independent_portfolio_themes(self):
+        user_a = User.objects.create_user(username='theme_a', email='a@example.com', password='password123')
+        user_b = User.objects.create_user(username='theme_b', email='b@example.com', password='password123')
+
+        user_a.profile.portfolio_theme = 'dark_modern'
+        user_a.profile.save(update_fields=['portfolio_theme'])
+        user_b.profile.portfolio_theme = 'default'
+        user_b.profile.save(update_fields=['portfolio_theme'])
+
+        user_a.profile.refresh_from_db()
+        user_b.profile.refresh_from_db()
+        self.assertEqual(user_a.profile.portfolio_theme, 'dark_modern')
+        self.assertEqual(user_b.profile.portfolio_theme, 'default')
+
+    def test_theme_selection_persists_after_login(self):
+        user = User.objects.create_user(username='theme_persist', email='persist@example.com', password='password123')
+        user.profile.portfolio_theme = 'dark_modern'
+        user.profile.save(update_fields=['portfolio_theme'])
+
+        self.client.force_login(user)
+        response = self.client.get(reverse('account_settings'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'dark_modern')
+        self.client.logout()
+
+        # Theme should still be in database after logout
+        user.profile.refresh_from_db()
+        self.assertEqual(user.profile.portfolio_theme, 'dark_modern')
+
+    def test_invalid_portfolio_theme_is_rejected(self):
+        user = User.objects.create_user(username='theme_invalid', email='invalid@example.com', password='password123')
+        self.client.force_login(user)
+        response = self.client.post(reverse('account_settings'), {
+            'action': 'portfolio_theme',
+            'portfolio_theme': 'invalid_theme',
+        })
+        self.assertEqual(response.status_code, 302)
+        user.profile.refresh_from_db()
+        self.assertEqual(user.profile.portfolio_theme, 'default')
+
 
     def test_profile_form_saves_repeatable_portfolio_items_separately(self):
         user = User.objects.create_user(username='portfolio_editor', password='password123')
@@ -1354,6 +1432,145 @@ BSc, University of London
     def _upload(self, name='resume.pdf', content=b'%PDF-1.4 fake', content_type='application/pdf'):
         from django.core.files.uploadedfile import SimpleUploadedFile
         return SimpleUploadedFile(name, content, content_type=content_type)
+
+    def test_resume_generates_custom_instruction_suggestion(self):
+        from accounts.resume_import import suggest_custom_instructions
+        suggestion = suggest_custom_instructions(self.SAMPLE_RESUME)
+        self.assertIn('uploaded resume as the source of truth', suggestion)
+        self.assertIn('Product designer with 6 years of experience', suggestion)
+        self.assertIn('Figma, User Research, Prototyping, Design Systems', suggestion)
+        self.assertIn('Senior Product Designer, Acme Bank (2021-Present)', suggestion)
+        self.assertIn('Bank Onboarding Redesign', suggestion)
+        self.assertLessEqual(len(suggestion), 2000)
+
+    def test_professional_ai_settings_displays_resume_suggestion_without_saving_it(self):
+        from chat.models import ProfessionalAIConfig, ProfessionalResume
+        self.client.force_login(self.user)
+        config = ProfessionalAIConfig.objects.create(
+            profile=self.profile,
+            custom_instructions='Keep my current instructions.',
+        )
+        resume = ProfessionalResume.objects.create(
+            profile=self.profile,
+            file=self._upload(),
+            extracted_text=self.SAMPLE_RESUME,
+        )
+        try:
+            response = self.client.get(reverse('professional_ai_settings'))
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, 'Suggested from your uploaded resume')
+            self.assertContains(response, 'Retry suggestion')
+            self.assertContains(response, 'Use suggestion')
+            self.assertContains(response, 'Bank Onboarding Redesign')
+            self.assertContains(response, 'Keep my current instructions.')
+            self.assertContains(response, "field.value = JSON.parse(suggestionNode.textContent)")
+            config.refresh_from_db()
+            self.assertEqual(config.custom_instructions, 'Keep my current instructions.')
+        finally:
+            resume.file.delete(save=False)
+
+    def test_professional_ai_settings_saves_custom_instruction_suggestion(self):
+        from accounts.resume_import import suggest_custom_instructions
+        from chat.models import ProfessionalAIConfig, ProfessionalResume
+        self.client.force_login(self.user)
+        config = ProfessionalAIConfig.objects.create(profile=self.profile)
+        resume = ProfessionalResume.objects.create(
+            profile=self.profile,
+            file=self._upload(),
+            extracted_text=self.SAMPLE_RESUME,
+        )
+        suggestion = suggest_custom_instructions(self.SAMPLE_RESUME)
+        try:
+            response = self.client.post(reverse('professional_ai_settings'), {
+                'action': 'save_config',
+                'assistant_name': 'Career Assistant',
+                'welcome_message': 'Ask about my work.',
+                'tone': 'professional',
+                'custom_instructions': suggestion,
+                'enabled': 'on',
+                'human_handoff': 'on',
+            })
+            self.assertRedirects(response, reverse('professional_ai_settings'))
+            config.refresh_from_db()
+            self.assertEqual(config.custom_instructions, suggestion)
+        finally:
+            resume.file.delete(save=False)
+
+    def test_retry_resume_instruction_suggestion_uses_latest_extracted_resume(self):
+        from chat.models import ProfessionalResume
+        self.client.force_login(self.user)
+        resume = ProfessionalResume.objects.create(
+            profile=self.profile,
+            file=self._upload(),
+            extracted_text='SUMMARY\nUpdated security engineer with cloud incident response experience.\nSKILLS\nKubernetes, Incident Response',
+        )
+        try:
+            response = self.client.post(reverse('professional_ai_instruction_suggestion'))
+            self.assertEqual(response.status_code, 200)
+            payload = response.json()
+            self.assertIn('Updated security engineer', payload['suggestion'])
+            self.assertIn('Kubernetes, Incident Response', payload['suggestion'])
+        finally:
+            resume.file.delete(save=False)
+
+    def test_retry_resume_instruction_suggestion_requires_resume(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse('professional_ai_instruction_suggestion'))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Upload a resume', response.json()['error'])
+
+    def test_portfolio_chat_start_returns_and_saves_automatic_welcome(self):
+        from chat.models import ChatMessage, ProfessionalAIConfig
+        self.profile.portfolio_theme = 'volume_one'
+        self.profile.save(update_fields=['portfolio_theme'])
+        config = ProfessionalAIConfig.objects.create(
+            profile=self.profile,
+            assistant_name='Portfolio Assistant',
+            welcome_message='Hello! Ask me about my design experience.',
+        )
+        response = self.client.post(
+            reverse('start_profile_ai_chat'),
+            data=json.dumps({'slug': self.profile.username_slug}),
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertTrue(payload['welcome'])
+        self.assertEqual(payload['sender_name'], config.assistant_name)
+        self.assertEqual(payload['message'], config.welcome_message)
+        conversation = Conversation.objects.get(buyer_token=payload['conversation_id'])
+        welcome = ChatMessage.objects.get(conversation=conversation)
+        self.assertEqual(welcome.sender_type, 'ai')
+        self.assertEqual(welcome.content, config.welcome_message)
+        portfolio_page = self.client.get(reverse('public_profile', kwargs={'username_slug': self.profile.username_slug}))
+        self.assertEqual(portfolio_page.status_code, 200)
+        self.assertContains(portfolio_page, 'id="ai-chat-floating"')
+        self.assertContains(portfolio_page, 'function showEmpty(show)')
+        self.assertContains(portfolio_page, 'showEmpty(false);')
+        self.assertNotContains(portfolio_page, 'hideEmpty();')
+
+    def test_resume_intent_matching_handles_broad_paraphrases_by_section(self):
+        from chat.ai_assistant import _professional_resume_answer
+        cases = [
+            ('What skills or technologies do you work with?', 'Skills and strengths', 'Figma, User Research'),
+            ('What are you good at?', 'Skills and strengths', 'Figma, User Research'),
+            ('Tell me about your career so far.', 'Professional experience', 'Senior Product Designer'),
+            ('What kind of work have you done?', 'Professional experience', 'UX Designer, Bright Apps'),
+            ('What have you built?', 'Projects', 'Bank Onboarding Redesign'),
+            ('Can you show me some of your work?', 'Projects', 'Bank Onboarding Redesign'),
+            ('Where did you study?', 'Education and qualifications', 'University of London'),
+            ('Tell me about yourself.', 'Profile summary', 'Product designer with 6 years'),
+        ]
+        for question, label, expected in cases:
+            with self.subTest(question=question):
+                answer = _professional_resume_answer(self.SAMPLE_RESUME, question)
+                self.assertIn(label, answer)
+                self.assertIn(expected, answer)
+
+    def test_resume_intent_matching_does_not_guess_when_requested_section_is_missing(self):
+        from chat.ai_assistant import _professional_resume_answer
+        answer = _professional_resume_answer('SKILLS\nPython, Django', 'Where did you study?')
+        self.assertIsNone(answer)
 
     def test_heuristic_parser_populates_all_profile_fields(self):
         from accounts.resume_import import parse_resume_fields

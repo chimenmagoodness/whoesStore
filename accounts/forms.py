@@ -93,6 +93,13 @@ class AccountSettingsForm(forms.Form):
     announcement_image = forms.URLField(required=False, max_length=500, widget=forms.URLInput(attrs={'placeholder': 'https://...'}))
     announcement_height = forms.CharField(required=False, max_length=20, widget=forms.TextInput(attrs={'placeholder': 'e.g. auto, 60px'}))
     store_visible = forms.BooleanField(required=False)
+    portfolio_theme = forms.ChoiceField(
+        choices=UserProfile.PORTFOLIO_THEME_CHOICES,
+        required=False,
+        widget=forms.Select(attrs={
+            'class': 'w-full px-4 py-3 rounded-xl border border-yellow-200 bg-white text-sm',
+        }),
+    )
 
     def __init__(self, *args, user, **kwargs):
         self.user = user
@@ -113,6 +120,7 @@ class AccountSettingsForm(forms.Form):
         self.fields['announcement_border_color'].initial = user.profile.store_announcement_border_color or '#fef3c7'
         self.fields['announcement_image'].initial = user.profile.store_announcement_image or ''
         self.fields['announcement_height'].initial = user.profile.store_announcement_height or 'auto'
+        self.fields['portfolio_theme'].initial = user.profile.portfolio_theme
 
     def clean_username_slug(self):
         value = self.cleaned_data['username_slug'].lower()
@@ -156,6 +164,7 @@ class AccountSettingsForm(forms.Form):
         profile.store_currency = self.cleaned_data.get('store_currency') or profile.store_currency
         profile.store_visible = self.cleaned_data.get('store_visible', profile.store_visible)
         profile.theme = self.cleaned_data['theme']
+        profile.portfolio_theme = self.cleaned_data.get('portfolio_theme', 'default')
         profile.accepted_payment_methods = 'paystack,stripe'
         profile.store_announcement_expires_at = announcement_expires_at(
             self.cleaned_data.get('store_announcement'),
@@ -167,7 +176,7 @@ class AccountSettingsForm(forms.Form):
         profile.store_announcement_border_color = self.cleaned_data.get('announcement_border_color') or '#fef3c7'
         profile.store_announcement_image = self.cleaned_data.get('announcement_image') or ''
         profile.store_announcement_height = self.cleaned_data.get('announcement_height') or 'auto'
-        profile.save(update_fields=['display_name', 'username_slug', 'avatar', 'store_name', 'store_description', 'store_policies', 'store_logo', 'store_contact_email', 'store_phone', 'store_location', 'store_currency', 'store_hours', 'store_open_day', 'store_close_day', 'store_announcement', 'store_announcement_bg_color', 'store_announcement_text_color', 'store_announcement_border_color', 'store_announcement_image', 'store_announcement_height', 'store_announcement_expires_at', 'store_visible', 'theme', 'accepted_payment_methods', 'updated_at'])
+        profile.save(update_fields=['display_name', 'username_slug', 'avatar', 'store_name', 'store_description', 'store_policies', 'store_logo', 'store_contact_email', 'store_phone', 'store_location', 'store_currency', 'store_hours', 'store_open_day', 'store_close_day', 'store_announcement', 'store_announcement_bg_color', 'store_announcement_text_color', 'store_announcement_border_color', 'store_announcement_image', 'store_announcement_height', 'store_announcement_expires_at', 'store_visible', 'theme', 'accepted_payment_methods', 'portfolio_theme', 'updated_at'])
         return profile
 
 
@@ -231,6 +240,38 @@ class ProfileEditForm(forms.ModelForm):
         }),
     )
 
+    services = forms.CharField(
+        required=False,
+        label='Services',
+        help_text='Add one service per line as: Service title | Description | Price (optional)',
+        widget=forms.Textarea(attrs={
+            'rows': 4,
+            'class': 'w-full rounded-xl border border-yellow-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400',
+            'placeholder': 'UI/UX Design | Complete design system and user flows | $5,000+',
+        }),
+    )
+
+    education = forms.CharField(
+        required=False,
+        label='Education & Certifications',
+        help_text='Add one entry per line as: Degree | Institution | Period (optional)',
+        widget=forms.Textarea(attrs={
+            'rows': 4,
+            'class': 'w-full rounded-xl border border-yellow-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400',
+            'placeholder': 'MFA Visual Arts | Harmony Institute | 2012-2014',
+        }),
+    )
+
+    portfolio_theme = forms.ChoiceField(
+        choices=UserProfile.PORTFOLIO_THEME_CHOICES,
+        required=False,
+        label='Portfolio theme',
+        help_text='Choose the design for your public portfolio page.',
+        widget=forms.Select(attrs={
+            'class': 'w-full px-4 py-3 rounded-xl border border-yellow-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400',
+        }),
+    )
+
     first_name = forms.CharField(required=False, widget=forms.TextInput(attrs={
         'class': 'w-full px-4 py-3 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white',
         'placeholder': 'First name',
@@ -242,10 +283,13 @@ class ProfileEditForm(forms.ModelForm):
 
     class Meta:
         model = UserProfile
-        fields = ['display_name', 'username_slug', 'profile_type', 'bio', 'skills', 'experience', 'portfolio_projects', 'is_hiring', 'subscriber_form_enabled', 'subscriber_heading', 'subscriber_description', 'avatar', 'cover_image', 'website', 'twitter', 'instagram']
+        fields = ['display_name', 'username_slug', 'profile_type', 'bio', 'skills', 'experience', 'portfolio_projects', 'services', 'education', 'portfolio_theme', 'is_hiring', 'subscriber_form_enabled', 'subscriber_heading', 'subscriber_description', 'avatar', 'cover_image', 'website', 'twitter', 'instagram']
         widgets = {
             'profile_type': forms.Select(attrs={
                 'class': 'w-full px-4 py-3 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white',
+            }),
+            'portfolio_theme': forms.Select(attrs={
+                'class': 'w-full px-4 py-3 rounded-xl border border-yellow-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400',
             }),
             'display_name': forms.TextInput(attrs={
                 'class': 'w-full px-4 py-3 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white',
@@ -269,6 +313,16 @@ class ProfileEditForm(forms.ModelForm):
                 'class': 'w-full px-4 py-3 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white resize-y',
                 'rows': 4,
                 'placeholder': 'Work history, achievements, or portfolio highlights',
+            }),
+            'services': forms.Textarea(attrs={
+                'class': 'w-full px-4 py-3 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white resize-y',
+                'rows': 4,
+                'placeholder': 'UI/UX Design | Complete design system and user flows | $5,000+',
+            }),
+            'education': forms.Textarea(attrs={
+                'class': 'w-full px-4 py-3 rounded-xl border border-yellow-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-white resize-y',
+                'rows': 4,
+                'placeholder': 'MFA Visual Arts | Harmony Institute | 2012-2014',
             }),
             'is_hiring': forms.CheckboxInput(attrs={
                 'class': 'h-5 w-5 rounded border-yellow-300 text-yellow-500 focus:ring-yellow-400',
@@ -344,6 +398,66 @@ class ProfileEditForm(forms.ModelForm):
             ]
         return self._project_items(self.instance.portfolio_projects)
 
+    @staticmethod
+    def _service_items(services):
+        items = []
+        for line in services.splitlines():
+            if not line.strip():
+                continue
+            parts = [part.strip() for part in line.split('|', 2)]
+            items.append({
+                'title': parts[0] if parts else '',
+                'description': parts[1] if len(parts) > 1 else '',
+                'price': parts[2] if len(parts) > 2 else '',
+            })
+        return items
+
+    @property
+    def service_items(self):
+        if self.is_bound and 'professional_items_submitted' in self.data:
+            titles = self.data.getlist('service_title')
+            descriptions = self.data.getlist('service_description')
+            prices = self.data.getlist('service_price')
+            return [
+                {
+                    'title': titles[index] if index < len(titles) else '',
+                    'description': descriptions[index] if index < len(descriptions) else '',
+                    'price': prices[index] if index < len(prices) else '',
+                }
+                for index in range(max(len(titles), len(descriptions), len(prices)))
+            ]
+        return self._service_items(self.instance.services)
+
+    @staticmethod
+    def _education_items(education):
+        items = []
+        for line in education.splitlines():
+            if not line.strip():
+                continue
+            parts = [part.strip() for part in line.split('|', 2)]
+            items.append({
+                'degree': parts[0] if parts else '',
+                'institution': parts[1] if len(parts) > 1 else '',
+                'period': parts[2] if len(parts) > 2 else '',
+            })
+        return items
+
+    @property
+    def education_items(self):
+        if self.is_bound and 'professional_items_submitted' in self.data:
+            degrees = self.data.getlist('education_degree')
+            institutions = self.data.getlist('education_institution')
+            periods = self.data.getlist('education_period')
+            return [
+                {
+                    'degree': degrees[index] if index < len(degrees) else '',
+                    'institution': institutions[index] if index < len(institutions) else '',
+                    'period': periods[index] if index < len(periods) else '',
+                }
+                for index in range(max(len(degrees), len(institutions), len(periods)))
+            ]
+        return self._education_items(self.instance.education)
+
     def clean(self):
         cleaned_data = super().clean()
         skills = self.skill_items
@@ -351,6 +465,14 @@ class ProfileEditForm(forms.ModelForm):
         projects = [
             item for item in self.project_items
             if item['title'].strip() or item['url'].strip() or item['description'].strip()
+        ]
+        services = [
+            item for item in self.service_items
+            if item['title'].strip() or item['description'].strip() or item['price'].strip()
+        ]
+        education = [
+            item for item in self.education_items
+            if item['degree'].strip() or item['institution'].strip() or item['period'].strip()
         ]
         validate_url = URLValidator(schemes=['http', 'https'])
         serialized_projects = []
@@ -370,9 +492,35 @@ class ProfileEditForm(forms.ModelForm):
                 self.add_error(None, f'Project {index} must use a valid http or https URL.')
                 continue
             serialized_projects.append('|'.join((title, url, description)))
+        serialized_services = []
+        for index, service in enumerate(services, start=1):
+            title = service['title'].strip()
+            description = service['description'].strip()
+            price = service['price'].strip()
+            if not title:
+                self.add_error(None, f'Service {index} needs a title.')
+                continue
+            if any('|' in value for value in (title, description, price)):
+                self.add_error(None, f'Service {index} cannot contain the | character.')
+                continue
+            serialized_services.append('|'.join((title, description, price)))
+        serialized_education = []
+        for index, edu in enumerate(education, start=1):
+            degree = edu['degree'].strip()
+            institution = edu['institution'].strip()
+            period = edu['period'].strip()
+            if not degree:
+                self.add_error(None, f'Education entry {index} needs a degree.')
+                continue
+            if any('|' in value for value in (degree, institution, period)):
+                self.add_error(None, f'Education entry {index} cannot contain the | character.')
+                continue
+            serialized_education.append('|'.join((degree, institution, period)))
         cleaned_data['skills'] = '\n'.join(skills)
         cleaned_data['experience'] = '\n'.join(experience)
         cleaned_data['portfolio_projects'] = '\n'.join(serialized_projects)
+        cleaned_data['services'] = '\n'.join(serialized_services)
+        cleaned_data['education'] = '\n'.join(serialized_education)
         return cleaned_data
 
     def __init__(self, *args, **kwargs):
@@ -385,6 +533,7 @@ class ProfileEditForm(forms.ModelForm):
         if self.user:
             self.fields['first_name'].initial = self.user.first_name
             self.fields['last_name'].initial = self.user.last_name
+            self.fields['portfolio_theme'].initial = self.user.profile.portfolio_theme
 
     def save(self, commit=True):
         profile = super().save(commit=False)

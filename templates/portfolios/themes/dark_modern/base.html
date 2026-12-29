@@ -1,0 +1,156 @@
+<!-- base.html -->
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="dm-scroll">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>{% block title %}{{ profile.display_name }} — Professional Portfolio{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ profile.bio|truncatewords:30|default:profile.display_name }} — Professional portfolio showcasing skills, projects, and experience{% endblock %}">
+  <meta name="theme-color" content="#0B0D0F">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{% block og_title %}{{ profile.display_name }} — Professional Portfolio{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ profile.bio|truncatewords:30|default:'Professional portfolio showcasing skills, projects, and experience' }}{% endblock %}">
+  <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  {% if profile.avatar %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.avatar.url }}">
+  {% elif profile.cover_image %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.cover_image.url }}">
+  {% endif %}
+  <meta property="og:site_name" content="{{ profile.display_name|default:'Professional Portfolio' }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% block twitter_title %}{{ profile.display_name }} — Professional Portfolio{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}{{ profile.bio|truncatewords:30|default:'Professional portfolio showcasing skills, projects, and experience' }}{% endblock %}">
+  {% if profile.avatar %}
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.avatar.url }}">
+  {% elif profile.cover_image %}
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.cover_image.url }}">
+  {% endif %}
+  <link rel="canonical" href="{{ request.build_absolute_uri }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="{% static 'portfolios/themes/dark_modern/css/theme.css' %}">
+  <script defer src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+
+  <style>
+    .dm-main section,
+    .dm-main section > .dm-container,
+    .dm-main section .dm-container > *,
+    .dm-main [class*="reveal"],
+    .dm-main [class*="animate"],
+    .dm-main [data-aos] {
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: none !important;
+    }
+  </style>
+  {% csrf_token %}
+</head>
+<body class="dm-body" data-slug="{{ profile.username_slug }}" data-theme="dark_modern">
+
+<!-- PLATFORM TOP BAR (Whosestore) -->
+<div class="sticky top-0 z-30 bg-white border-b border-gray-200">
+  <div class="max-w-[1140px] mx-auto px-4 flex items-center justify-between h-12">
+    <a href="/" class="flex items-center gap-2 text-sm font-extrabold tracking-tight text-gray-900">
+      <span class="grid place-items-center w-7 h-7 rounded-lg bg-yellow-400 text-gray-900 text-xs font-extrabold">W</span>Whosestore
+    </a>
+    <nav class="flex items-center gap-3 text-xs font-semibold">
+      <a href="/" class="text-gray-600 hover:text-gray-900 hidden sm:inline">Explore</a>
+      {% if request.user.is_authenticated %}
+      <a href="{% url 'dashboard' %}" class="rounded-full bg-gray-900 text-white px-4 py-1.5 hover:bg-gray-700">Dashboard</a>
+      {% else %}
+      <a href="/" class="rounded-full bg-yellow-400 text-gray-900 px-4 py-1.5 hover:bg-yellow-500">Create your page</a>
+      {% endif %}
+    </nav>
+  </div>
+</div>
+
+
+  <a href="#dm-main" class="dm-skip-link">Skip to main content</a>
+
+  {% include 'portfolios/themes/dark_modern/partials/navbar.html' %}
+
+  <main id="dm-main" class="dm-main" role="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include 'portfolios/themes/dark_modern/partials/footer.html' %}
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      {% block extra_js %}{% endblock %}
+    });
+  </script>
+
+  <!-- STEP 1: in your CSS, replace this line
+  nav.dm-nav .dm-nav-link:hover,nav.dm-nav .dm-nav-home{color:var(--t);border-bottom-color:var(--t)}
+with the next one -->
+<!--  nav.dm-nav .dm-nav-link:hover,nav.dm-nav .dm-nav-link.is-active{color:var(--t);border-bottom-color:var(--t)}  -->
+
+<!-- STEP 2: paste everything below at the END of the page, just before </body> -->
+<style>
+  @media(prefers-reduced-motion:no-preference){
+    @keyframes dm-rise{from{opacity:0;transform:translateY(28px)}}
+    @keyframes dm-pop{from{opacity:0;transform:scale(.85)}}
+    @keyframes dm-bob{50%{transform:translateY(-10px)}}
+
+    section.dm-hero .dm-hero-content>*{animation:dm-rise .7s ease backwards}
+    section.dm-hero .dm-hero-content>:nth-child(2){animation-delay:.15s}
+    section.dm-hero .dm-hero-content>:nth-child(n+3){animation-delay:.3s}
+    .dm-art .dm-blob{animation:dm-pop .9s ease backwards}
+    .dm-float{animation:dm-bob 4.5s ease-in-out infinite}
+    .dm-float:nth-of-type(even){animation-delay:-2s}
+
+    .dm-reveal{opacity:0;transform:translateY(36px);transition:opacity .7s,transform .7s}
+    .dm-reveal.is-in{opacity:1;transform:none}
+
+    section.dm-hero .dm-btn{transition:transform .2s,box-shadow .2s}
+    section.dm-hero .dm-btn:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(71,163,154,.28)}
+  }
+</style>
+<script>
+(() => {
+  const nav = document.querySelector('nav.dm-nav');
+  const links = [...nav.querySelectorAll('.dm-nav-link:not(.dm-nav-cta)')];
+
+  // highlight the link for the section on screen
+  const spy = () => {
+    let active = links[0];
+    links.forEach(link => {
+      const id = link.getAttribute('href').slice(1);
+      const section = id && document.getElementById(id);
+      if (section && section.getBoundingClientRect().top <= 140) active = link;
+    });
+    links.forEach(link => link.classList.toggle('is-active', link === active));
+  };
+  addEventListener('scroll', spy, { passive: true });
+  spy();
+
+  // mobile menu
+  const toggle = nav.querySelector('.dm-nav-toggle');
+  const menu = nav.querySelector('.dm-nav-menu');
+  toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', menu.classList.toggle('is-open')));
+  menu.addEventListener('click', e => {
+    if (e.target.closest('a')) { menu.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); }
+  });
+
+  // reveal the About section as it scrolls into view
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting) { entry.target.classList.add('is-in'); io.unobserve(entry.target); }
+    }), { threshold: 0.15 });
+    document.querySelectorAll('#dm-about .dm-section-header, #dm-about .dm-about-grid > *').forEach(el => {
+      el.classList.add('dm-reveal');
+      io.observe(el);
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import get_object_or_404, render, redirect
+from django.views.decorators.clickjacking import xframe_options_exempt
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -255,8 +256,6 @@ def resend_verification_view(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
 
-    email_query = request.GET.get('email', '').strip()
-
     if request.method == 'POST':
         identifier = request.POST.get('email', '').strip().lower()
         if not identifier:
@@ -286,7 +285,7 @@ def resend_verification_view(request):
             messages.success(request, 'If an unverified account exists with that email, a new verification link has been sent.')
             return redirect('login')
 
-    return render(request, 'accounts/resend_verification.html', {'email': email_query})
+    return render(request, 'accounts/resend_verification.html', {'email': ''})
 
 
 def login_view(request):
@@ -316,7 +315,7 @@ def login_view(request):
                 unverified_email = inactive_user.email
                 from django.utils.safestring import mark_safe
                 from django.urls import reverse
-                resend_url = f"{reverse('resend_verification')}?email={inactive_user.email}"
+                resend_url = reverse('resend_verification')
                 messages.error(
                     request,
                     mark_safe(f"Your email has not been verified yet. <a href='{resend_url}' class='underline font-bold text-yellow-950'>Click here to resend verification link &rarr;</a>"),
@@ -495,9 +494,9 @@ def subscription_plans_view(request):
     from payments.models import Subscription, SubscriptionPlan
 
     profile = request.user.profile if request.user.is_authenticated else None
-    subscription = current_subscription(profile) if profile and profile.account_type == 'seller' else None
+    subscription = current_subscription(profile) if profile and profile.account_type in {'seller', 'professional'} else None
     current_plan = subscription.plan.slug if subscription else (
-        'pro' if profile and profile.account_type == 'seller' and profile.has_paid_plan() else
+        'pro' if profile and profile.account_type in {'seller', 'professional'} and profile.has_paid_plan() else
         'buyer' if profile and profile.account_type == 'buyer' else 'free'
     )
     plans = []
@@ -547,9 +546,7 @@ def subscription_dashboard_view(request):
     from payments.subscriptions import create_subscription_invoice
 
     profile = request.user.profile
-    if profile.account_type == 'professional':
-        return redirect('dashboard')
-    if profile.account_type != 'seller':
+    if profile.account_type != 'seller' and profile.account_type != 'professional':
         return redirect('buyer_dashboard')
     subscription = current_subscription(profile)
     if (
@@ -627,6 +624,16 @@ def account_settings_view(request):
                     settings_form.save()
                     messages.success(request, 'Account settings updated.')
                     return redirect('account_settings')
+        if action == 'portfolio_theme':
+            theme = request.POST.get('portfolio_theme', 'default')
+            valid_themes = [choice[0] for choice in UserProfile.PORTFOLIO_THEME_CHOICES]
+            if theme in valid_themes:
+                profile.portfolio_theme = theme
+                profile.save(update_fields=['portfolio_theme', 'updated_at'])
+                messages.success(request, 'Portfolio theme updated.')
+            else:
+                messages.error(request, 'Invalid portfolio theme selected.')
+            return redirect('account_settings')
         if action == 'password' and password_form.is_valid():
             user = password_form.save()
             update_session_auth_hash(request, user)
@@ -810,6 +817,7 @@ def edit_profile_view(request):
     return render(request, 'accounts/edit_profile.html', {'form': form, 'profile': profile, 'resume': resume})
 
 
+@xframe_options_exempt
 def public_profile_view(request, username_slug=''):
     """Public profile route, including verified Pro custom-domain root hosts."""
     from django.urls import reverse
@@ -839,11 +847,53 @@ def public_profile_view(request, username_slug=''):
                     'url': parts[1],
                     'description': parts[2] if len(parts) == 3 else '',
                 })
-        return render(request, 'professional/profile.html', {
+        services = []
+        for line in profile.services.splitlines():
+            parts = [part.strip() for part in line.split('|', 2)]
+            if parts and parts[0]:
+                services.append({
+                    'title': parts[0],
+                    'description': parts[1] if len(parts) > 1 else '',
+                    'price': parts[2] if len(parts) > 2 else '',
+                })
+        education_items = []
+        for line in profile.education.splitlines():
+            parts = [part.strip() for part in line.split('|', 2)]
+            if parts and parts[0]:
+                education_items.append({
+                    'degree': parts[0],
+                    'institution': parts[1] if len(parts) > 1 else '',
+                    'period': parts[2] if len(parts) > 2 else '',
+                })
+        preview_theme = request.GET.get('preview_theme') if (request.user.is_authenticated and request.user.pk == profile.user_id) else None
+        effective_theme = preview_theme or profile.portfolio_theme
+        if effective_theme == 'dark_modern':
+            template_name = 'portfolios/themes/dark_modern/home.html'
+        elif effective_theme == 'elegant_profile':
+            template_name = 'portfolios/themes/elegant_profile/home.html'
+        elif effective_theme == 'bold_editorial':
+            template_name = 'portfolios/themes/bold_editorial/home.html'
+        elif effective_theme == 'minimalist_modern':
+            template_name = 'portfolios/themes/minimalist_modern/home.html'
+        elif effective_theme == 'olivia_designer':
+            template_name = 'portfolios/themes/olivia_designer/base.html'
+        elif effective_theme == 'codecraft':
+            template_name = 'portfolios/themes/codecraft/base.html'
+        elif effective_theme == 'maya_web_studio':
+            template_name = 'portfolios/themes/maya_web_studio/base.html'
+        elif effective_theme == 'volume_one':
+            template_name = 'portfolios/themes/volume_one/base.html'
+        elif effective_theme == 'pixelcraft':
+            template_name = 'portfolios/themes/pixelcraft/base.html'
+        else:
+            template_name = 'professional/portfolio_website.html'
+        return render(request, template_name, {
             'profile': profile,
             'public_profile_page': True,
             'links': profile.get_active_links(),
+            'products': profile.get_active_products(),
             'projects': projects,
+            'featured_project': projects[-1] if projects else None,
             'experience_items': [
                 line.strip()
                 for line in profile.experience.splitlines()
@@ -854,7 +904,13 @@ def public_profile_view(request, username_slug=''):
                 for skill in profile.skills.replace('\n', ',').split(',')
                 if skill.strip()
             ],
+            'services': services,
+            'education_items': education_items,
+            'testimonials': profile.testimonials.filter(is_public=True),
+            'testimonial_count': profile.testimonials.filter(is_public=True).count(),
+            'featured_testimonial': profile.testimonials.filter(is_public=True).first(),
             'professional_ai_config': getattr(profile, 'professional_ai_config', None),
+            'current_year': timezone.now().year,
         })
     message_count = profile.message_count_in_current_window()
     links = profile.get_active_links()
@@ -886,6 +942,8 @@ def public_profile_view(request, username_slug=''):
         'featured_product_campaigns': _campaign_live_queryset().filter(object_type='product').order_by('-approved_at'),
         'featured_store_campaigns': _campaign_live_queryset().filter(placement__slug='storefront', object_type='store').exclude(seller=profile).order_by('-approved_at')[:3],
         'testimonials': profile.testimonials.filter(is_public=True),
+        'testimonial_count': profile.testimonials.filter(is_public=True).count(),
+        'featured_testimonial': profile.testimonials.filter(is_public=True).first(),
         **discovery_context,
     }
     if request.user.is_authenticated:

@@ -1,0 +1,75 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
+  #be-skills{background:#fafafa;padding:48px 24px 72px;font-family:'Poppins',sans-serif;text-align:center}
+  #be-skills .be-skills-title{max-width:580px;margin:0 auto;font:500 clamp(28px,4vw,42px)/1.2 'Poppins',sans-serif;letter-spacing:0;color:#2f2f2f}
+  #be-skills .be-skills-rule{width:150px;height:3px;margin:16px auto 52px;background:#f08a3e}
+  #be-skills .be-skills-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;max-width:616px;margin:0 auto;padding:0;list-style:none}
+  #be-skills .be-skill-card{box-sizing:border-box;width:294px;max-width:100%;padding:22px 30px 28px;background:#fff;border-radius:3px;overflow-wrap:anywhere;transition:box-shadow .25s,transform .25s}
+  #be-skills .be-skill-card:first-child,#be-skills .be-skill-card:hover{box-shadow:0 14px 40px rgba(0,0,0,.07)}
+  #be-skills .be-skill-card:hover{transform:translateY(-4px)}
+  #be-skills .be-skill-card svg{display:block;width:64px;height:54px;margin:0 auto;color:#f08a3e;fill:currentColor}
+  #be-skills .be-skill-card:nth-child(even) svg{color:#8468d8}
+  #be-skills h3{margin:16px 0 0;font:600 21px/1.4 'Poppins',sans-serif;color:#2f2f2f}
+  #be-skills p{margin:16px 0 0;font-size:11px;line-height:1.75;color:#999}
+
+  #be-skills .be-skills-grid{gap:8px; max-width:520px}
+  #be-skills .be-skill-card{width:118px; padding:10px 8px}
+  #be-skills .be-skill-card svg{width:20px; height:17px}
+  #be-skills h3{margin-top:6px; font-size:11px}
+  #be-skills p{display:none}
+  #be-skills .be-skill-card[hidden]{display:none}
+  #be-skills .be-skills-toggle{margin-top:20px; padding:7px 18px; border:1px solid #f08a3e; border-radius:4px; background:transparent; color:#c4611a; font:500 12px 'Poppins',sans-serif; cursor:pointer}
+  #be-skills .be-skills-toggle:hover{background:#f08a3e; color:#fff}
+
+  #be-skills{background:var(--be-orange, var(--be-accent-primary, #f08a3e))}
+  #be-skills .be-skills-title{color:#1f1f1f}
+  #be-skills .be-skills-rule{background:#1f1f1f}
+  #be-skills .be-skills-toggle{border-color:#1f1f1f; color:#1f1f1f}
+  #be-skills .be-skills-toggle:hover{background:#1f1f1f; color:#fff}
+
+  #be-skills .be-skills-grid{gap:10px; max-width:640px}
+#be-skills .be-skill-card{
+  display:inline-flex; align-items:center; gap:9px;
+  width:auto; padding:6px 16px 6px 6px;
+  border:1px solid rgba(255,255,255,.7); border-radius:999px;
+  background:#fff; box-shadow:0 6px 16px rgba(80,35,0,.14);
+}
+#be-skills .be-skill-card[hidden]{display:none}
+#be-skills .be-skill-card:first-child{box-shadow:0 6px 16px rgba(80,35,0,.14)}
+#be-skills .be-skill-card:hover{transform:translateY(-2px); box-shadow:0 10px 22px rgba(80,35,0,.22)}
+#be-skills .be-skill-card svg,
+#be-skills .be-skill-card:nth-child(even) svg{
+  box-sizing:border-box; flex:none; width:28px; height:28px; margin:0; padding:7px;
+  border-radius:50%; background:#1f1f1f; color:#fff;
+}
+#be-skills .be-skill-card svg path[stroke]{stroke:#1f1f1f}
+#be-skills h3{margin:0; font-size:12px; font-weight:500; color:#1f1f1f; text-align:left}
+</style>
+
+<section id="be-skills" aria-labelledby="be-skills-title">
+  <h2 id="be-skills-title" class="be-skills-title">The skills and expertise I bring to you</h2>
+  <div class="be-skills-rule" aria-hidden="true"></div>
+
+  <ul class="be-skills-grid">
+    {% for skill in skills %}
+    <li class="be-skill-card"{% if forloop.counter > 4 %} data-extra hidden{% endif %}>
+      {% cycle 'flame' 'tent' as icon silent %}
+      {% if icon == 'flame' %}
+      <svg viewBox="0 0 64 54" aria-hidden="true"><path d="M27 1c7-2 2 17 10 18s5-9 9-8c3 3 7 12 6 22-1 10-9 18-19 20-12 1-22-8-21-20C13 21 24 9 27 1z"/><path fill="none" stroke="#fff" stroke-width="3" d="M27 53c-6-5-4-11 5-19 9 8 11 14 5 19"/></svg>
+      {% else %}
+      <svg viewBox="0 0 64 54" aria-hidden="true"><path d="M23 1h5l4 7 4-7h5l-6 11 21 36h8v5H0v-5h8l21-36zM25 48h14v-9a7 7 0 00-14 0z"/></svg>
+      {% endif %}
+      <h3>{% firstof skill.name skill.title skill %}</h3>
+      {% if skill.description %}<p>{{ skill.description }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+
+  {% if skills|length > 4 %}
+<button type="button" class="be-skills-toggle" aria-expanded="false"
+  onclick="const open = this.getAttribute('aria-expanded') !== 'true';
+           this.closest('section').querySelectorAll('[data-extra]').forEach(c => c.hidden = !open);
+           this.setAttribute('aria-expanded', open);
+           this.textContent = open ? 'Show less' : 'Show more';">Show more</button>
+{% endif %}
+</section>

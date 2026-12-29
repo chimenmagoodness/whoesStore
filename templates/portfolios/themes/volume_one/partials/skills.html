@@ -1,0 +1,22 @@
+<style>
+  #skills.sec { padding-bottom: 20px; }
+</style>
+
+<section id="skills" class="wrap sec" aria-labelledby="skills-title">
+  <header class="sec-head">
+    <span class="eyebrow">Capabilities</span>
+    <h2 id="skills-title" class="sec-title">Skills &amp; Expertise</h2>
+    <span class="sec-bar"></span>
+  </header>
+
+  <ul class="flex flex-wrap justify-center gap-3 max-w-[860px] mx-auto" id="learn" role="list">
+    {% for skill in skills %}
+    {% if skill %}
+    <li class="group inline-flex items-center gap-2.5 rounded-full bg-sky-soft border border-sky/20 pl-1.5 pr-4 py-1.5 text-[13px] font-semibold leading-none text-navy transition-colors duration-200 hover:bg-sky hover:border-sky hover:text-white">
+      <span class="grid place-items-center w-6 h-6 rounded-full bg-sky text-white text-[11px] font-bold transition-colors duration-200 group-hover:bg-white group-hover:text-sky" aria-hidden="true">{{ skill|first|upper }}</span>
+      <span>{{ skill }}</span>
+    </li>
+    {% endif %}
+    {% endfor %}
+  </ul>
+</section>

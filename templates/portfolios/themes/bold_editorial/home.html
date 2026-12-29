@@ -1,0 +1,16 @@
+{% extends "portfolios/themes/bold_editorial/base.html" %}
+
+{% block title %}{{ profile.display_name }} — Portfolio{% endblock %}
+{% block meta_description %}{{ profile.bio|truncatewords:30|default:profile.display_name }} — Professional portfolio showcasing work, skills, and experience{% endblock %}
+
+{% block content %}
+{% include 'portfolios/themes/bold_editorial/partials/hero.html' %}
+{% if profile.bio or profile.experience or skills or profile.store_location %}{% include 'portfolios/themes/bold_editorial/partials/about.html' %}{% endif %}
+{% if skills %}{% include 'portfolios/themes/bold_editorial/partials/skills.html' %}{% endif %}
+{% if projects %}{% include 'portfolios/themes/bold_editorial/partials/projects.html' %}{% endif %}
+{% if experience_items %}{% include 'portfolios/themes/bold_editorial/partials/experience.html' %}{% endif %}
+{% if education_items %}{% include 'portfolios/themes/bold_editorial/partials/education.html' %}{% endif %}
+{% if services %}{% include 'portfolios/themes/bold_editorial/partials/services.html' %}{% endif %}
+{% if testimonials %}{% include 'portfolios/themes/bold_editorial/partials/testimonials.html' %}{% endif %}
+{% include 'portfolios/themes/bold_editorial/partials/contact.html' %}
+{% endblock %}

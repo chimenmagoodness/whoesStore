@@ -14,15 +14,16 @@
 
         <!-- Back -->
         {% if is_buyer %}
-          <a href="{% url 'buyer_purchases' %}?email={{ conversation.buyer_email }}" aria-label="Back to My Purchases" title="Back to My Purchases"
+          <a href="{% url 'buyer_purchases' %}" aria-label="Back to My Purchases" title="Back to My Purchases"
              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-gray-500 transition-colors hover:bg-yellow-50 hover:text-gray-900">
             <i data-lucide="arrow-left" class="h-4 w-4"></i>
           </a>
         {% else %}
-          <a href="{% url 'chat:seller_inbox' %}" aria-label="Back to Messages Inbox" title="Back to Messages Inbox"
-             class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-gray-500 transition-colors hover:bg-yellow-50 hover:text-gray-900">
-            <i data-lucide="arrow-left" class="h-4 w-4"></i>
-          </a>
+          {% if is_professional_owner %}
+            <a href="{% url 'buyer_conversations' %}" aria-label="Back to Messages" title="Back to Messages" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-gray-500 hover:bg-yellow-50 hover:text-gray-900"><i data-lucide="arrow-left" class="h-4 w-4"></i></a>
+          {% else %}
+            <a href="{% url 'seller_inbox' %}" aria-label="Back to Messages Inbox" title="Back to Messages Inbox" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-gray-500 hover:bg-yellow-50 hover:text-gray-900"><i data-lucide="arrow-left" class="h-4 w-4"></i></a>
+          {% endif %}
         {% endif %}
 
         <!-- Identity -->
@@ -37,14 +38,14 @@
               <h2 class="truncate text-sm font-extrabold text-gray-950">{{ seller.display_name }}</h2>
               <p class="flex items-center gap-1.5 truncate text-[11px] text-gray-500">
                 <span class="h-1.5 w-1.5 shrink-0 rounded-full {% if assistant_config %}bg-green-500{% else %}bg-gray-300{% endif %}"></span>
-                <span class="truncate">@{{ seller.username_slug }}{% if assistant_config %} · AI support available{% else %} · Message the store{% endif %}</span>
+                <span id="header-status" class="truncate">@{{ seller.username_slug }}{% if assistant_config %} · AI support available{% else %} · Message the store{% endif %}</span>
               </p>
             </div>
           {% else %}
             <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-yellow-200 text-sm font-extrabold text-yellow-900">{{ conversation.buyer_name|first|upper }}</div>
             <div class="min-w-0">
               <h2 class="truncate text-sm font-extrabold text-gray-950">{{ conversation.buyer_name }}</h2>
-              <p class="truncate text-[11px] text-gray-500">{{ conversation.buyer_email }}</p>
+              <p id="header-status" class="truncate text-[11px] text-gray-500">{{ conversation.buyer_email }}</p>
             </div>
           {% endif %}
         </div>
@@ -66,7 +67,9 @@
         {% endif %}
 
         <!-- Seller controls -->
-        {% if not is_buyer %}
+        {% if not is_buyer and is_professional_owner %}
+          <form method="post" action="{% url 'seller_chat' conversation.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="action" value="toggle_resolved"><button type="submit" title="{% if conversation.is_resolved %}Reopen conversation{% else %}Mark as resolved{% endif %}" class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-gray-700 hover:bg-gray-50"><i data-lucide="{% if conversation.is_resolved %}rotate-ccw{% else %}check-circle-2{% endif %}" class="h-3.5 w-3.5"></i>{% if conversation.is_resolved %}Reopen{% else %}Mark resolved{% endif %}</button></form>
+        {% elif not is_buyer %}
           <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <form method="post" action="{% url 'seller_chat' conversation.pk %}" class="inline">
               {% csrf_token %}
@@ -116,123 +119,112 @@
       {% if not is_buyer and conversation.handoff_requested %}
         <div class="flex items-center gap-2 border-t border-amber-200 bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-950 sm:px-5">
           <i data-lucide="hand" class="h-3.5 w-3.5 shrink-0"></i>
-          <span>Buyer requested a direct conversation with you.</span>
+          <span>{% if is_professional_owner %}A visitor requested a direct conversation with you.{% else %}Buyer requested a direct conversation with you.{% endif %}</span>
         </div>
       {% endif %}
     </header>
 
-    <!-- ═════════ Messages ═════════ -->
-    <div id="messages-container" data-refresh-url="{% if is_buyer %}{% url 'buyer_chat' conversation.buyer_token %}{% else %}{% url 'seller_chat' conversation.pk %}{% endif %}"
-         class="flex-1 space-y-3 overflow-y-auto bg-gradient-to-b from-yellow-50/40 via-white to-white px-3 py-4 sm:px-6">
+    <!-- ═════════ Messages (WhatsApp style) ═════════
+         Buyer / regular seller: MY messages -> right (yellow). Everyone else (other person + AI) -> left.
+         Professional owner: visitor -> left. Professional + AI -> right. -->
+    <div id="messages-container"
+         data-refresh-url="{% if is_buyer %}{% url 'buyer_chat' conversation.buyer_token %}{% else %}{% url 'seller_chat' conversation.pk %}{% endif %}"
+         data-typing-ping-url="{% if is_buyer %}{% url 'buyer_typing_ping' conversation.buyer_token %}{% else %}{% url 'seller_typing_ping' conversation.pk %}{% endif %}"
+         data-typing-status-url="{% if is_buyer %}{% url 'buyer_typing_status' conversation.buyer_token %}{% else %}{% url 'seller_typing_status' conversation.pk %}{% endif %}"
+         class="flex-1 space-y-1.5 overflow-y-auto px-3 py-4 sm:px-6"
+         style="background-color:#fbf6e6;background-image:radial-gradient(#f1e4b3 1px,transparent 1px);background-size:18px 18px">
 
       {% for msg in chat_messages %}
 
         {% ifchanged msg.created_at|date:"Y-m-d" %}
-          <div class="flex items-center gap-3 py-1" role="separator">
-            <span class="h-px flex-1 bg-yellow-100"></span>
-            <span class="rounded-full bg-white px-3 py-1 text-[10px] font-bold text-gray-500 ring-1 ring-yellow-100">{% if msg.created_at|date:"Y-m-d" == today %}Today{% else %}{{ msg.created_at|date:"D, M j" }}{% endif %}</span>
-            <span class="h-px flex-1 bg-yellow-100"></span>
+          <div class="flex justify-center py-2" role="separator">
+            <span class="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-gray-500 shadow-sm">{% if msg.created_at|date:"Y-m-d" == today %}Today{% else %}{{ msg.created_at|date:"D, M j" }}{% endif %}</span>
           </div>
         {% endifchanged %}
 
         {% if msg.sender_type == 'ai' %}
-          <!-- AI message -->
-          <div class="flex items-start gap-2.5">
-            <div class="mt-5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 text-gray-950 shadow-sm">
-              <i data-lucide="bot" class="h-4 w-4"></i>
-            </div>
-            <div class="min-w-0 max-w-[92%] sm:max-w-xl">
-              <div class="mb-1 flex items-center gap-1.5 pl-1">
-                <span class="text-[11px] font-bold text-gray-800">{{ msg.sender_name }}</span>
-                <span class="rounded-full bg-yellow-200 px-1.5 py-px text-[9px] font-extrabold text-yellow-900">AI</span>
-                <span class="text-[10px] text-gray-400">{{ msg.created_at|date:"h:i A" }}</span>
+          <!-- AI -> LEFT (right for the professional owner, since the AI speaks for them) -->
+          <div class="flex w-full {% if is_professional_owner %}justify-end{% else %}justify-start{% endif %}">
+            <div class="min-w-0 max-w-[92%] rounded-2xl {% if is_professional_owner %}rounded-br-md{% else %}rounded-bl-md{% endif %} border border-yellow-200 bg-gradient-to-br from-yellow-50 to-amber-50 px-3 py-2 text-[13px] leading-relaxed text-gray-800 shadow-sm sm:max-w-xl">
+              <div class="mb-0.5 flex items-center gap-1.5">
+                <span class="text-[11px] font-bold text-amber-800">{{ msg.sender_name }}</span>
+                <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100 px-1.5 py-px text-[9px] font-extrabold text-amber-800"><i data-lucide="bot" class="h-3 w-3"></i> AI</span>
               </div>
-              <div class="rounded-2xl rounded-tl-md border border-yellow-200 bg-gradient-to-br from-yellow-50 to-amber-50 px-3.5 py-2.5 text-[13px] leading-relaxed text-gray-800 shadow-sm">
-                <p class="whitespace-pre-line break-words">{{ msg.content }}</p>
+              <p class="flow-root whitespace-pre-line break-words">{{ msg.content }}<span class="float-right ml-3 mt-1.5 text-[10px] text-gray-400">{{ msg.created_at|date:"h:i A" }}</span></p>
 
-                {% if msg.product_reference and msg.product_reference.profile_id == conversation.seller_id %}
-                  <a href="{% url 'product_detail' msg.product_reference.pk %}" class="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-yellow-200 bg-white px-3 py-2 text-[11px] font-semibold text-yellow-950 transition-colors hover:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                    <span class="flex min-w-0 items-center gap-1.5"><i data-lucide="package" class="h-3.5 w-3.5 shrink-0 text-yellow-700"></i><span class="truncate">{{ msg.product_reference.title }}</span></span>
-                    <span class="shrink-0 underline">Open</span>
-                  </a>
-                {% endif %}
+              {% if msg.product_reference and msg.product_reference.profile_id == conversation.seller_id %}
+                <a href="{% url 'product_detail' msg.product_reference.pk %}" class="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-yellow-200 bg-white px-3 py-2 text-[11px] font-semibold text-yellow-950 transition-colors hover:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                  <span class="flex min-w-0 items-center gap-1.5"><i data-lucide="package" class="h-3.5 w-3.5 shrink-0 text-yellow-700"></i><span class="truncate">{{ msg.product_reference.title }}</span></span>
+                  <span class="shrink-0 underline">Open</span>
+                </a>
+              {% endif %}
 
-                {% if not msg.recommendations_pending and msg.recommended_products.all %}
-                  <div class="-mx-1 mt-3 flex snap-x gap-2 overflow-x-auto px-1 pb-1">
-                    {% for recommended_product in msg.recommended_products.all %}
-                      {% if recommended_product.is_active and conversation.seller.store_visible and recommended_product.profile_id == conversation.seller_id and recommended_product.is_in_stock %}
-                        <div class="flex w-64 shrink-0 snap-start items-center gap-2.5 rounded-xl border border-yellow-200 bg-white p-2 transition-colors hover:border-yellow-400">
-                          {% if recommended_product.thumbnail_url %}
-                            <img src="{{ recommended_product.thumbnail_url }}" alt="{{ recommended_product.title }}" class="h-14 w-14 shrink-0 rounded-lg object-cover" loading="lazy" />
-                          {% else %}
-                            <img src="{% static 'images/product-placeholder.svg' %}" alt="" class="h-14 w-14 shrink-0 rounded-lg object-cover" />
+              {% if not msg.recommendations_pending and msg.recommended_products.all %}
+                <div class="-mx-1 mt-3 flex snap-x gap-2 overflow-x-auto px-1 pb-1">
+                  {% for recommended_product in msg.recommended_products.all %}
+                    {% if recommended_product.is_active and conversation.seller.store_visible and recommended_product.profile_id == conversation.seller_id and recommended_product.is_in_stock %}
+                      <div class="flex w-64 shrink-0 snap-start items-center gap-2.5 rounded-xl border border-yellow-200 bg-white p-2 transition-colors hover:border-yellow-400">
+                        {% if recommended_product.thumbnail_url %}
+                          <img src="{{ recommended_product.thumbnail_url }}" alt="{{ recommended_product.title }}" class="h-14 w-14 shrink-0 rounded-lg object-cover" loading="lazy" />
+                        {% else %}
+                          <img src="{% static 'images/product-placeholder.svg' %}" alt="" class="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                        {% endif %}
+                        <span class="min-w-0 flex-1">
+                          <span class="block truncate text-xs font-extrabold text-gray-900">{{ recommended_product.title }}</span>
+                          <span class="mt-0.5 block text-[11px] font-semibold text-gray-700">{{ recommended_product.price|local_price:recommended_product.currency }}</span>
+                          <span class="mt-0.5 block text-[10px] font-semibold text-green-700">
+                            {% if recommended_product.is_physical and recommended_product.inventory_count is not None %}In stock ({{ recommended_product.inventory_count }}){% else %}Available{% endif %}
+                          </span>
+                        </span>
+                        <span class="flex shrink-0 flex-col items-end gap-1.5">
+                          <a href="{% url 'product_detail' recommended_product.pk %}" class="rounded-lg bg-yellow-400 px-2.5 py-1.5 text-[10px] font-extrabold text-gray-950 transition-colors hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500" aria-label="View {{ recommended_product.title }}">View</a>
+                          {% if user.is_authenticated %}
+                            <form method="post" action="{% url 'toggle_product_bookmark' recommended_product.pk %}" data-bookmark-toggle data-product-id="{{ recommended_product.pk }}">
+                              {% csrf_token %}
+                              <input type="hidden" name="ask_ai" value="1">
+                              <button type="submit" aria-label="{% if recommended_product.pk in bookmarked_product_ids %}Remove {{ recommended_product.title }} from saved products{% else %}Save {{ recommended_product.title }}{% endif %}" aria-pressed="{% if recommended_product.pk in bookmarked_product_ids %}true{% else %}false{% endif %}" data-bookmark-aria-saved="Remove {{ recommended_product.title }} from saved products" data-bookmark-aria-unsaved="Save {{ recommended_product.title }}" data-bookmark-icon-saved="bookmark-check" data-bookmark-icon-unsaved="bookmark" data-bookmark-saved-classes="bg-red-100 border-red-300 text-red-700" data-bookmark-unsaved-classes="bg-transparent border-yellow-200 text-gray-800" class="inline-flex h-7 w-7 items-center justify-center rounded-lg border {% if recommended_product.pk in bookmarked_product_ids %}bg-red-100 border-red-300 text-red-700{% else %}bg-transparent border-yellow-200 text-gray-800{% endif %}">
+                                <i data-bookmark-icon data-lucide="{% if recommended_product.pk in bookmarked_product_ids %}bookmark-check{% else %}bookmark{% endif %}" class="h-3.5 w-3.5"></i>
+                              </button>
+                            </form>
                           {% endif %}
-                          <span class="min-w-0 flex-1">
-                            <span class="block truncate text-xs font-extrabold text-gray-900">{{ recommended_product.title }}</span>
-                            <span class="mt-0.5 block text-[11px] font-semibold text-gray-700">{{ recommended_product.price|local_price:recommended_product.currency }}</span>
-                            <span class="mt-0.5 block text-[10px] font-semibold text-green-700">
-                              {% if recommended_product.is_physical and recommended_product.inventory_count is not None %}In stock ({{ recommended_product.inventory_count }}){% else %}Available{% endif %}
-                            </span>
-                          </span>
-                          <span class="flex shrink-0 flex-col items-end gap-1.5">
-                            <a href="{% url 'product_detail' recommended_product.pk %}" class="rounded-lg bg-yellow-400 px-2.5 py-1.5 text-[10px] font-extrabold text-gray-950 transition-colors hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500" aria-label="View {{ recommended_product.title }}">View</a>
-                            {% if user.is_authenticated %}
-                              <form method="post" action="{% url 'toggle_product_bookmark' recommended_product.pk %}" data-bookmark-toggle data-product-id="{{ recommended_product.pk }}">
-                                {% csrf_token %}
-                                <input type="hidden" name="ask_ai" value="1">
-                                <button type="submit" aria-label="{% if recommended_product.pk in bookmarked_product_ids %}Remove {{ recommended_product.title }} from saved products{% else %}Save {{ recommended_product.title }}{% endif %}" aria-pressed="{% if recommended_product.pk in bookmarked_product_ids %}true{% else %}false{% endif %}" data-bookmark-aria-saved="Remove {{ recommended_product.title }} from saved products" data-bookmark-aria-unsaved="Save {{ recommended_product.title }}" data-bookmark-icon-saved="bookmark-check" data-bookmark-icon-unsaved="bookmark" data-bookmark-saved-classes="bg-red-100 border-red-300 text-red-700" data-bookmark-unsaved-classes="bg-transparent border-yellow-200 text-gray-800" class="inline-flex h-7 w-7 items-center justify-center rounded-lg border {% if recommended_product.pk in bookmarked_product_ids %}bg-red-100 border-red-300 text-red-700{% else %}bg-transparent border-yellow-200 text-gray-800{% endif %}">
-                                  <i data-bookmark-icon data-lucide="{% if recommended_product.pk in bookmarked_product_ids %}bookmark-check{% else %}bookmark{% endif %}" class="h-3.5 w-3.5"></i>
-                                </button>
-                              </form>
-                            {% endif %}
-                          </span>
-                        </div>
-                      {% endif %}
-                    {% endfor %}
-                  </div>
-                  <a href="{% url 'public_profile' username_slug=conversation.seller.username_slug %}" class="mt-2 inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-yellow-900 underline transition-colors hover:bg-yellow-100 focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                    See more products in this store <i data-lucide="arrow-up-right" class="h-3 w-3"></i>
-                  </a>
-                {% endif %}
-              </div>
+                        </span>
+                      </div>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+                <a href="{% url 'public_profile' username_slug=conversation.seller.username_slug %}" class="mt-2 inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-yellow-900 underline transition-colors hover:bg-yellow-100 focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                  See more products in this store <i data-lucide="arrow-up-right" class="h-3 w-3"></i>
+                </a>
+              {% endif %}
             </div>
           </div>
 
-        {% elif is_buyer and msg.sender_type == 'buyer' or not is_buyer and msg.sender_type == 'seller' %}
-          <!-- My message -->
-          <div class="flex justify-end">
-            <div class="max-w-[85%] sm:max-w-md">
-              <div class="rounded-2xl rounded-br-md bg-gray-900 px-3.5 py-2.5 text-[13px] leading-relaxed text-white shadow-sm">
-                <p class="whitespace-pre-line break-words">{{ msg.content }}</p>
-                {% if msg.product_reference and msg.product_reference.profile_id == conversation.seller_id %}
-                  <a href="{% url 'product_detail' msg.product_reference.pk %}" class="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-semibold text-yellow-100 transition-colors hover:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400">
-                    <span class="flex min-w-0 items-center gap-1.5"><i data-lucide="package" class="h-3.5 w-3.5 shrink-0"></i><span class="truncate">{{ msg.product_reference.title }}</span></span>
-                    <span class="shrink-0 underline">Open</span>
-                  </a>
-                {% endif %}
-              </div>
-              <p class="mt-1 pr-1 text-right text-[10px] text-gray-400">You · {{ msg.created_at|date:"h:i A" }}</p>
+        {% elif is_buyer and msg.sender_type == 'buyer' or not is_buyer and msg.sender_type == 'seller' or is_professional_owner and msg.sender_type != 'buyer' %}
+          <!-- ME -> RIGHT -->
+          <div class="flex w-full justify-end">
+            <div class="min-w-0 max-w-[85%] rounded-2xl rounded-br-md bg-yellow-200 px-3 py-1.5 text-[13px] leading-relaxed text-gray-900 shadow-sm sm:max-w-md">
+              <p class="flow-root whitespace-pre-line break-words">{{ msg.content }}<span class="float-right ml-3 mt-1.5 inline-flex items-center gap-0.5 text-[10px] text-gray-500">{{ msg.created_at|date:"h:i A" }}<i data-lucide="check-check" class="h-3.5 w-3.5 text-sky-600"></i></span></p>
+              {% if msg.product_reference and msg.product_reference.profile_id == conversation.seller_id %}
+                <a href="{% url 'product_detail' msg.product_reference.pk %}" class="mt-2 flex items-center justify-between gap-3 rounded-xl border border-yellow-400 bg-yellow-100 px-3 py-2 text-[11px] font-semibold text-yellow-950 transition-colors hover:border-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                  <span class="flex min-w-0 items-center gap-1.5"><i data-lucide="package" class="h-3.5 w-3.5 shrink-0"></i><span class="truncate">{{ msg.product_reference.title }}</span></span>
+                  <span class="shrink-0 underline">Open</span>
+                </a>
+              {% endif %}
             </div>
           </div>
 
         {% else %}
-          <!-- Other party -->
-          <div class="flex items-start gap-2.5">
-            <div class="mt-5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-yellow-200 text-xs font-extrabold text-yellow-900">{{ msg.sender_name|first|upper }}</div>
-            <div class="min-w-0 max-w-[85%] sm:max-w-md">
-              <div class="mb-1 flex items-center gap-1.5 pl-1">
-                <span class="text-[11px] font-bold text-gray-800">{{ msg.sender_name }}</span>
-                <span class="text-[10px] text-gray-400">{{ msg.created_at|date:"h:i A" }}</span>
-              </div>
-              <div class="rounded-2xl rounded-tl-md border border-yellow-100 bg-white px-3.5 py-2.5 text-[13px] leading-relaxed text-gray-800 shadow-sm">
-                <p class="whitespace-pre-line break-words">{{ msg.content }}</p>
-                {% if msg.product_reference and msg.product_reference.profile_id == conversation.seller_id %}
-                  <a href="{% url 'product_detail' msg.product_reference.pk %}" class="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-yellow-200 bg-yellow-50 px-3 py-2 text-[11px] font-semibold text-yellow-950 transition-colors hover:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                    <span class="flex min-w-0 items-center gap-1.5"><i data-lucide="package" class="h-3.5 w-3.5 shrink-0 text-yellow-700"></i><span class="truncate">{{ msg.product_reference.title }}</span></span>
-                    <span class="shrink-0 underline">Open</span>
-                  </a>
-                {% endif %}
-              </div>
+          <!-- OTHER PERSON -> LEFT -->
+          <div class="flex w-full justify-start">
+            <div class="min-w-0 max-w-[85%] rounded-2xl rounded-bl-md border border-gray-100 bg-white px-3 py-1.5 text-[13px] leading-relaxed text-gray-800 shadow-sm sm:max-w-md">
+              <span class="block text-[11px] font-bold {% if msg.sender_type == 'buyer' %}text-blue-700{% else %}text-gray-700{% endif %}">{{ msg.sender_name }}</span>
+              <p class="flow-root whitespace-pre-line break-words">{{ msg.content }}<span class="float-right ml-3 mt-1.5 text-[10px] text-gray-400">{{ msg.created_at|date:"h:i A" }}</span></p>
+              {% if msg.product_reference and msg.product_reference.profile_id == conversation.seller_id %}
+                <a href="{% url 'product_detail' msg.product_reference.pk %}" class="mt-2 flex items-center justify-between gap-3 rounded-xl border border-yellow-200 bg-yellow-50 px-3 py-2 text-[11px] font-semibold text-yellow-950 transition-colors hover:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                  <span class="flex min-w-0 items-center gap-1.5"><i data-lucide="package" class="h-3.5 w-3.5 shrink-0 text-yellow-700"></i><span class="truncate">{{ msg.product_reference.title }}</span></span>
+                  <span class="shrink-0 underline">Open</span>
+                </a>
+              {% endif %}
             </div>
           </div>
         {% endif %}
@@ -244,6 +236,20 @@
           <p class="mt-1 text-xs text-gray-500">Say hello and start the conversation.</p>
         </div>
       {% endfor %}
+
+      <!-- Typing indicators: ONCE, after the last message, always on the LEFT (like the other side's next message) -->
+      <div id="ai-typing-indicator" class="hidden w-full justify-start animate-fade-in" aria-live="polite">
+        <div class="rounded-2xl rounded-bl-md border border-yellow-200 bg-gradient-to-br from-yellow-50 to-amber-50 px-3.5 py-2.5 shadow-sm">
+          <span class="mb-1 flex items-center gap-1 text-[10px] font-bold text-amber-800"><i data-lucide="bot" class="h-3 w-3"></i>AI assistant is typing</span>
+          <span class="typing-dots amber"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>
+        </div>
+      </div>
+      <div id="peer-typing-indicator" class="hidden w-full justify-start animate-fade-in" aria-live="polite">
+        <div class="rounded-2xl rounded-bl-md border border-gray-100 bg-white px-3.5 py-2.5 shadow-sm">
+          <span class="mb-1 block text-[10px] font-bold text-gray-500">{% if is_buyer %}{{ seller.display_name }}{% else %}{{ conversation.buyer_name }}{% endif %} is typing</span>
+          <span class="typing-dots"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>
+        </div>
+      </div>
     </div>
 
     <!-- ═════════ Composer ═════════ -->
@@ -279,8 +285,28 @@
           </p>
         </form>
 
+      {% elif is_professional_owner %}
+        <!-- Professional owner: WhatsApp-style pill input + round send button -->
+        <form method="post" action="{% url 'seller_chat' conversation.pk %}" data-professional-reply data-chat-async class="flex items-end gap-2">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="send_reply">
+
+          <div class="flex min-w-0 flex-1 items-end rounded-3xl border border-yellow-200 bg-yellow-50/60 px-4 py-1.5 transition-shadow focus-within:border-yellow-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-yellow-200">
+            <textarea name="content" required maxlength="4000" rows="1" data-chat-textarea
+                      placeholder="Reply to {{ conversation.buyer_name }}…"
+                      aria-label="Reply to {{ conversation.buyer_name }}"
+                      class="max-h-32 min-h-[2.25rem] w-full resize-none bg-transparent py-1.5 text-[13px] leading-snug text-gray-900 outline-none placeholder:text-gray-400"></textarea>
+          </div>
+
+          <button type="submit" data-chat-primary aria-label="Send reply" title="Send reply"
+                  class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-yellow-400 text-gray-950 shadow-md shadow-yellow-900/10 transition-colors hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2">
+            <i data-lucide="send" class="h-5 w-5"></i>
+          </button>
+        </form>
+        <p class="mt-1.5 px-2 text-[10px] text-gray-400">Press Enter to send · Shift+Enter for a new line</p>
+
       {% else %}
-        <form method="post" action="{% url 'seller_chat' conversation.pk %}">
+        <form method="post" action="{% url 'seller_chat' conversation.pk %}" data-chat-async>
           {% csrf_token %}
 
           <div class="mb-2 flex items-center gap-2">
@@ -320,8 +346,9 @@
 
 <script>
   document.addEventListener('DOMContentLoaded', function () {
-    // Keep the conversation pinned to the newest message (unless the user scrolled up to read history)
     var box = document.getElementById('messages-container');
+
+    // Keep the conversation pinned to the newest message (unless the user scrolled up to read history)
     if (box) {
       box.scrollTop = box.scrollHeight;
       var stick = true;
@@ -353,6 +380,83 @@
         else { form.submit(); }
       });
     });
+
+    // ── Typing indicators ──
+    var aiEl = document.getElementById('ai-typing-indicator');
+    var peerEl = document.getElementById('peer-typing-indicator');
+    function show(el) {
+      if (!el) return;
+      el.classList.remove('hidden'); el.classList.add('flex');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+    function hide(el) {
+      if (!el) return;
+      el.classList.add('hidden'); el.classList.remove('flex');
+    }
+
+    // 1) "AI assistant is typing" while the server generates an AI reply
+    document.querySelectorAll('form').forEach(function (f) {
+      f.addEventListener('submit', function (e) {
+        var ta = f.querySelector('[data-chat-textarea]');
+        if (!ta || !ta.value.trim()) return;
+        var buyerAI = f.id === 'buyer-message-form' && f.dataset.autoReply === 'true';
+        var sellerAI = e.submitter && e.submitter.value === 'ask_store_ai';
+        if (buyerAI || sellerAI) show(aiEl);
+      });
+    });
+    window.addEventListener('pageshow', function () { hide(aiEl); hide(peerEl); });
+
+    // 2) "<name> is typing" for the OTHER person (needs the two optional endpoints)
+    var pingUrl = box && box.dataset.typingPingUrl;
+    var statusUrl = box && box.dataset.typingStatusUrl;
+    var csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+    var csrf = csrfInput ? csrfInput.value : '';
+    var lastPing = 0;
+    if (pingUrl) {
+      document.querySelectorAll('[data-chat-textarea]').forEach(function (ta) {
+        ta.addEventListener('input', function () {
+          if (Date.now() - lastPing < 2500) return;
+          lastPing = Date.now();
+          fetch(pingUrl, { method: 'POST', headers: { 'X-CSRFToken': csrf } }).catch(function () {});
+        });
+      });
+    }
+    if (statusUrl) {
+      var hideTimer;
+      setInterval(function () {
+        fetch(statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d.typing) { show(peerEl); clearTimeout(hideTimer); hideTimer = setTimeout(function () { hide(peerEl); }, 4000); }
+            else { hide(peerEl); }
+          }).catch(function () {});
+      }, 2000);
+    }
   });
 </script>
+
+<style>
+.typing-dots { display: inline-flex; align-items: center; gap: 4px; height: 14px; }
+.typing-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9ca3af;
+  animation: typingBounce 1.3s infinite ease-in-out;
+}
+.typing-dots.amber .typing-dot { background: #d97706; }
+.typing-dot:nth-child(2) { animation-delay: .16s; }
+.typing-dot:nth-child(3) { animation-delay: .32s; }
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: .45; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in { animation: fade-in .25s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .typing-dot, .animate-fade-in { animation: none; } }
+</style>
 {% endblock %}

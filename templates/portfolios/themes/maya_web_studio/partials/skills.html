@@ -1,0 +1,16 @@
+<section id="ms-skills" class="ms-section ms-section-skills" aria-labelledby="ms-skills-title">
+  <div class="ms-container">
+    <header class="ms-section-header">
+      <span class="ms-section-kicker">Expertise</span>
+      <h2 id="ms-skills-title" class="ms-section-title">Skills &amp; Expertise</h2>
+      <div class="ms-section-divider"></div>
+    </header>
+    <div class="flex flex-wrap justify-center gap-2 mt-6 max-w-[820px] mx-auto" id="learn">
+      {% for skill in skills %}
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-soft pl-1.5 pr-3 py-1 text-[12px] font-semibold">
+        <span class="w-5 h-5 rounded-full bg-sky text-white grid place-items-center text-[10px]">{{ skill|first|upper }}</span>{{ skill }}
+      </span>
+      {% endfor %}
+    </div>
+  </div>
+</section>

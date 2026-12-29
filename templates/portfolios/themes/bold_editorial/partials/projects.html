@@ -1,0 +1,73 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
+  #be-work{background:#fafafa;padding:56px 0;font-family:'Poppins',sans-serif;text-align:center}
+  #be-work .be-work-inner{box-sizing:border-box;max-width:960px;margin:0 auto;padding:0 16px}
+  #be-work .be-work-title{max-width:440px;margin:0 auto;font:500 clamp(26px,3.5vw,34px)/1.25 'Poppins',sans-serif;letter-spacing:0;color:#2f2f2f}
+  #be-work .be-work-rule{width:124px;height:2px;margin:12px auto 32px;background:#f08a3e}
+  #be-work .be-work-track{display:flex;justify-content:safe center;gap:32px;overflow-x:auto;scroll-snap-type:x mandatory;padding:20px 8px 34px;scrollbar-width:none;text-align:left}
+  #be-work .be-work-track::-webkit-scrollbar{display:none}
+  #be-work .be-work-card{box-sizing:border-box;display:flex;flex-direction:column;flex:0 0 calc((100% - 64px)/3);min-width:0;padding:6px 6px 16px;background:#fff;border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.06);scroll-snap-align:start;overflow-wrap:anywhere}
+  #be-work .be-work-img{display:grid;place-items:center;width:100%;aspect-ratio:10/7;object-fit:cover;border-radius:6px;background:#f3eee9;color:#f08a3e;font-size:40px;font-weight:600}
+  #be-work h3{margin:18px 10px;font:500 13px/1.45 'Poppins',sans-serif;color:#2f2f2f}
+  #be-work .be-work-foot{display:flex;justify-content:space-between;gap:8px;margin:auto 10px 0;font-size:10px;color:#999}
+  #be-work .be-work-foot a{color:#c4611a;font-weight:600;text-decoration:none;white-space:nowrap}
+  #be-work .be-work-nav{display:flex;justify-content:center;gap:16px}
+  #be-work .be-work-nav[hidden]{display:none}
+  #be-work .be-work-btn{width:40px;height:40px;border:1px solid #eee;border-radius:50%;background:#fff;color:#333;font-size:18px;cursor:pointer}
+  #be-work .be-work-btn[data-dir="1"]{border-color:#f08a3e;background:#f08a3e;color:#fff}
+  #be-work .be-work-btn:disabled{opacity:.45;cursor:default}
+  @media(max-width:760px){#be-work .be-work-card{flex-basis:calc((100% - 32px)/2)}}
+  @media(max-width:520px){#be-work .be-work-card{flex-basis:85%}}
+</style>
+
+<section id="be-work" aria-labelledby="be-projects-title">
+  <div class="be-work-inner">
+    <h2 id="be-projects-title" class="be-work-title">Explore the projects behind my work</h2>
+    <div class="be-work-rule" aria-hidden="true"></div>
+
+    <div class="be-work-track">
+      {% for project in projects %}
+      <article class="be-work-card">
+        {% if project.image_url %}
+        <img src="{{ project.image_url }}" alt="{{ project.title }}" class="be-work-img" loading="lazy">
+        {% else %}
+        <div class="be-work-img" aria-hidden="true">{{ project.title|first|upper }}</div>
+        {% endif %}
+        <h3>{{ project.title }}</h3>
+        <div class="be-work-foot">
+          <span>{{ profile.display_name|default:profile.username_slug }}</span>
+          {% if project.url %}<a href="{{ project.url }}" target="_blank" rel="noopener noreferrer">View project</a>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <div class="be-work-nav">
+      <button type="button" class="be-work-btn" data-dir="-1" aria-label="Previous projects">←</button>
+      <button type="button" class="be-work-btn" data-dir="1" aria-label="Next projects">→</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.getElementById('be-work');
+      const track = root.querySelector('.be-work-track');
+      const nav = root.querySelector('.be-work-nav');
+      const [prev, next] = nav.children;
+      const update = () => {
+        const max = track.scrollWidth - track.clientWidth;
+        nav.hidden = max <= 1;
+        prev.disabled = track.scrollLeft <= 1;
+        next.disabled = track.scrollLeft >= max - 1;
+      };
+      nav.addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        const card = track.querySelector('.be-work-card');
+        if (btn && card) track.scrollBy({ left: btn.dataset.dir * (card.offsetWidth + 32), behavior: 'smooth' });
+      });
+      track.addEventListener('scroll', update);
+      addEventListener('resize', update);
+      update();
+    })();
+  </script>
+</section>

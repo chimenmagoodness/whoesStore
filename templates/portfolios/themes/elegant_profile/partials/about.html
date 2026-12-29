@@ -1,0 +1,64 @@
+<section id="ep-about" class="ep-section ep-section-about ep-stack" aria-labelledby="ep-about-title">
+  <svg class="ep-about-squiggle" viewBox="0 0 220 140" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true">
+    <path d="M6 22c26-8 40 0 46 14 6-20 24-24 36-14"/>
+    <path d="M70 40c26 28 42 56 52 84"/>
+    <path d="M120 120c30-20 56-34 92-40"/>
+    <path d="M122 60l24-18"/>
+  </svg>
+
+  <div class="ep-container">
+    <div class="ep-about-grid">
+
+      <!-- LEFT: portrait with rings and shapes -->
+      <div class="ep-about-image">
+        <div class="ep-about-stage">
+          <svg class="ep-about-rings" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <circle cx="50" cy="50" r="46" class="ring-dashed"/>
+            <circle cx="50" cy="50" r="46" class="ring-solid ring-solid-a"/>
+            <circle cx="50" cy="50" r="46" class="ring-solid ring-solid-b"/>
+          </svg>
+
+          <div class="ep-about-disc">
+            {% if profile.avatar %}
+            <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}" class="ep-about-avatar">
+            {% else %}
+            <div class="ep-about-avatar-placeholder" aria-hidden="true">
+              <span>{{ profile.display_name|first|upper }}</span>
+            </div>
+            {% endif %}
+          </div>
+
+          <span class="ep-shape ep-tri ep-tri-lg" aria-hidden="true"></span>
+          <span class="ep-shape ep-tri ep-tri-sm" aria-hidden="true"></span>
+          <span class="ep-shape ep-circ ep-circ-purple-a" aria-hidden="true"></span>
+          <span class="ep-shape ep-circ ep-circ-purple-b" aria-hidden="true"></span>
+          <span class="ep-shape ep-circ ep-circ-purple-c" aria-hidden="true"></span>
+          <span class="ep-shape ep-circ ep-circ-orange" aria-hidden="true"></span>
+          <span class="ep-shape ep-chevrons" aria-hidden="true">
+            <i class="solid"></i><i></i><i></i>
+          </span>
+        </div>
+      </div>
+
+      <!-- RIGHT: content -->
+      <div class="ep-about-content">
+        <p class="ep-about-eyebrow">About me</p>
+        <h2 id="ep-about-title" class="ep-about-heading">Get to know {{ profile.display_name }}</h2>
+
+        {% if profile.bio %}
+        <div class="ep-about-bio">
+          {{ profile.bio|linebreaks }}
+        </div>
+        {% endif %}
+
+        
+
+        <a href="#ep-contact" class="ep-about-cta">
+          Contact me
+          <i data-lucide="arrow-right"></i>
+        </a>
+      </div>
+
+    </div>
+  </div>
+</section>

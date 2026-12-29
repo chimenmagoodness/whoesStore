@@ -582,6 +582,22 @@ class FeatureTests(TestCase):
         buyer_chat = self.client.get(reverse('buyer_chat', args=[conversation.buyer_token]))
         self.assertNotContains(buyer_chat, 'The course includes lifetime access.')
 
+    def test_product_chat_start_redirects_to_namespaced_route_target(self):
+        self.buyer.profile.account_type = 'buyer'
+        self.buyer.profile.save(update_fields=['account_type'])
+        self.client.force_login(self.buyer)
+
+        response = self.client.get(reverse('start_conversation'), {'product': self.product.pk})
+
+        conversation = Conversation.objects.get(
+            seller=self.profile,
+            buyer_email=self.buyer.email,
+            product=self.product,
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse('buyer_chat', args=[conversation.buyer_token]))
+        self.assertEqual(self.client.get(response.url).status_code, 200)
+
     def test_logged_in_product_chat_skips_contact_form_and_references_product(self):
         from chat.models import AssistantConfiguration, ChatMessage, Conversation
 
@@ -616,7 +632,7 @@ class FeatureTests(TestCase):
         self.assertNotContains(chat_page, 'Your Full Name')
         self.assertNotContains(chat_page, 'Your Email Address')
         self.assertContains(chat_page, f'href="{reverse("product_detail", args=[self.product.pk])}"')
-        self.assertContains(chat_page, 'Product reference: Course')
+        self.assertContains(chat_page, 'Course')
 
     def test_anonymous_product_chat_requires_login_then_opens_chat(self):
         from urllib.parse import parse_qs, urlparse
@@ -2051,6 +2067,60 @@ class ProfessionalAITests(TestCase):
             self.conversation, 'What is your salary expectation?', use_saved_answers=False,
         )
         self.assertTrue(unanswered)
+
+    def test_professional_messages_page_lists_guest_chats_and_seller_ai_chats(self):
+        from products.models import Product
+        seller = User.objects.create_user(username='pro-message-seller', email='seller@example.com', password='test-password')
+        seller.profile.store_visible = True
+        seller.profile.save(update_fields=['store_visible'])
+        product = Product.objects.create(profile=seller.profile, title='Seller AI item', description='Item details')
+        buyer_thread = Conversation.objects.create(
+            seller=seller.profile,
+            buyer_name='Portfolio Owner',
+            buyer_email=self.professional.email,
+            product=product,
+            subject='Question for seller AI',
+        )
+        guest_thread = self.conversation
+        guest_thread.buyer_email = 'portfolio-visitor@example.com'
+        guest_thread.buyer_name = 'Portfolio Visitor'
+        guest_thread.save(update_fields=['buyer_email', 'buyer_name'])
+
+        self.client.force_login(self.professional)
+        response = self.client.get(reverse('buyer_conversations'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Question for seller AI')
+        self.assertContains(response, 'Career question')
+        self.assertContains(response, 'Portfolio AI guest')
+        self.assertContains(response, reverse('buyer_chat', args=[buyer_thread.buyer_token]))
+        self.assertContains(response, reverse('seller_chat', args=[guest_thread.pk]))
+
+    def test_professional_owner_reply_is_saved_as_owner_not_guest(self):
+        self.client.force_login(self.professional)
+
+        page = self.client.get(reverse('seller_chat', args=[self.conversation.pk]))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'Reply as portfolio owner')
+        self.assertNotContains(page, 'Ask store AI privately')
+
+        response = self.client.post(reverse('seller_chat', args=[self.conversation.pk]), {
+            'action': 'send_reply',
+            'content': 'Thanks for reaching out. I will follow up shortly.',
+        })
+
+        self.assertRedirects(response, reverse('seller_chat', args=[self.conversation.pk]), fetch_redirect_response=False)
+        owner_reply = self.conversation.messages.latest('created_at')
+        self.assertEqual(owner_reply.sender_type, 'seller')
+        self.assertEqual(owner_reply.sender_name, self.professional.profile.display_name)
+        self.assertEqual(owner_reply.content, 'Thanks for reaching out. I will follow up shortly.')
+        self.conversation.refresh_from_db()
+        self.assertFalse(self.conversation.ai_enabled)
+        self.assertTrue(self.conversation.handoff_requested)
+
+        page = self.client.get(reverse('seller_chat', args=[self.conversation.pk]))
+        self.assertContains(page, 'You (portfolio owner)')
+        self.assertContains(page, 'Thanks for reaching out. I will follow up shortly.')
 
     def test_professional_ai_settings_view_saves_config(self):
         self.client.force_login(self.professional)

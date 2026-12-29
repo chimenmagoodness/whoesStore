@@ -279,3 +279,123 @@ def ai_configuration_for(seller):
     if getattr(seller, 'account_type', '') == 'professional':
         return ProfessionalAIConfig.objects.filter(profile=seller, enabled=True).first()
     return AssistantConfiguration.objects.filter(seller=seller, enabled=True).first()
+
+
+class KnowledgeGap(models.Model):
+    """Records questions the AI could not confidently resolve, for owner review."""
+
+    INTENT_CHOICES = [
+        ('product', 'Product enquiry'),
+        ('order', 'Order enquiry'),
+        ('delivery', 'Delivery enquiry'),
+        ('payment', 'Payment enquiry'),
+        ('return_refund', 'Return / refund enquiry'),
+        ('service', 'Service enquiry'),
+        ('portfolio', 'Portfolio enquiry'),
+        ('hiring', 'Hiring / recruitment enquiry'),
+        ('general', 'General enquiry'),
+        ('unknown', 'Unknown'),
+    ]
+
+    seller = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='knowledge_gaps')
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name='knowledge_gaps')
+    question = models.TextField()
+    detected_intent = models.CharField(max_length=30, choices=INTENT_CHOICES, default='unknown')
+    sources_searched = models.TextField(blank=True, help_text='Comma-separated list of sources checked')
+    missing_information = models.TextField(blank=True, help_text='What information was missing')
+    resolution_attempts = models.TextField(blank=True, help_text='What the AI tried before escalating')
+    escalation_reason = models.TextField(blank=True)
+    final_resolution_status = models.CharField(
+        max_length=20,
+        choices=[('unresolved', 'Unresolved'), ('escalated', 'Escalated to human'), ('resolved_later', 'Resolved later')],
+        default='unresolved',
+    )
+    is_converted_to_knowledge = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['seller', '-created_at']),
+            models.Index(fields=['seller', 'detected_intent']),
+            models.Index(fields=['seller', 'final_resolution_status']),
+        ]
+
+    def __str__(self):
+        return f'Gap: {self.question[:60]}... (@{self.seller.username_slug})'
+
+
+class AIConversationMetric(models.Model):
+    """Per-conversation AI quality and resolution metrics."""
+
+    seller = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='ai_metrics')
+    conversation = models.OneToOneField(Conversation, on_delete=models.CASCADE, related_name='ai_metric')
+    total_messages = models.PositiveIntegerField(default=0)
+    ai_messages = models.PositiveIntegerField(default=0)
+    human_messages = models.PositiveIntegerField(default=0)
+    resolved_without_escalation = models.BooleanField(default=False)
+    escalated = models.BooleanField(default=False)
+    escalation_reason = models.CharField(max_length=200, blank=True)
+    resolution_level = models.CharField(
+        max_length=20,
+        choices=[
+            ('level1', 'Level 1 — Direct answer'),
+            ('level2', 'Level 2 — Knowledge investigation'),
+            ('level3', 'Level 3 — Guided resolution'),
+            ('level4', 'Level 4 — Human escalation'),
+            ('none', 'No AI involvement'),
+        ],
+        default='none',
+    )
+    avg_response_time_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['seller', '-created_at']),
+            models.Index(fields=['seller', 'escalated']),
+            models.Index(fields=['seller', 'resolved_without_escalation']),
+        ]
+
+    def __str__(self):
+        return f'Metric for @{self.seller.username_slug} ({self.resolution_level})'
+
+
+class ProfessionalKnowledgeDocument(models.Model):
+    """Account-specific knowledge documents for professional portfolio accounts."""
+
+    CATEGORY_CHOICES = [
+        ('biography', 'Biography'),
+        ('skills', 'Skills'),
+        ('experience', 'Experience'),
+        ('education', 'Education'),
+        ('certifications', 'Certifications'),
+        ('portfolio_projects', 'Portfolio projects'),
+        ('services', 'Services'),
+        ('pricing', 'Pricing'),
+        ('hiring', 'Hiring procedures'),
+        ('recruitment', 'Recruitment enquiries'),
+        ('professional_faqs', 'Professional FAQs'),
+    ]
+
+    profile = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='professional_knowledge_documents')
+    category = models.CharField(max_length=30, choices=CATEGORY_CHOICES)
+    title = models.CharField(max_length=200)
+    content = models.TextField()
+    source_reference = models.CharField(max_length=200, blank=True)
+    content_hash = models.CharField(max_length=64, blank=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['category', 'title']
+        indexes = [
+            models.Index(fields=['profile', 'category']),
+            models.Index(fields=['profile', '-created_at']),
+        ]
+        unique_together = [['profile', 'category', 'title']]
+
+    def __str__(self):
+        return f'{self.title} ({self.get_category_display()}) (@{self.profile.username_slug})'

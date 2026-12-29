@@ -1,0 +1,80 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="mm-scroll">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>{% block title %}{{ profile.display_name }} — Portfolio{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ profile.bio|truncatewords:30|default:profile.display_name }} — Professional portfolio showcasing work, skills, and experience{% endblock %}">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{% block og_title %}{{ profile.display_name }} — Portfolio{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ profile.bio|truncatewords:30|default:'Professional portfolio showcasing work, skills, and experience' }}{% endblock %}">
+  <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  {% if profile.avatar %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.avatar.url }}">
+  {% elif profile.cover_image %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.cover_image.url }}">
+  {% endif %}
+  <meta property="og:site_name" content="{{ profile.display_name|default:'Portfolio' }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% block twitter_title %}{{ profile.display_name }} — Portfolio{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}{{ profile.bio|truncatewords:30|default:'Professional portfolio showcasing work, skills, and experience' }}{% endblock %}">
+  {% if profile.avatar %}
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.avatar.url }}">
+  {% elif profile.cover_image %}
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.cover_image.url }}">
+  {% endif %}
+  <link rel="canonical" href="{{ request.build_absolute_uri }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="{% static 'portfolios/themes/minimalist_modern/css/theme.css' %}">
+  <script defer src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@700&family=Roboto:wght@300;400&display=swap">
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  {% csrf_token %}
+</head>
+<body class="mm-body" data-slug="{{ profile.username_slug }}" data-theme="minimalist_modern">
+
+<!-- PLATFORM TOP BAR (Whosestore) -->
+<div class="sticky top-0 z-30 bg-white border-b border-gray-200">
+  <div class="max-w-[1140px] mx-auto px-4 flex items-center justify-between h-12">
+    <a href="/" class="flex items-center gap-2 text-sm font-extrabold tracking-tight text-gray-900">
+      <span class="grid place-items-center w-7 h-7 rounded-lg bg-yellow-400 text-gray-900 text-xs font-extrabold">W</span>Whosestore
+    </a>
+    <nav class="flex items-center gap-3 text-xs font-semibold">
+      <a href="/" class="text-gray-600 hover:text-gray-900 hidden sm:inline">Explore</a>
+      {% if request.user.is_authenticated %}
+      <a href="{% url 'dashboard' %}" class="rounded-full bg-gray-900 text-white px-4 py-1.5 hover:bg-gray-700">Dashboard</a>
+      {% else %}
+      <a href="/" class="rounded-full bg-yellow-400 text-gray-900 px-4 py-1.5 hover:bg-yellow-500">Create your page</a>
+      {% endif %}
+    </nav>
+  </div>
+</div>
+
+
+  <a href="#mm-main" class="mm-skip-link">Skip to main content</a>
+
+  {% include 'portfolios/themes/minimalist_modern/partials/navbar.html' %}
+
+  <main id="mm-main" class="mm-main" role="main">
+    {% block content %}
+      
+    {% endblock %}
+  </main>
+
+  {% include 'portfolios/themes/minimalist_modern/partials/footer.html' %}
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      {% block extra_js %}{% endblock %}
+    });
+  </script>
+</body>
+</html>

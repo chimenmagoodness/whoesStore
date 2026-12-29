@@ -1,0 +1,67 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&display=swap');
+  #dm-contact{background:linear-gradient(110deg,#f1f8f7,#fff 60%);padding:72px 0;font-family:'Montserrat',sans-serif;text-align:left}
+  #dm-contact .dm-container{box-sizing:border-box;max-width:1040px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+  #dm-contact .dmc-head{max-width:600px;margin:0 auto 36px;text-align:center}
+  #dm-contact h2{margin:0;font:700 clamp(24px,3vw,32px)/1.35 'Montserrat',sans-serif;color:#14201f}
+  #dm-contact .dmc-head p{margin:12px 0 0;font-size:12px;line-height:1.8;color:#6b7575}
+  #dm-contact .dmc-box{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;padding:12px;background:#fff;border-radius:24px;box-shadow:0 18px 50px rgba(20,32,31,.08)}
+  #dm-contact .dmc-info{padding:32px 28px;border-radius:16px;background:#2f8682;color:#fff;overflow-wrap:anywhere}
+  #dm-contact h3{margin:0 0 24px;font:700 18px 'Montserrat',sans-serif;color:#fff}
+  #dm-contact ul{display:grid;gap:18px;margin:0;padding:0;list-style:none}
+  #dm-contact li a{display:flex;align-items:center;gap:12px;font-size:12.5px;color:#fff;text-decoration:none}
+  #dm-contact li a:hover{text-decoration:underline}
+  #dm-contact li svg{flex:none;width:18px;height:18px}
+  #dm-contact form{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0;padding:24px 20px;border:0;background:none;box-shadow:none}
+  #dm-contact .dmc-full{grid-column:1/-1}
+  #dm-contact label{display:block;margin-bottom:6px;font-size:11px;font-weight:500;color:#3f4a49}
+  #dm-contact input,#dm-contact textarea{box-sizing:border-box;width:100%;padding:12px 14px;border:1px solid #e1ecea;border-radius:10px;background:#f8fbfb;color:#14201f;font:400 13px 'Montserrat',sans-serif}
+  #dm-contact input:focus,#dm-contact textarea:focus{outline:2px solid #45a29e;border-color:transparent}
+  #dm-contact button[type=submit]{justify-self:start;padding:13px 30px;border:0;border-radius:99px;background:#2f8682;color:#fff;font:500 13px 'Montserrat',sans-serif;cursor:pointer}
+  #dm-contact button[type=submit]:hover{background:#256d6a}
+  @media(max-width:800px){#dm-contact .dmc-box{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:520px){#dm-contact form{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section id="dm-contact" aria-labelledby="dm-contact-title">
+  <div class="dm-container">
+    <header class="dmc-head">
+      <h2 id="dm-contact-title">Have a project in mind? Let’s make it happen.</h2>
+      <p>I’m always open to discussing new projects, creative ideas or opportunities.</p>
+    </header>
+
+    <div class="dmc-box">
+      <div class="dmc-info">
+        <h3>Get in Touch</h3>
+        <ul>
+          {% if profile.user.email %}<li><a href="mailto:{{ profile.user.email }}"><i data-lucide="mail"></i>{{ profile.user.email }}</a></li>{% endif %}
+          {% if profile.website %}<li><a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer"><i data-lucide="globe"></i>{{ profile.website }}</a></li>{% endif %}
+          {% if profile.twitter %}<li><a href="{{ profile.twitter_url }}" target="_blank" rel="noopener noreferrer"><i data-lucide="twitter"></i>@{{ profile.twitter }}</a></li>{% endif %}
+          {% if profile.instagram %}<li><a href="{{ profile.instagram_url }}" target="_blank" rel="noopener noreferrer"><i data-lucide="instagram"></i>@{{ profile.instagram }}</a></li>{% endif %}
+        </ul>
+      </div>
+
+      <form class="dm-contact-form" method="post" onsubmit="return handleContactForm(event)" data-owner-email="{{ profile.user.email|default:'' }}">
+        <div>
+          <label for="dm_id_name">Name</label>
+          <input type="text" id="dm_id_name" name="name" placeholder="Your name" required>
+        </div>
+        <div>
+          <label for="dm_id_email">Email</label>
+          <input type="email" id="dm_id_email" name="email" placeholder="your@email.com" required>
+        </div>
+        <div class="dmc-full">
+          <label for="dm_id_subject">Subject</label>
+          <input type="text" id="dm_id_subject" name="subject" placeholder="Project inquiry / Collaboration / Hello">
+        </div>
+        <div class="dmc-full">
+          <label for="dm_id_message">Message</label>
+          <textarea id="dm_id_message" name="message" rows="5" placeholder="Tell me about your project..." required></textarea>
+        </div>
+        <button type="submit" class="dmc-full">Send Message →</button>
+      </form>
+    </div>
+  </div>
+
+  {% include 'portfolios/themes/_ai_chat_floating.html' %}
+</section>

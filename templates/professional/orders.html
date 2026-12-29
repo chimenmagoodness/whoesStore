@@ -110,7 +110,7 @@
                 {% endif %}
                 <a href="{% url 'order_invoice' order.pk %}" title="View Invoice" aria-label="View Invoice"
                    class="flex flex-1 items-center justify-center rounded-lg border border-yellow-200 bg-white py-2 text-gray-700 transition-colors hover:bg-yellow-50"><i data-lucide="file-text" class="h-4 w-4"></i></a>
-                <a href="{% url 'start_conversation' %}?order={{ order.download_token }}" title="Need help?" aria-label="Need help?"
+                 <a href="{% url 'start_conversation' %}?order={{ order.download_token }}" title="Need help?" aria-label="Need help?"
                    class="flex flex-1 items-center justify-center rounded-lg border border-yellow-200 bg-white py-2 text-yellow-800 transition-colors hover:bg-yellow-50"><i data-lucide="message-square" class="h-4 w-4"></i></a>
               </div>
             </div>

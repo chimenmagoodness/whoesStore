@@ -1,0 +1,50 @@
+<section id="mm-skills" class="mm-section mm-section-skills" aria-labelledby="mm-skills-title">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&family=Inter:wght@400;500&display=swap');
+  #mm-skills{background:#fff;padding:80px 0;font-family:'Inter',sans-serif;text-align:center}
+  #mm-skills .mm-container{box-sizing:border-box;max-width:900px;margin:0 auto;padding:0 20px}
+  #mm-skills .mm-section-title{margin:0 0 42px;font:700 42px/1.2 'Familjen Grotesk',sans-serif;letter-spacing:0;color:#1f1f1f}
+  #mm-skills .mm-skill-list{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0;padding:0;list-style:none}
+  #mm-skills .mm-skill{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:5px;background:#fdb913;color:#1f1f1f;font-size:13px;font-weight:500;overflow-wrap:anywhere;transition:transform .2s}
+  #mm-skills .mm-skill:nth-child(3n+2){background:#fed264}
+  #mm-skills .mm-skill:nth-child(3n){background:#ffe7a8}
+  #mm-skills .mm-skill:hover{transform:translateY(-2px)}
+  #mm-skills .mm-skill-icon{display:grid;place-items:center;width:24px;height:24px;border-radius:4px;background:#1f1f1f;color:#fff;font:700 12px 'Familjen Grotesk',sans-serif}
+  @media(max-width:600px){
+    #mm-skills{padding:56px 0}
+    #mm-skills .mm-section-title{font-size:34px}
+  }
+  @media(prefers-reduced-motion:reduce){#mm-skills .mm-skill{transition:none}}
+  #mm-skills .mm-skill[hidden]{display:none}
+  #mm-skills #mm-skills-toggle{margin-top:28px;padding:10px 24px;border:0;border-radius:5px;background:#1f1f1f;color:#fff;font:500 13px 'Inter',sans-serif;cursor:pointer}
+</style>
+
+  <div class="mm-container">
+    <h2 id="mm-skills-title" class="mm-section-title">Skills &amp; Expertise</h2>
+    <ul class="mm-skill-list" id="learn">
+      {% for skill in skills %}
+      <li class="mm-skill{% if forloop.counter > 8 %} mm-skill--more{% endif %}"{% if forloop.counter > 8 %} hidden{% endif %}>
+        <span class="mm-skill-icon" aria-hidden="true">{{ skill|first|upper }}</span>
+        {{ skill }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if skills|length > 8 %}
+    <button id="mm-skills-toggle" type="button" aria-expanded="false" aria-controls="learn">Show more</button>
+    {% endif %}
+  </div>
+
+<script>
+  (() => {
+    const btn = document.getElementById('mm-skills-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      document.querySelectorAll('#mm-skills .mm-skill--more').forEach(item => item.hidden = !open);
+      btn.setAttribute('aria-expanded', open);
+      btn.textContent = open ? 'Show less' : 'Show more';
+    });
+  })();
+</script>
+</section>

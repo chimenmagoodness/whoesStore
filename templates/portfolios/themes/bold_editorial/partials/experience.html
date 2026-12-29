@@ -1,0 +1,53 @@
+<section id="be-experience" class="be-section be-section-experience" aria-labelledby="be-experience-title">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&family=Inter:wght@400;500&display=swap');
+  #be-experience{background:#1f1f1f;padding:64px 0;font-family:'Inter',sans-serif;text-align:center}
+  #be-experience .be-container{box-sizing:border-box;max-width:640px;margin:0 auto;padding:0 24px}
+  #be-experience .be-section-title{margin:0 0 32px;font:700 36px/1.2 'Familjen Grotesk',sans-serif;letter-spacing:0;color:#fff}
+  #be-experience .be-experience-timeline{position:relative;margin:0;padding:0;text-align:left}
+  #be-experience .be-experience-timeline::before{content:'';position:absolute;top:8px;bottom:8px;left:11px;width:2px;background:#3a3a3a}
+  #be-experience .be-experience-timeline::after{content:none}
+  #be-experience .be-experience-item{position:relative;display:flex;gap:14px;margin:0 0 10px;padding:0}
+  #be-experience .be-experience-item:last-child{margin:0}
+  #be-experience .be-experience-item.hidden{display:none}
+  #be-experience .be-experience-marker{position:relative;z-index:1;display:grid;flex:none;place-items:center;width:24px;height:24px;margin-top:9px;border:0;border-radius:50%;background:#fdb913;color:#1f1f1f;font:700 12px 'Familjen Grotesk',sans-serif}
+  #be-experience .be-experience-content{flex:1;min-width:0;margin:0;padding:11px 14px;background:#2a2a2a;border:0;border-radius:5px}
+  #be-experience .be-experience-description{margin:0;font-size:13px;line-height:1.55;color:#eee;overflow-wrap:anywhere}
+  #be-experience #be-experience-toggle{margin-top:28px;padding:10px 24px;border:0;border-radius:5px;background:#fdb913;color:#1f1f1f;font-size:13px;font-weight:500;cursor:pointer}
+  @media(max-width:600px){#be-experience{padding:48px 0}#be-experience .be-section-title{font-size:30px}}
+</style>
+
+  <div class="be-container">
+    <h2 id="be-experience-title" class="be-section-title">Experience</h2>
+
+    <div class="be-experience-timeline">
+      {% for item in experience_items %}
+      <article class="be-experience-item{% if forloop.counter > 4 %} be-experience-item--more hidden{% endif %}">
+        <div class="be-experience-marker" aria-hidden="true">{{ forloop.counter }}</div>
+        <div class="be-experience-content">
+          <p class="be-experience-description">{{ item }}</p>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% if experience_items|length > 4 %}
+    <button id="be-experience-toggle" type="button" aria-expanded="false">Show more experience</button>
+    {% endif %}
+  </div>
+
+<script>
+  (function () {
+    var btn = document.getElementById('be-experience-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var open = btn.getAttribute('aria-expanded') !== 'true';
+      document.querySelectorAll('#be-experience .be-experience-item--more').forEach(function (item) {
+        item.classList.toggle('hidden', !open);
+      });
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'Show less experience' : 'Show more experience';
+    });
+  })();
+</script>
+</section>

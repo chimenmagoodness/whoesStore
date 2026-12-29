@@ -339,3 +339,30 @@ def parse_resume_fields(text, profile=None):
     if ai_fields is not None:
         return ai_fields
     return _heuristic_parse(text)
+
+
+def suggest_custom_instructions(text):
+    """Create editable AI guidance grounded in the structured contents of a resume."""
+    fields = _heuristic_parse(text or '')
+    details = []
+    if fields['bio']:
+        details.append(f"Professional summary: {fields['bio']}")
+    if fields['skills']:
+        details.append('Skills: ' + ', '.join(fields['skills'][:12]))
+    if fields['experience']:
+        details.append('Experience: ' + '; '.join(fields['experience'][:5]))
+    if fields['portfolio_projects']:
+        details.append('Projects: ' + '; '.join(
+            f"{project['title']}: {project['description']}".rstrip(': ')
+            for project in fields['portfolio_projects'][:5]
+        ))
+
+    instruction = (
+        'Use my uploaded resume as the source of truth when answering questions about my career. '
+        'Emphasize relevant strengths and explain experience in clear, visitor-friendly language. '
+        'Do not invent qualifications, employers, dates, achievements, or project details that are not in the resume. '
+        'If the resume does not contain the requested detail, say so and offer to connect the visitor with me.'
+    )
+    if details:
+        instruction += '\n\nResume details to emphasize:\n' + '\n'.join(details)
+    return instruction[:2000]

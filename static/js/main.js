@@ -285,75 +285,119 @@ document.addEventListener('DOMContentLoaded', function () {
 
   const messageBox = document.getElementById('messages-container');
   const buyerMessageForm = document.getElementById('buyer-message-form');
-  if (messageBox && buyerMessageForm) {
-    buyerMessageForm.addEventListener('submit', async function (event) {
-      const submitter = event.submitter;
-      const explicitlyAskedAI = submitter && submitter.name === 'ask_ai';
-      const shouldShowTyping = buyerMessageForm.dataset.autoReply === 'true' || explicitlyAskedAI;
-      if (!shouldShowTyping) return;
+  const chatForms = Array.from(document.querySelectorAll('form[data-chat-async]'));
+  if (buyerMessageForm) chatForms.push(buyerMessageForm);
 
-      event.preventDefault();
-      if (buyerMessageForm.dataset.busy === 'true') return;
+  function getChatStatus(form) {
+    let status = form.querySelector('[data-chat-send-error]');
+    if (!status) {
+      status = document.createElement('p');
+      status.dataset.chatSendError = 'true';
+      status.className = 'mt-2 hidden text-xs font-semibold text-red-700';
+      status.setAttribute('role', 'alert');
+      form.insertAdjacentElement('afterend', status);
+    }
+    return status;
+  }
 
-      const errorMessage = document.getElementById('chat-send-error');
-      const submitButtons = Array.from(buyerMessageForm.querySelectorAll('button[type="submit"]'));
-      const originalDisabledStates = submitButtons.map(function (button) { return button.disabled; });
-      buyerMessageForm.dataset.busy = 'true';
-      submitButtons.forEach(function (button) { button.disabled = true; });
-      errorMessage.classList.add('hidden');
-      errorMessage.textContent = '';
+  async function refreshChatMessages() {
+    const response = await fetch(messageBox.dataset.refreshUrl, {
+      headers: {'X-Requested-With': 'XMLHttpRequest'},
+      credentials: 'same-origin',
+    });
+    if (!response.ok || response.redirected) {
+      throw new Error('Your message was sent, but the chat could not be refreshed.');
+    }
+    const html = await response.text();
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    const updated = parsed.getElementById('messages-container');
+    if (!updated) throw new Error('The chat response was missing its message list.');
+    messageBox.innerHTML = updated.innerHTML;
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
 
-      const typingIndicator = document.createElement('div');
-      typingIndicator.className = 'flex items-start gap-3 max-w-xl';
-      typingIndicator.setAttribute('role', 'status');
-      typingIndicator.setAttribute('aria-live', 'polite');
-      typingIndicator.setAttribute('aria-label', 'Store assistant is typing');
-      typingIndicator.innerHTML = '<div class="w-8 h-8 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 text-gray-950 flex items-center justify-center flex-shrink-0"><i data-lucide="bot" class="w-4 h-4"></i></div><div class="bg-gradient-to-br from-yellow-50 to-amber-50 border border-yellow-200 rounded-2xl px-4 py-3 shadow-sm text-xs text-gray-700"><span class="mr-2 font-semibold">Store assistant is typing...</span><span class="inline-flex gap-1 align-middle"><span class="h-1.5 w-1.5 animate-bounce motion-reduce:animate-none rounded-full bg-yellow-700"></span><span class="h-1.5 w-1.5 animate-bounce motion-reduce:animate-none rounded-full bg-yellow-700 [animation-delay:150ms]"></span><span class="h-1.5 w-1.5 animate-bounce motion-reduce:animate-none rounded-full bg-yellow-700 [animation-delay:300ms]"></span></span></div>';
-      messageBox.appendChild(typingIndicator);
-      messageBox.scrollTop = messageBox.scrollHeight;
-      if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (messageBox && messageBox.dataset.refreshUrl) {
+    chatForms.forEach(function (form) {
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (form.dataset.busy === 'true') return;
 
-      try {
-        const formData = new FormData(buyerMessageForm);
-        if (submitter && submitter.name) formData.append(submitter.name, submitter.value);
-        const response = await fetch(buyerMessageForm.action, {
-          method: 'POST',
-          body: formData,
-          headers: {'X-Requested-With': 'XMLHttpRequest'},
-          credentials: 'same-origin',
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Your message could not be sent.');
+        const submitter = event.submitter;
+        const asksAI = (form === buyerMessageForm && form.dataset.autoReply === 'true')
+          || (submitter && submitter.value === 'ask_store_ai')
+          || (submitter && submitter.name === 'ask_ai');
+        const status = getChatStatus(form);
+        const submitButtons = Array.from(form.querySelectorAll('button[type="submit"]'));
+        const originalDisabledStates = submitButtons.map(function (button) { return button.disabled; });
+        form.dataset.busy = 'true';
+        submitButtons.forEach(function (button) { button.disabled = true; });
+        status.classList.add('hidden');
+        status.textContent = '';
 
-        const refreshResponse = await fetch(messageBox.dataset.refreshUrl, {
-          headers: {'X-Requested-With': 'XMLHttpRequest'},
-          credentials: 'same-origin',
-        });
-        if (!refreshResponse.ok) throw new Error('Your message was sent, but the chat could not be refreshed.');
-        const html = await refreshResponse.text();
-        const parsed = new DOMParser().parseFromString(html, 'text/html');
-        const updated = parsed.getElementById('messages-container');
-        if (!updated) throw new Error('The chat response was missing its message list.');
-        messageBox.innerHTML = updated.innerHTML;
-        buyerMessageForm.reset();
-        if (typeof lucide !== 'undefined') lucide.createIcons();
-      } catch (error) {
-        errorMessage.textContent = error instanceof Error ? error.message : 'The chat request failed. Please try again.';
-        errorMessage.classList.remove('hidden');
-      } finally {
-        typingIndicator.remove();
-        buyerMessageForm.dataset.busy = 'false';
-        submitButtons.forEach(function (button, index) {
-          button.disabled = originalDisabledStates[index];
-        });
-        messageBox.scrollTop = messageBox.scrollHeight;
-      }
+        const aiIndicator = document.getElementById('ai-typing-indicator');
+        if (asksAI && aiIndicator) {
+          aiIndicator.classList.remove('hidden');
+          aiIndicator.classList.add('flex');
+          messageBox.scrollTop = messageBox.scrollHeight;
+        }
+
+        try {
+          const formData = new FormData(form);
+          if (submitter && submitter.name) formData.append(submitter.name, submitter.value);
+          const response = await fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+            credentials: 'same-origin',
+          });
+          let result;
+          try {
+            result = await response.json();
+          } catch {
+            throw new Error('The chat response was invalid. Please try again.');
+          }
+          if (!response.ok) throw new Error(result.error || 'Your message could not be sent.');
+
+          if (aiIndicator) {
+            aiIndicator.classList.add('hidden');
+            aiIndicator.classList.remove('flex');
+          }
+          await refreshChatMessages();
+          form.reset();
+
+          if (result.answer) {
+            let privateAnswer = form.parentElement.querySelector('[data-chat-private-answer]');
+            if (!privateAnswer) {
+              privateAnswer = document.createElement('p');
+              privateAnswer.dataset.chatPrivateAnswer = 'true';
+              privateAnswer.className = 'mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950';
+              privateAnswer.setAttribute('role', 'status');
+              form.insertAdjacentElement('afterend', privateAnswer);
+            }
+            privateAnswer.textContent = 'Private AI answer: ' + result.answer;
+          }
+        } catch (error) {
+          status.textContent = error instanceof Error ? error.message : 'The chat request failed. Please try again.';
+          status.classList.remove('hidden');
+        } finally {
+          const activeIndicator = document.getElementById('ai-typing-indicator');
+          if (activeIndicator) {
+            activeIndicator.classList.add('hidden');
+            activeIndicator.classList.remove('flex');
+          }
+          form.dataset.busy = 'false';
+          submitButtons.forEach(function (button, index) {
+            button.disabled = originalDisabledStates[index];
+          });
+          messageBox.scrollTop = messageBox.scrollHeight;
+        }
+      });
     });
   }
 
   if (messageBox && messageBox.dataset.refreshUrl) {
     window.setInterval(async function () {
-      if (buyerMessageForm && buyerMessageForm.dataset.busy === 'true') return;
+      if (chatForms.some(function (form) { return form.dataset.busy === 'true'; })) return;
       try {
         const response = await fetch(messageBox.dataset.refreshUrl, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
         const html = await response.text();

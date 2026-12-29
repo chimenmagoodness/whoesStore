@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>{% firstof profile.display_name profile.username_slug %} — Portfolio</title>
+    <meta name="description" content="{{ profile.bio|default:'Web designer and developer'|truncatewords:30 }}">
+    <meta property="og:title" content="{% firstof profile.display_name profile.username_slug %} — Portfolio">
+    {% if profile.avatar %}<meta property="og:image" content="{{ profile.avatar.url }}">{% endif %}
+    <link rel="canonical" href="{{ request.build_absolute_uri }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { corePlugins: { preflight: false } }</script>
+
+    <style>
+        :root{--navy:#1b1c4b;--or:#d66e2e;--mute:#7c7d8c;--wash:linear-gradient(100deg,#fdf1ea,#fbe7dc 65%,#efe2f6)}
+        html{scroll-behavior:smooth}body{margin:0;font:14px/1.7 Poppins,sans-serif;color:var(--navy);background:#fff}
+        .w{box-sizing:border-box;max-width:1080px;margin:0 auto;padding:0 24px}
+        h1,h2,h3{margin:0;font-weight:700;line-height:1.2}h1{font-size:clamp(36px,6vw,60px)}h2{font-size:clamp(26px,3.6vw,36px)}
+        p{margin:16px 0}.m{color:var(--mute);font-size:13px}.o{color:var(--or)}.c{text-align:center}
+        section{scroll-margin-top:90px}.sec{padding-top:72px;padding-bottom:72px}
+        .two{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+        .btn{display:inline-block;padding:11px 28px;border:0;border-radius:5px;background:var(--or);color:#fff;font:600 13px Poppins;cursor:pointer}
+        header{position:sticky;top:0;z-index:30;padding:10px 0}
+        header .bar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 20px;background:#fff;border-radius:10px;box-shadow:0 8px 28px rgba(27,28,75,.07)}
+        #nav{display:flex;gap:30px;margin-left:auto;font-size:13px}#nav a.on{font-weight:700;color:var(--or)}
+        .hero{margin-top:-90px;padding-top:120px;background:var(--wash)}
+        .hero .two{align-items:end;gap:24px}.copy{align-self:center;padding:32px 0;animation:rise .8s backwards}
+        .photo{position:relative;justify-self:center;width:100%;max-width:440px}
+        .photo>img,.ph{display:block;width:100%;height:440px;object-fit:contain;object-position:bottom}
+        .ph{display:grid;place-items:center;font-size:110px;color:var(--or)}
+        .tag{position:absolute;padding:12px 18px;border-radius:12px;background:#fff;box-shadow:0 12px 30px rgba(27,28,75,.1);font-size:12px;font-weight:600;animation:bob 5s ease-in-out infinite}
+        .chips{display:flex;flex-wrap:wrap;gap:12px}.chips span{padding:8px 18px;border-radius:99px;background:#fff;box-shadow:0 6px 18px rgba(27,28,75,.08);font-size:12px;font-weight:500}
+        .panel{display:grid;gap:14px;padding:18px;border-radius:14px;background:#fdf3ed}
+        .svc{display:flex;gap:16px;align-items:center;padding:18px;border-radius:10px;background:#fff;border:5px solid #fff}
+        .svc[hidden]{display:none}.svc:hover,.svc:first-child{border-color:#f1c4b4}
+        .svc i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fdf0ea;color:var(--or);font-style:normal;font-weight:700}
+        .svc p{margin:2px 0 0;font-size:11px;color:var(--mute)}
+        .band{background:linear-gradient(100deg,#fff 10%,#fdf1ea 55%,#f1e6f8)}
+        .stat{padding:26px;border-radius:14px;background:#fff;box-shadow:0 16px 40px rgba(27,28,75,.09)}
+        .stat b{display:block;font-size:34px}
+        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-top:36px}
+        .work,.quote{overflow:hidden;border-radius:10px;background:#fff;box-shadow:0 10px 30px rgba(27,28,75,.08);transition:transform .25s}
+        .work:hover{transform:translateY(-6px)}.work[hidden]{display:none}.work div,.quote{padding:18px}
+        .work img,.work>span{display:grid;place-items:center;width:100%;height:230px;object-fit:cover;background:#3c2f91;color:#fff;font-size:56px}
+        input,textarea{box-sizing:border-box;width:100%;margin-bottom:12px;padding:12px;border:1px solid #e8e3ef;border-radius:6px;font:13px Poppins}
+        @keyframes rise{from{opacity:0;transform:translateY(24px)}}@keyframes bob{50%{transform:translateY(-9px)}}
+        @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+        @media(max-width:780px){.two{grid-template-columns:1fr;gap:32px}#nav{display:none}.photo>img,.ph{height:340px}}
+        
+        a {
+            text-decoration: none;
+        }
+
+        #menu{display:none;padding:4px 8px;border:0;background:none;color:var(--navy);font-size:22px;line-height:1;cursor:pointer}
+        @media(max-width:1024px){
+        header .bar{position:relative;gap:12px}
+        header .bar>.btn{margin-left:auto}
+        #menu{display:block}
+        #nav{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;flex-direction:column;gap:0;margin:0;padding:8px 20px;background:#fff;border-radius:10px;box-shadow:0 16px 32px rgba(27,28,75,.14)}
+        #nav.open{display:flex}
+        #nav a{padding:12px 0}
+        }
+        
+
+        #menu{display:none;padding:4px 8px;border:0;background:none;color:var(--navy);font-size:22px;line-height:1;cursor:pointer}
+        @media(max-width:1024px){
+            header .bar{position:relative;gap:12px}
+            header .bar>.btn{margin-left:auto}
+            #menu{display:block}
+            header #nav{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;flex-direction:column;gap:0;margin:0;padding:8px 20px;background:#fff;border-radius:10px;box-shadow:0 16px 32px rgba(27,28,75,.14)}
+            header #nav.open{display:flex}
+            header #nav a{
+                padding:12px 0;
+            }
+
+        }
+
+        header{top:48px}
+
+        @media (max-width:1024px){
+            #menu{position:relative;z-index:2}
+            header #nav{
+                display:flex;position:fixed;z-index:1;top:0;bottom:0;right:0;left:auto;
+                box-sizing:border-box;width:min(300px,82vw);overflow-y:auto;
+                flex-direction:column;align-items:stretch;gap:6px;margin:0;padding:140px 18px 24px;
+                background:#fff;border-radius:22px 0 0 22px;box-shadow:none;
+                transform:translateX(100%);visibility:hidden;
+                transition:transform .3s ease,visibility .3s,box-shadow .3s;
+            }
+            header #nav.open{transform:none;visibility:visible;box-shadow:0 0 0 100vmax rgba(27,28,75,.35)}
+            header #nav a{padding:12px 16px;border-radius:10px;color:var(--navy);font-size:14px;font-weight:500}
+            header #nav a:hover,header #nav a.on{background:#fdf0ea;color:var(--or)}
+            header #nav a.btn{margin-top:auto;padding:11px;background:var(--or);color:#fff;text-align:center;font-size:13px;font-weight:600}
+        }
+
+        #bio-toggle{padding:0;border:0;background:none;color:var(--or);font:600 13px Poppins;cursor:pointer}
+        #bio-toggle[hidden]{display:none}
+
+        .bar {
+            margin-top: auto;
+            padding-top: auto;
+        }
+
+        @media (min-width: 1025px) {
+            header #nav { align-items: center; }
+        }
+    </style>
+
+</head>
+<body>
+
+    <!-- PLATFORM TOP BAR (Whosestore) -->
+    <div class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-200">
+    <div class="w flex items-center justify-between h-12">
+        <a href="/" class="flex items-center gap-2 text-sm font-extrabold tracking-tight text-gray-900">
+        <span class="inline-flex items-center justify-center w-7 h-7 shrink-0 rounded-lg bg-yellow-400 text-xs font-extrabold leading-none">W</span>
+        Whosestore
+        </a>
+        <nav class="flex items-center gap-4 text-xs font-semibold">
+        <a href="/" class="text-gray-600 hover:text-gray-900 hidden sm:inline">Explore</a>
+        {% if request.user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" class="rounded-full bg-gray-900 text-white px-4 py-1.5 hover:bg-gray-700">Dashboard</a>
+        {% else %}
+        <a href="/" class="rounded-full bg-yellow-400 text-gray-900 px-4 py-1.5 hover:bg-yellow-500">Create your page</a>
+        {% endif %}
+        </nav>
+    </div>
+    </div>
+
+    <header>
+         <div class="w">
+            <div class="bar">
+                <a href="#home"><b>{% firstof profile.display_name profile.username_slug %}</b></a>
+                <nav id="nav" style="">
+                    <a href="#home">Home</a>
+                    {% if services %}<a href="#services">Services</a>{% endif %}
+                    {% if projects %}<a href="#work">Projects</a>{% endif %}
+                    <a href="#contact" class="btn">Contact Us</a>
+                </nav>
+                <button id="menu" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false">☰</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+    <section id="home" class="hero"><div class="w two">
+    <div class="copy">
+        <h1>Hi! I Am<br>{% firstof profile.display_name profile.username_slug %}</h1>
+        <p class="m" style="max-width:380px">
+        <span id="bio">{{ profile.bio|default:"I craft useful, good-looking websites that help businesses grow online." }}</span>
+        <button id="bio-toggle" type="button" aria-controls="bio" aria-expanded="false" hidden>See more</button>
+        </p>
+        <a href="#contact" class="btn">Hire Me</a>
+    </div>
+    <div class="photo">
+        {% if profile.avatar %}<img src="{{ profile.avatar.url }}" alt="Portrait of {% firstof profile.display_name profile.username_slug %}">{% else %}<div class="ph">{{ profile.display_name|first|upper }}</div>{% endif %}
+        {% if profile.store_location %}<span class="tag" style="right:-6px;top:35%">📍 {{ profile.store_location }}</span>{% endif %}
+        {% if skills %}<span class="tag" style="left:-6px;bottom:24px;animation-delay:-2s">✨ {{ skills|first }}</span>{% endif %}
+    </div>
+    </div></section>
+
+    {% if skills %}
+    <div class="w" style="padding-top:28px"><h3 style="font-size:13px;margin-bottom:14px">Skills I work with</h3><div class="chips">{% for skill in skills %}<span>{{ skill }}</span>{% endfor %}</div></div>
+    {% endif %}
+
+    {% if services %}
+    <section id="services" class="w sec two">
+    <div>
+        <div class="panel">
+        {% for s in services %}
+        <article class="svc"{% if forloop.counter > 3 %} data-extra="services" hidden{% endif %}>
+            <i>{{ forloop.counter }}</i>
+            <div><h3 style="font-size:15px">{% firstof s.title s.name s.0 s %}</h3><p>{% firstof s.description s.1 %}</p></div>
+        </article>
+        {% endfor %}
+        </div>
+        {% if services|length > 3 %}<p class="c"><button type="button" class="btn" data-toggle="services">Show more</button></p>{% endif %}
+    </div>
+    <div><h2>My Awesome<br><span class="o">Services</span></h2><p class="m">From first idea to launch, here is what I can help you with.</p><a href="#contact" class="btn">Hire Me</a></div>
+    </section>
+    {% endif %}
+
+    {% if experience_items %}
+    <section id="experience" class="band sec"><div class="w two">
+    <div><h2>Clients Get Always Exceptional Works From Me</h2><p class="m">The experience behind every project.</p></div>
+    <ol style="margin:0;padding-left:20px;font-weight:500">{% for item in experience_items %}<li style="margin-bottom:8px">{{ item }}</li>{% endfor %}</ol>
+    </div></section>
+    {% endif %}
+
+    <section class="w sec two">
+    <div style="display:grid;gap:18px">
+        <div class="stat" style="background:#1f2b36;color:#fff"><b>{{ projects|length }}</b>Featured projects</div>
+        <div class="stat" style="margin-left:48px"><b>{{ services|length }}</b>Services offered</div>
+    </div>
+    <div><h2><span class="o">Perfect Solution</span><br>For Your Business</h2><p class="m">Clear communication, clean design and a site that works on every screen.</p><a href="#contact" class="btn">Details</a></div>
+    </section>
+
+    {% if projects %}
+    <section id="work" class="w sec">
+    <h2 class="c">Recent Project</h2>
+    <div class="grid">
+        {% for p in projects %}
+        <article class="work"{% if forloop.counter > 3 %} data-extra="work" hidden{% endif %}>
+        {% firstof p.image_url p.image p.2 as image %}
+        {% if image %}<img src="{{ image }}" alt="" loading="lazy">{% else %}<span>{{ p.title|first|upper }}</span>{% endif %}
+        <div><h3 style="font-size:15px">{% firstof p.title p.name p.0 p %}</h3><p class="m">{{ p.description|truncatewords:16 }}</p>
+        {% if p.url %}<a class="o" href="{{ p.url }}" target="_blank" rel="noopener noreferrer">View project →</a>{% endif %}</div>
+        </article>
+        {% endfor %}
+    </div>
+    {% if projects|length > 3 %}<p class="c"><button type="button" class="btn" data-toggle="work">Show more</button></p>{% endif %}
+    </section>
+    {% endif %}
+
+    {% if testimonials %}
+    <section class="w sec"><h2 class="c">What Clients Say</h2><div class="grid">
+    {% for t in testimonials %}<figure class="quote" style="margin:0"><p class="m">“{% firstof t.content t.quote %}”</p><b>{{ t.author_name }}</b><br><small>{{ t.author_role|default:"Client" }}</small></figure>{% endfor %}
+    </div></section>
+    {% endif %}
+
+    <section id="contact" class="w sec two">
+    <div><h2>Ready To Get<br>Started?</h2><p>You know about me, let’s talk about you.</p></div>
+    <form id="form">
+        {% csrf_token %}
+        <input type="hidden" name="owner_email" value="{{ profile.user.email }}">
+        <input name="name" placeholder="Your name" aria-label="Your name" required>
+        <input type="email" name="email" placeholder="Your email" aria-label="Your email" required>
+        <textarea name="message" rows="4" placeholder="Your message" aria-label="Your message" required></textarea>
+        <button class="btn">Shoot Message</button>
+        <p id="status" role="status" class="m"></p>
+    </form>
+    </section>
+    {% include 'portfolios/themes/_ai_chat_floating.html' %}
+    </main>
+
+    <footer class="w" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding-top:28px;padding-bottom:28px">
+    <b>{% firstof profile.display_name profile.username_slug %}</b><small>© {% now "Y" %} Whosestore. All rights reserved.</small>
+    </footer>
+
+    <script>
+        document.querySelectorAll('[data-toggle]').forEach(button => button.addEventListener('click', () => {
+            const open = button.textContent === 'Show more';
+            document.querySelectorAll(`[data-extra="${button.dataset.toggle}"]`).forEach(el => el.hidden = !open);
+            button.textContent = open ? 'Show less' : 'Show more';
+        }));
+
+        // Mobile menu
+        const nav = document.getElementById('nav'), menu = document.getElementById('menu');
+        const setMenu = open => {
+            nav.classList.toggle('open', open);
+            menu.setAttribute('aria-expanded', open);
+            menu.textContent = open ? '✕' : '☰';
+        };
+        menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+        nav.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+
+        document.addEventListener('click', e => {
+        if (nav.classList.contains('open') && !nav.contains(e.target) && !menu.contains(e.target)) {
+            e.preventDefault();
+            setMenu(false);
+        }
+        }, true);
+
+        // Highlight the current section
+        const links = [...document.querySelectorAll('#nav a:not(.btn)')];
+        const spy = () => {
+            let active = links[0];
+            links.forEach(a => { const s = document.querySelector(a.hash); if (s && s.getBoundingClientRect().top <= 200) active = a; });
+            links.forEach(a => a.classList.toggle('on', a === active));
+        };
+        addEventListener('scroll', spy, { passive: true });
+        spy();
+
+        const form = document.getElementById('form'), note = document.getElementById('status');
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            const button = form.querySelector('button');
+            button.disabled = true;
+            note.textContent = 'Sending…';
+            try {
+            const res = await fetch('{% url "start_conversation" %}', {
+                method: 'POST', body: new FormData(form),
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value }
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Failed to send message.');
+            note.textContent = 'Message sent successfully!';
+            form.reset();
+            } catch (err) {
+            note.textContent = err.message;
+            } finally {
+            button.disabled = false;
+            }
+        });
+
+        // Bio: See more / See less
+        const bio = document.getElementById('bio'), bioToggle = document.getElementById('bio-toggle');
+        const full = bio.textContent.trim(), words = full.split(/\s+/), limit = 30;
+        if (words.length > limit) {
+        const short = words.slice(0, limit).join(' ');
+        bio.textContent = short;
+        bioToggle.hidden = false;
+        bioToggle.addEventListener('click', () => {
+            const open = bioToggle.getAttribute('aria-expanded') !== 'true';
+            bio.textContent = open ? full : short;
+            bioToggle.setAttribute('aria-expanded', open);
+            bioToggle.textContent = open ? 'See less' : 'See more';
+        });
+        }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
